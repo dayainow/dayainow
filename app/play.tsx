@@ -6,8 +6,10 @@ import { ChessBoard } from '../src/components/ChessBoard';
 import { EvolutionOverlay } from '../src/components/EvolutionOverlay';
 import { GameControls } from '../src/components/GameControls';
 import { ResultModal } from '../src/components/ResultModal';
+import { ReviewSheet, useReview } from '../src/components/ReviewSheet';
 import { DIFFICULTY_DEPTH, type Difficulty } from '../src/engine/chessAI';
 import { BOARD_SIZE, INITIAL_BOARD, type Move } from '../src/engine/chessEngine';
+import { shuffledBoard } from '../src/engine/shuffle';
 import { feedback } from '../src/feedback/feedback';
 import { battleText } from '../src/game/battleText';
 import { battleEvent } from '../src/game/commentary';
@@ -33,12 +35,14 @@ export default function FreePlayScreen() {
   const [gameMode, setGameMode] = useState<'pvp' | 'pve'>('pve');
   const [difficulty, setDifficulty] = useState<Difficulty>(DEFAULT_SETTINGS.difficulty); // 게임 중 바꾸면 AI의 다음 수부터 적용
   const [evolving, setEvolving] = useState<'w' | 'b' | null>(null);
+  const [shuffle, setShuffle] = useState(false); // 캡슐 셔플: 시작 배치 섞기
   const evolveTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   // 이번 판 도중에 난이도를 바꿨는지 (바꿨으면 어려움 승리로 인정하지 않음)
   const levelChanged = useRef(false);
   const vsAi = gameMode === 'pve';
   const game = useChessGame({ ai: vsAi ? { depth: DIFFICULTY_DEPTH[difficulty] } : null });
   const { result } = game;
+  const review = useReview(game);
   const resultReady = useDelayedFlag(game.isGameOver, RESULT_DELAY_MS);
 
   useEffect(() => {
@@ -73,11 +77,18 @@ export default function FreePlayScreen() {
     else feedback.win();
   }, [game.isGameOver]);
 
-  // 새 판: 대기 중인 진화 연출과 난이도 변경 표시도 함께 초기화
-  const newGame = () => {
+  // 새 판: 대기 중인 진화 연출과 난이도 변경 표시도 함께 초기화. 셔플이 켜져 있으면 배치를 새로 섞음
+  const newGame = (shuffleOn = shuffle) => {
     clearTimeout(evolveTimer.current);
     levelChanged.current = false;
-    game.reset();
+    review.reset();
+    game.reset(shuffleOn ? shuffledBoard() : INITIAL_BOARD);
+  };
+
+  const toggleShuffle = () => {
+    setShuffle(!shuffle);
+    newGame(!shuffle);
+    track('free_play_shuffle', { on: !shuffle });
   };
 
   const switchMode = (mode: 'pvp' | 'pve') => {
@@ -168,14 +179,15 @@ export default function FreePlayScreen() {
             game.undo();
             track('undo', { screen: 'play' });
           }}
-          onRestart={newGame}
+          onRestart={() => newGame()}
+          shuffle={{ on: shuffle, onToggle: toggleShuffle }}
         />
       </View>
 
       <EvolutionOverlay side={evolving} onClose={() => setEvolving(null)} />
 
       <ResultModal
-        visible={resultReady && !evolving}
+        visible={resultReady && !evolving && !review.hideResult}
         art={<MascotFace mood={!result?.winner ? 'thinking' : playerLost ? 'sad' : 'happy'} size={100} />}
         celebrate={!!result?.winner && !playerLost}
         title={result?.status === 'checkmate' ? strings.result.checkmate : result?.status === 'stalemate' ? strings.result.stalemate : strings.result.draw}
@@ -187,7 +199,16 @@ export default function FreePlayScreen() {
               : strings.result.drawDetail
         }
         detailColor={result?.winner ? sideColors[result.winner] : palette.inkSoft}
-        primary={{ label: strings.result.playAgain, onPress: newGame }}
+        primary={{ label: strings.result.playAgain, onPress: () => newGame() }}
+        link={vsAi && review.canOpen ? { label: strings.review.open, onPress: review.open } : undefined}
+      />
+
+      <ReviewSheet
+        visible={!!review.data}
+        timeline={review.data?.timeline ?? []}
+        finalBoard={review.data?.finalBoard ?? game.board}
+        source="play"
+        onClose={review.close}
       />
     </SafeAreaView>
   );

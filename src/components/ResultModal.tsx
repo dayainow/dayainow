@@ -1,5 +1,5 @@
 import React from 'react';
-import { Modal, StyleSheet, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, View } from 'react-native';
 import { palette } from '../theme';
 import { GameButton } from '../ui/GameButton';
 import { Panel } from '../ui/Panel';
@@ -18,11 +18,12 @@ type Props = {
   extra?: React.ReactNode; // 배지 획득 같은 추가 내용
   primary: Action;
   secondary?: Action;
+  link?: Action; // 버튼 아래 작은 글자 버튼 (복기 등)
   celebrate?: boolean; // 승리했을 때 색종이
 };
 
 // 게임 결과 창: RPG 창 모양 + 장난감 버튼
-export function ResultModal({ visible, art, title, detail, detailColor = palette.inkSoft, extra, primary, secondary, celebrate = false }: Props) {
+export function ResultModal({ visible, art, title, detail, detailColor = palette.inkSoft, extra, primary, secondary, link, celebrate = false }: Props) {
   useModalPresence(visible);
   return (
     <Modal visible={visible} transparent animationType="fade" statusBarTranslucent navigationBarTranslucent>
@@ -36,6 +37,11 @@ export function ResultModal({ visible, art, title, detail, detailColor = palette
             <GameButton label={primary.label} onPress={primary.onPress} />
             {secondary ? <GameButton label={secondary.label} onPress={secondary.onPress} variant="white" size="sm" /> : null}
           </View>
+          {link ? (
+            <Pressable onPress={link.onPress} hitSlop={8} style={styles.link} accessibilityRole="button">
+              <Text style={styles.linkText}>{link.label}</Text>
+            </Pressable>
+          ) : null}
         </Panel>
         <Confetti run={visible && celebrate} />
       </View>
@@ -50,4 +56,6 @@ const styles = StyleSheet.create({
   title: { fontSize: 27, textAlign: 'center' },
   detail: { fontSize: 18, marginTop: 4, textAlign: 'center' },
   actions: { alignSelf: 'stretch', gap: 10, marginTop: 18 },
+  link: { marginTop: 12, paddingVertical: 2 },
+  linkText: { fontSize: 16, color: palette.blueDark },
 });

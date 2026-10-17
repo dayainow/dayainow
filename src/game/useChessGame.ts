@@ -125,6 +125,7 @@ export const useChessGame = ({ initialBoard = INITIAL_BOARD, ai }: { initialBoar
     canUndo,
     blueMoves,
     result,
+    history, // 매 수 직전 상태 (복기용)
     move,
     undo,
     reset,

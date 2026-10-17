@@ -6,6 +6,9 @@ const cap = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 // 정관사 뒤 형용사는 남성·여성 모두 -e: "der rote Turm" · "die rote Dame" (관사만 성에 맞춤)
 const adjective = (side: string) => (side === SIDE.w ? 'blaue' : 'rote');
 const piece = (side: string, name: string) => `${name === 'Dame' ? 'die' : 'der'} ${adjective(side)} ${name}`;
+// 목적격: 남성은 den + -en ("den roten Turm"), 여성은 그대로 ("die rote Dame")
+const accusative = (side: string, name: string) =>
+  name === 'Dame' ? `die ${adjective(side)} Dame` : `den ${side === SIDE.w ? 'blauen' : 'roten'} ${name}`;
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 export const de: Strings = {
@@ -42,6 +45,8 @@ export const de: Strings = {
     undo: '↶ Zurück',
     restart: '↻ Neustart',
     aiShort: 'KI',
+    shuffle: '🔀 Mischen',
+    shuffleLabel: 'Startaufstellung mischen',
   },
   screens: {
     learn: 'Schach lernen',
@@ -242,6 +247,9 @@ ${'🟥'.repeat(attempts - 1)}🟩${'💡'.repeat(hints)}
       pvp_game: { title: 'Spieleabend', desc: 'Beende eine Partie zu zweit' },
       practice_10: { title: 'Dojo-Neuling', desc: 'Löse 10 Dojo-Rätsel' },
       practice_all: { title: 'Dojo-Meister', desc: 'Löse alle Dojo-Rätsel' },
+      ranked_win: { title: 'Erster Ranglistensieg', desc: 'Gewinne einen Kampf im Kapsel-Rang' },
+      tier_gold: { title: 'Gold-Rang', desc: 'Erreiche Gold im Kapsel-Rang' },
+      tier_master: { title: 'Meister-Rang', desc: 'Erreiche Meister im Kapsel-Rang' },
     },
   },
   rules: {
@@ -324,6 +332,59 @@ ${name} in ${plural(moves, 'Zug', 'Zügen')} besiegt`,
     channel: 'Tagesrätsel',
     title: '🧩 Ein neues Tagesrätsel ist da!',
     body: 'Dauert nur 3 Minuten. Halte deine Serie 🔥',
+  },
+  ranked: {
+    title: 'Kapsel-Rang',
+    tiers: { bronze: 'Bronze', silver: 'Silber', gold: 'Gold', platinum: 'Platin', diamond: 'Diamant', master: 'Meister' } as Record<string, string>,
+    toNext: (points: number, tier: string) => `Noch ${points} bis ${tier}`,
+    topTier: 'Höchster Rang! Steigere weiter deine Wertung',
+    record: (wins: number, losses: number, draws: number) => `${wins}S ${losses}N ${draws}U`,
+    season: (n: number) => `Saison ${n}`,
+    seasonBest: (tier: string) => `Saison-Bestwert: ${tier}`,
+    newSeason: 'Eine neue Saison beginnt! Deine Wertung ist etwas gesunken. Kämpf dich wieder hoch!',
+    nextOpponent: 'Nächster Gegner',
+    opponentName: (tier: string) => `Rot (${tier})`,
+    shuffleOn: '🔀 Zufallsaufstellung: Jede Partie beginnt anders',
+    shuffleLater: '🔀 Ab Gold beginnt jede Partie mit einer Zufallsaufstellung',
+    shuffleUnlocked: '🔀 Zufallsaufstellung freigeschaltet! Jede Partie beginnt anders',
+    start: 'Ranglisten-Kampf! ▶',
+    rules: 'Im Ranglisten-Kampf gibt es kein Zurück. Gewinne zum Aufstieg, bei Niederlagen sinkst du',
+    locked: 'Schaffe Kapsel 1 der Liga zum Freischalten',
+    toLeague: 'Zur Liga',
+    resign: '🏳️ Aufgeben',
+    resignConfirm: 'Nochmal tippen zum Aufgeben',
+    win: 'Sieg!',
+    loss: 'Niederlage',
+    draw: 'Remis',
+    change: (before: number, after: number) => `${before} → ${after} (${after >= before ? '+' : ''}${after - before})`,
+    tierUp: (tier: string) => `🎉 Aufstieg zu ${tier}!`,
+    tierDown: (tier: string) => `Abstieg zu ${tier}`,
+    next: 'Nächster Kampf ▶',
+    lobby: 'Zurück zum Rang',
+    homeInfo: (tier: string, rating: number) => `${tier} · ${rating}`,
+    play: 'Los',
+  },
+  review: {
+    open: '🔍 Analyse',
+    title: '🔍 Analyse',
+    analyzing: 'Partie wird analysiert…',
+    turningPoint: (n: number) => `Zug ${n} war der Wendepunkt`,
+    played: (piece: string, from: string, to: string) => `✗ Gespielt: ${piece} ${from}→${to}`,
+    best: (piece: string, from: string, to: string) => `✓ Besser: ${piece} ${from}→${to}`,
+    bestMate: 'Hier war Schachmatt möglich!',
+    bestCapture: (name: string) => `Du hättest ${accusative(SIDE.b, name)} schlagen können`,
+    bestBetter: 'Damit wärst du im Vorteil geblieben',
+    playedMated: 'Danach kann Rot dich mattsetzen',
+    playedHangs: (name: string) => `Jetzt ist ${piece(SIDE.w, name)} in Gefahr`,
+    playedWorse: 'Ein etwas schwächerer Zug',
+    clean: 'Keine großen Fehler. Gut gespielt! 👏',
+    legendPlayed: 'Gespielt',
+    legendBest: 'Besser',
+    step: (k: number, n: number) => `${k} / ${n}`,
+    previous: 'Vorheriger Zug',
+    next: 'Nächster Zug',
+    showTurningPoint: 'Zurück zum Wendepunkt',
+    close: 'Schließen',
   },
   settings: {
     reminder: 'Rätsel-Erinnerung (täglich 9 Uhr)',

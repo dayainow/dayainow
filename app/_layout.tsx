@@ -59,6 +59,7 @@ export default function RootLayout() {
         <Stack.Screen name="campaign/index" options={{ title: strings.league.title }} />
         <Stack.Screen name="campaign/[stage]" options={{ title: '' }} />
         <Stack.Screen name="play" options={{ title: strings.screens.freePlay }} />
+        <Stack.Screen name="ranked" options={{ title: strings.ranked.title }} />
         <Stack.Screen name="settings" options={{ title: strings.screens.settings }} />
         <Stack.Screen name="achievements" options={{ title: strings.achievements.title }} />
         <Stack.Screen name="practice/index" options={{ title: strings.practice.title }} />

@@ -22,16 +22,16 @@ const PROGRESS = {
 };
 
 const TEXT = {
-  ko: { tapCapsule: '캡슐을 톡 눌러 봐요', firstBattle: '첫 배틀 시작! ▶', openRules: '규칙 보기', piecesTab: '기물 움직임', start: '배틀 시작!', continue: '계속하기' },
-  en: { tapCapsule: 'Tap the capsule', firstBattle: 'Start first battle ▶', openRules: 'Show rules', piecesTab: 'How pieces move', start: 'Battle start!', continue: 'Continue' },
-  ja: { tapCapsule: 'カプセルをタップ', firstBattle: 'はじめてのバトル ▶', openRules: 'ルールを見る', piecesTab: '駒の動き', start: 'バトル開始!', continue: 'つづける' },
-  es: { tapCapsule: 'Toca la cápsula', firstBattle: 'Primera batalla ▶', openRules: 'Ver reglas', piecesTab: 'Cómo se mueven', start: '¡A la batalla!', continue: 'Continuar' },
-  pt: { tapCapsule: 'Toque na cápsula', firstBattle: 'Primeira batalha ▶', openRules: 'Ver regras', piecesTab: 'Como as peças andam', start: 'Começar batalha!', continue: 'Continuar' },
-  de: { tapCapsule: 'Tippe auf die Kapsel', firstBattle: 'Erster Kampf ▶', openRules: 'Regeln anzeigen', piecesTab: 'So ziehen die Figuren', start: 'Kampf starten!', continue: 'Weiter' },
-  fr: { tapCapsule: 'Touche la capsule', firstBattle: 'Premier combat ▶', openRules: 'Voir les règles', piecesTab: 'Déplacements', start: 'Au combat !', continue: 'Continuer' },
+  ko: { tapCapsule: '캡슐을 톡 눌러 봐요', firstBattle: '첫 배틀 시작! ▶', openRules: '규칙 보기', piecesTab: '기물 움직임', start: '배틀 시작!', continue: '계속하기', rankStart: '랭크전 시작! ▶', resign: '🏳️ 기권', resignConfirm: '한 번 더 누르면 기권', review: '🔍 복기' },
+  en: { tapCapsule: 'Tap the capsule', firstBattle: 'Start first battle ▶', openRules: 'Show rules', piecesTab: 'How pieces move', start: 'Battle start!', continue: 'Continue', rankStart: 'Start ranked battle ▶', resign: '🏳️ Resign', resignConfirm: 'Tap again to resign', review: '🔍 Review' },
+  ja: { tapCapsule: 'カプセルをタップ', firstBattle: 'はじめてのバトル ▶', openRules: 'ルールを見る', piecesTab: '駒の動き', start: 'バトル開始!', continue: 'つづける', rankStart: 'ランク戦スタート! ▶', resign: '🏳️ 投了', resignConfirm: 'もう一度押すと投了', review: '🔍 振り返り' },
+  es: { tapCapsule: 'Toca la cápsula', firstBattle: 'Primera batalla ▶', openRules: 'Ver reglas', piecesTab: 'Cómo se mueven', start: '¡A la batalla!', continue: 'Continuar', rankStart: '¡Batalla clasificatoria! ▶', resign: '🏳️ Rendirse', resignConfirm: 'Toca otra vez para rendirte', review: '🔍 Repaso' },
+  pt: { tapCapsule: 'Toque na cápsula', firstBattle: 'Primeira batalha ▶', openRules: 'Ver regras', piecesTab: 'Como as peças andam', start: 'Começar batalha!', continue: 'Continuar', rankStart: 'Partida ranqueada! ▶', resign: '🏳️ Desistir', resignConfirm: 'Toque de novo para desistir', review: '🔍 Revisão' },
+  de: { tapCapsule: 'Tippe auf die Kapsel', firstBattle: 'Erster Kampf ▶', openRules: 'Regeln anzeigen', piecesTab: 'So ziehen die Figuren', start: 'Kampf starten!', continue: 'Weiter', rankStart: 'Ranglisten-Kampf! ▶', resign: '🏳️ Aufgeben', resignConfirm: 'Nochmal tippen zum Aufgeben', review: '🔍 Analyse' },
+  fr: { tapCapsule: 'Touche la capsule', firstBattle: 'Premier combat ▶', openRules: 'Voir les règles', piecesTab: 'Déplacements', start: 'Au combat !', continue: 'Continuer', rankStart: 'Combat classé\u00a0! ▶', resign: '🏳️ Abandonner', resignConfirm: 'Touche encore pour abandonner', review: '🔍 Analyse' },
 };
 
-const ROUTES = ['/', '/daily', '/campaign', '/campaign/1', '/play', '/learn', '/learn/knight', '/settings', '/achievements', '/practice', '/practice/1', '/themes'];
+const ROUTES = ['/', '/daily', '/campaign', '/campaign/1', '/play', '/learn', '/learn/knight', '/settings', '/achievements', '/practice', '/practice/1', '/themes', '/ranked'];
 
 const clickText = async (page, text) => {
   const done = await page.evaluate(label => {
@@ -176,6 +176,31 @@ const run = async (browser, locale) => {
     await tapSquare(page, 2, 2);
     await wait(2600);
     await shot(page, 'guide-3-capture');
+    await context.close();
+  }
+
+  // 8) 캡슐 랭크: 시작 → 한 수 → 기권(두 번) → 결과 → 복기 (캡슐 1을 깬 기록)
+  {
+    const unlocked = { ...PROGRESS, campaign: { 1: 3, 2: 3, 3: 3, 4: 3, 5: 3 } };
+    const { context, page } = await newPage(unlocked);
+    await page.goto(BASE + '/ranked', { waitUntil: 'networkidle0', timeout: 120_000 });
+    await wait(1200);
+    await shot(page, 'ranked-lobby');
+    await clickText(page, t.rankStart);
+    await wait(900);
+    await tapSquare(page, 3, 2);
+    await wait(250);
+    await tapSquare(page, 2, 2);
+    await wait(2400);
+    await shot(page, 'ranked-battle');
+    await clickText(page, t.resign);
+    await wait(300);
+    await clickText(page, t.resignConfirm);
+    await wait(1500);
+    await shot(page, 'ranked-result');
+    await clickText(page, t.review);
+    await wait(1800);
+    await shot(page, 'ranked-review');
     await context.close();
   }
 

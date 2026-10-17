@@ -50,6 +50,12 @@ English (United States) en-US · 日本語 ja-JP · Español (Latinoamérica) es
 ■ 캡슐 리그
 4개의 캡슐, 20명의 레드 팀 상대와 차례로 배틀! 캡슐마다 마지막엔 마스터전이 기다려요. 적은 수로 이길수록 별을 더 받고, 캡슐을 모두 깨면 배지를 모아요.
 
+■ 캡슐 랭크
+리그를 깨면 열리는 랭크전! 브론즈부터 마스터까지 AI와 겨루며 점수를 올려요. 골드부터는 매판 배치가 섞이는 캡슐 셔플, 매달 새 시즌.
+
+■ 복기로 실력 쑥쑥
+판이 끝나면 승부를 가른 수와 더 좋은 수를 짚어 줘요.
+
 ■ 폰이 퀸으로 진화!
 폰이 끝 줄에 닿는 순간, 반짝반짝 진화 연출과 함께 퀸으로 변신해요.
 
@@ -63,7 +69,7 @@ English (United States) en-US · 日本語 ja-JP · Español (Latinoamérica) es
 8개의 짧은 레슨으로 기물 움직이는 법부터 체크메이트까지 배워요. 규칙은 언제든 ? 버튼으로 다시 볼 수 있어요.
 
 ■ 모으는 재미
-업적 15종을 달성하면 숲·바다·사탕·밤하늘 같은 새 판이 열려요.
+업적 18종을 달성하면 숲·바다·사탕·밤하늘 같은 새 판이 열려요.
 
 ■ 자유 대전
 AI 난이도(쉬움·보통·어려움)를 골라 연습하거나, 기기 하나로 친구와 대결하세요.
@@ -126,6 +132,12 @@ A wobbling capsule is waiting for you. Tap it open, meet your Blue team, and jum
 ■ Capsule League
 Battle 20 Red team rivals across 4 capsules, each ending in a Master battle. Win in fewer moves to earn more stars, and collect a badge for every capsule you clear.
 
+■ Capsule Rank
+Unlock ranked battles after the League and climb from Bronze to Master against the AI. From Gold, Capsule Shuffle mixes up every starting setup, with a new season every month.
+
+■ Learn from every game
+After each game, Review shows the move that decided it and a better one to try.
+
 ■ Pawns evolve!
 The moment a pawn reaches the far row, it sparkles and evolves into a Queen.
 
@@ -139,7 +151,7 @@ From mate in 1 to mate in 3, sharpen your tactics step by step.
 8 bite-sized lessons take you from how the pieces move all the way to checkmate. Tap ? anytime to see the rules.
 
 ■ The joy of collecting
-Earn 15 achievements to unlock new boards like Forest, Ocean, Candy and Night Sky.
+Earn 18 achievements to unlock new boards like Forest, Ocean, Candy and Night Sky.
 
 ■ Free Play
 Play against the AI (Easy, Normal or Hard) or challenge a friend on one device.
@@ -202,6 +214,12 @@ Open your first capsule and meet the Blue team! Beat 20 rivals in 3-minute battl
 ■ カプセルリーグ
 4つのカプセル、20人のレッドチームと順番にバトル!各カプセルの最後にはマスター戦が待っています。少ない手数で勝つほど★がたくさんもらえ、カプセルをクリアするとバッジをゲット。
 
+■ カプセルランク
+リーグをクリアすると開くランク戦!ブロンズからマスターまで、AIと戦ってポイントを上げよう。ゴールドからは毎回配置が変わるカプセルシャッフル、毎月新シーズン。
+
+■ 振り返りで上達
+対局が終わると、勝負を分けた一手と、もっといい手を教えてくれます。
+
 ■ ポーンがクイーンに進化!
 ポーンが最後の列に着いた瞬間、キラキラの進化演出とともにクイーンに変身します。
 
@@ -215,7 +233,7 @@ Open your first capsule and meet the Blue team! Beat 20 rivals in 3-minute battl
 8つの短いレッスンで、駒の動かし方からチェックメイトまで学べます。ルールはいつでも ? ボタンで確認できます。
 
 ■ 集める楽しさ
-15種類の実績を達成すると、森・海・キャンディ・夜空などの新しいボードが開放されます。
+18種類の実績を達成すると、森・海・キャンディ・夜空などの新しいボードが開放されます。
 
 ■ フリー対戦
 AIの強さ(やさしい・ふつう・むずかしい)を選んで練習したり、1台の端末で友だちと対戦したり。
@@ -278,6 +296,12 @@ Una cápsula que se tambalea te está esperando. Ábrela con unos toques, conoce
 ■ Liga Cápsula
 Enfréntate a 20 rivales del equipo Rojo en 4 cápsulas; cada una termina con una batalla de maestro. Gana en menos jugadas para conseguir más estrellas y llévate una medalla por cada cápsula superada.
 
+■ Rango Cápsula
+Al superar la Liga se abren las batallas clasificatorias: sube de Bronce a Maestro contra la IA. Desde Oro, cada partida empieza con una colocación sorpresa, y cada mes hay temporada nueva.
+
+■ Aprende de cada partida
+Al terminar, el Repaso te muestra la jugada clave y una mejor para probar.
+
 ■ ¡Los peones evolucionan!
 En cuanto un peón llega a la última fila, brilla y evoluciona a Reina.
 
@@ -291,7 +315,7 @@ Del mate en 1 al mate en 3, mejora tu táctica paso a paso.
 8 lecciones cortas te enseñan desde cómo se mueven las piezas hasta el jaque mate. Toca ? cuando quieras para ver las reglas.
 
 ■ El placer de coleccionar
-Consigue 15 logros para desbloquear tableros nuevos como Bosque, Océano, Dulces y Noche estrellada.
+Consigue 18 logros para desbloquear tableros nuevos como Bosque, Océano, Dulces y Noche estrellada.
 
 ■ Partida libre
 Juega contra la IA (Fácil, Normal o Difícil) o reta a un amigo en el mismo dispositivo.
@@ -354,6 +378,12 @@ Uma cápsula balançando está esperando por você. Abra com alguns toques, conh
 ■ Liga Cápsula
 Enfrente 20 rivais do time Vermelho em 4 cápsulas, cada uma terminando numa batalha do mestre. Vença em menos lances para ganhar mais estrelas e leve uma medalha por cápsula concluída.
 
+■ Ranque Cápsula
+Depois da Liga, liberam as partidas ranqueadas: suba do Bronze ao Mestre contra a IA. A partir do Ouro, cada partida começa com uma posição surpresa, e todo mês tem temporada nova.
+
+■ Aprenda com cada partida
+No fim de cada jogo, a Revisão mostra o lance decisivo e um melhor para tentar.
+
 ■ Os peões evoluem!
 Assim que um peão chega à última fileira, ele brilha e evolui para Rainha.
 
@@ -367,7 +397,7 @@ Do mate em 1 ao mate em 3, melhore sua tática passo a passo.
 8 lições curtinhas ensinam desde como as peças andam até o xeque-mate. Toque em ? quando quiser para ver as regras.
 
 ■ O prazer de colecionar
-Ganhe 15 conquistas para desbloquear tabuleiros novos como Floresta, Oceano, Doces e Céu estrelado.
+Ganhe 18 conquistas para desbloquear tabuleiros novos como Floresta, Oceano, Doces e Céu estrelado.
 
 ■ Partida livre
 Jogue contra a IA (Fácil, Normal ou Difícil) ou desafie um amigo no mesmo aparelho.
@@ -430,6 +460,12 @@ Eine wackelnde Kapsel wartet auf dich. Tipp sie auf, triff dein Team Blau und st
 ■ Kapsel-Liga
 Tritt in 4 Kapseln gegen 20 Gegner von Team Rot an – jede Kapsel endet mit einem Meisterkampf. Gewinne mit weniger Zügen für mehr Sterne und hol dir für jede geschaffte Kapsel ein Abzeichen.
 
+■ Kapsel-Rang
+Nach der Liga warten Ranglisten-Kämpfe: Steig gegen die KI von Bronze bis Meister auf. Ab Gold beginnt jede Partie mit einer Zufallsaufstellung, und jeden Monat startet eine neue Saison.
+
+■ Aus jeder Partie lernen
+Nach jedem Spiel zeigt dir die Analyse den entscheidenden Zug und einen besseren.
+
 ■ Bauern werden zur Dame!
 Sobald ein Bauer die letzte Reihe erreicht, funkelt er und entwickelt sich zur Dame.
 
@@ -443,7 +479,7 @@ Von Matt in 1 bis Matt in 3 – verbessere deine Taktik Schritt für Schritt.
 8 kurze Lektionen zeigen dir alles, von den Zügen der Figuren bis zum Schachmatt. Tippe jederzeit auf ?, um die Regeln zu sehen.
 
 ■ Sammelspaß
-Hol dir 15 Erfolge und schalte neue Bretter wie Wald, Ozean, Bonbon und Sternenhimmel frei.
+Hol dir 18 Erfolge und schalte neue Bretter wie Wald, Ozean, Bonbon und Sternenhimmel frei.
 
 ■ Freies Spiel
 Spiel gegen die KI (Leicht, Mittel oder Schwer) oder gegen Freunde an einem Gerät.
@@ -506,6 +542,12 @@ Une capsule qui se dandine t’attend. Ouvre-la en quelques touches, découvre t
 ■ Ligue Capsule
 Affronte 20 rivaux de l’équipe Rouge dans 4 capsules, chacune se terminant par un combat de maître. Gagne en moins de coups pour obtenir plus d’étoiles et remporte un badge pour chaque capsule réussie.
 
+■ Rang Capsule
+Après la Ligue, place aux combats classés : grimpe de Bronze à Maître contre l’IA. Dès l’Or, chaque partie commence avec un placement surprise, et une nouvelle saison démarre chaque mois.
+
+■ Progresse à chaque partie
+Après chaque partie, l’Analyse te montre le coup décisif et un meilleur coup à essayer.
+
 ■ Les pions évoluent !
 Dès qu’un pion atteint la dernière rangée, il scintille et évolue en Dame.
 
@@ -519,7 +561,7 @@ Du mat en 1 au mat en 3, progresse en tactique pas à pas.
 8 leçons express t’apprennent tout, du déplacement des pièces jusqu’à l’échec et mat. Touche ? à tout moment pour revoir les règles.
 
 ■ Le plaisir de collectionner
-Débloque 15 succès et de nouveaux plateaux comme Forêt, Océan, Bonbon et Nuit étoilée.
+Débloque 18 succès et de nouveaux plateaux comme Forêt, Océan, Bonbon et Nuit étoilée.
 
 ■ Partie libre
 Joue contre l’IA (Facile, Normal ou Difficile) ou défie un ami sur le même appareil.

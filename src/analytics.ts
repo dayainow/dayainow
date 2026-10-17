@@ -24,6 +24,10 @@ export type AnalyticsEvents = {
   review_prompt: { trigger: 'badge' | 'streak' };
   theme_select: { id: string };
   practice_solved: { number: number; attempts: number; hints: number };
+  ranked_start: { rating: number; opponent: number; shuffle: boolean };
+  ranked_end: { result: 'win' | 'loss' | 'draw'; before: number; after: number; resigned: boolean };
+  review_open: { source: 'ranked' | 'play' | 'stage'; moves: number; mistake: boolean };
+  free_play_shuffle: { on: boolean };
 };
 
 export type AnalyticsSink = (event: string, props: Record<string, unknown>) => void;

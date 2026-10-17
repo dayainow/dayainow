@@ -10,7 +10,9 @@ import { RulesButton } from '../src/components/RulesButton';
 import { OpeningCapsule } from '../src/components/OpeningCapsule';
 import { strings } from '../src/i18n';
 import { getDailyPuzzle } from '../src/puzzles/daily';
-import { type Progress, currentStreak, emptyProgress, loadProgress, recordOnboarded, totalStars } from '../src/storage/progress';
+import { type Progress, applySeason, currentStreak, emptyProgress, isRankedUnlocked, loadProgress, recordOnboarded, totalStars } from '../src/storage/progress';
+import { seasonKey, tierFor, tierProgress } from '../src/game/ranked';
+import { TierBadge } from '../src/ui/TierBadge';
 import { palette } from '../src/theme';
 import { PRACTICE_COUNT } from '../src/puzzles/practice';
 import { LESSONS } from '../src/tutorial/lessons';
@@ -52,6 +54,9 @@ export default function HomeScreen() {
   const opponent = nextStage ? opponentFor(nextStage) : null;
   const lessonsDone = LESSONS.filter(l => progress.tutorial[l.id]).length;
   const isNewPlayer = lessonsDone === 0 && !progress.campaign[1];
+  const rankUnlocked = isRankedUnlocked(progress);
+  const rating = applySeason(progress.ranked, seasonKey(new Date())).rating;
+  const rankTier = tierFor(rating);
 
   // 오늘 퍼즐을 풀었으면 다음 퍼즐까지 남은 시간 표시
   useEffect(() => {
@@ -164,6 +169,31 @@ export default function HomeScreen() {
             </Panel>
           </Pressable>
 
+          {/* 캡슐 랭크: 티어와 점수 (리그 캡슐 1을 깨면 열림) */}
+          <Pressable onPress={() => router.push(rankUnlocked ? '/ranked' : '/campaign')}>
+            <Panel style={styles.league}>
+              <TierBadge tier={rankTier.id} size={58} dim={!rankUnlocked} />
+              <View style={styles.leagueBody}>
+                <Text style={styles.muted} numberOfLines={1}>
+                  {strings.ranked.title}
+                </Text>
+                <Text style={rankUnlocked ? styles.leagueTitle : styles.lockedText} numberOfLines={2}>
+                  {rankUnlocked ? strings.ranked.homeInfo(strings.ranked.tiers[rankTier.id], rating) : strings.ranked.locked}
+                </Text>
+                {rankUnlocked && (
+                  <View style={styles.rankBar}>
+                    <View style={[styles.rankFill, { width: `${Math.round(tierProgress(rating) * 100)}%`, backgroundColor: rankTier.color }]} />
+                  </View>
+                )}
+              </View>
+              {rankUnlocked ? (
+                <GameButton label={strings.ranked.play} onPress={() => router.push('/ranked')} size="sm" />
+              ) : (
+                <Text style={styles.lock}>🔒</Text>
+              )}
+            </Panel>
+          </Pressable>
+
           {/* 작은 메뉴 3개: 배우기 · 퍼즐 도장 · 자유 대전 */}
           <View style={styles.tiles}>
             {[
@@ -246,6 +276,10 @@ const styles = StyleSheet.create({
   step: { width: 20, height: 9, borderRadius: 5, borderWidth: 2, borderColor: palette.ink, backgroundColor: palette.white },
   stepDone: { backgroundColor: palette.mint },
   stepNow: { backgroundColor: palette.sun },
+  lockedText: { fontSize: 15, color: palette.inkSoft },
+  lock: { fontSize: 22, paddingHorizontal: 6 },
+  rankBar: { height: 10, borderRadius: 5, borderWidth: 2, borderColor: palette.ink, backgroundColor: palette.white, overflow: 'hidden', marginTop: 4 },
+  rankFill: { height: '100%' },
 
   tiles: { flexDirection: 'row', gap: 10 },
   tileWrap: { flex: 1 },
