@@ -33,6 +33,7 @@ export const en: Strings = {
     sideTurn: (side: string) => `${side}'s turn`,
     undo: '↶ Undo',
     restart: '↻ Restart',
+    aiShort: 'AI',
   },
   screens: {
     learn: 'Learn to Play',

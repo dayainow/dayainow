@@ -1,5 +1,5 @@
-// 스토어용 휴대폰 스크린샷(1080x2160, 1:2 — Google Play 허용 최대 비율)을 한국어·영어로 자동 촬영
-// 사용: 개발 서버(npm run web)를 켠 상태에서  node scripts/store-screenshots.mjs [주소=http://localhost:8081]
+// 스토어용 휴대폰 스크린샷(1080x2160, 1:2 — Google Play 허용 최대 비율)을 7개 언어로 자동 촬영
+// 사용: 개발 서버(npm run web)를 켠 상태에서  node scripts/store-screenshots.mjs [주소=http://localhost:8081] [언어 하나만]
 import { mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -9,7 +9,7 @@ import { findBrowser } from './lib/browser.mjs';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const BASE = process.argv[2] ?? 'http://localhost:8081';
 const VIEWPORT = { width: 360, height: 720, deviceScaleFactor: 3 };
-const LOCALES = ['ko', 'en', 'ja'];
+const LOCALES = process.argv[3] ? [process.argv[3]] : ['ko', 'en', 'ja', 'es', 'pt', 'de', 'fr'];
 
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 const pad = n => String(n).padStart(2, '0');
@@ -48,7 +48,8 @@ const move = async (page, [fromR, fromC, toR, toC]) => {
 };
 
 // 버튼 글자로 찾아 누르기 (VS 화면의 "배틀 시작!")
-const START = { ko: '배틀 시작!', en: 'Battle start!', ja: 'バトル開始!' };
+const TAP_CAPSULE = { ko: '캡슐을 톡 눌러 봐요', en: 'Tap the capsule', ja: 'カプセルをタップ', es: 'Toca la cápsula', pt: 'Toque na cápsula', de: 'Tippe auf die Kapsel', fr: 'Touche la capsule' };
+const START = { ko: '배틀 시작!', en: 'Battle start!', ja: 'バトル開始!', es: '¡A la batalla!', pt: 'Começar batalha!', de: 'Kampf starten!', fr: 'Au combat !' };
 const clickText = (page, label) =>
   page.evaluate(text => {
     const el = [...document.querySelectorAll('[role="button"]')].reverse().find(d => d.innerText?.trim() === text);
@@ -102,6 +103,20 @@ const SCENES = [
     settle: 3600,
   },
   { name: '06-league', path: '/campaign' },
+  // 첫 실행: 캡슐을 톡톡톡 열어 블루 팀이 튀어나온 순간 (진행 기록 없이)
+  {
+    name: '07-opening',
+    path: '/',
+    fresh: true,
+    setup: async (page, locale) => {
+      for (let i = 0; i < 3; i++) {
+        const [capsule] = await page.$$(`[aria-label="${TAP_CAPSULE[locale]}"]`);
+        await capsule.click();
+        await wait(450);
+      }
+    },
+    settle: 3600,
+  },
 ];
 
 const shoot = async (browser, locale, scene) => {
@@ -112,11 +127,11 @@ const shoot = async (browser, locale, scene) => {
     (lang, progress, settings) => {
       Object.defineProperty(navigator, 'language', { get: () => lang });
       Object.defineProperty(navigator, 'languages', { get: () => [lang] });
-      localStorage.setItem('progress:v1', JSON.stringify(progress));
+      if (progress) localStorage.setItem('progress:v1', JSON.stringify(progress));
       localStorage.setItem('settings:v1', JSON.stringify(settings));
     },
     locale,
-    PROGRESS,
+    scene.fresh ? null : PROGRESS,
     SETTINGS
   );
   await page.goto(BASE + scene.path, { waitUntil: 'networkidle0', timeout: 120_000 });

@@ -1,4 +1,4 @@
-// 웹에서 모든 화면을 열어 보고 오류를 모으는 점검 스크립트 (한국어·영어·일본어)
+// 웹에서 모든 화면을 열어 보고 오류를 모으는 점검 스크립트 (한국어·영어·일본어·스페인어·포르투갈어·독일어·프랑스어)
 // 사용: 개발 서버를 켠 상태에서  node scripts/smoke-web.mjs [주소=http://localhost:8081]
 // 화면 사진은 .claude/smoke/ 에 저장 (git에 올라가지 않음)
 import { mkdirSync } from 'node:fs';
@@ -25,6 +25,10 @@ const TEXT = {
   ko: { tapCapsule: '캡슐을 톡 눌러 봐요', firstBattle: '첫 배틀 시작! ▶', openRules: '규칙 보기', piecesTab: '기물 움직임', start: '배틀 시작!', continue: '계속하기' },
   en: { tapCapsule: 'Tap the capsule', firstBattle: 'Start first battle ▶', openRules: 'Show rules', piecesTab: 'How pieces move', start: 'Battle start!', continue: 'Continue' },
   ja: { tapCapsule: 'カプセルをタップ', firstBattle: 'はじめてのバトル ▶', openRules: 'ルールを見る', piecesTab: '駒の動き', start: 'バトル開始!', continue: 'つづける' },
+  es: { tapCapsule: 'Toca la cápsula', firstBattle: 'Primera batalla ▶', openRules: 'Ver reglas', piecesTab: 'Cómo se mueven', start: '¡A la batalla!', continue: 'Continuar' },
+  pt: { tapCapsule: 'Toque na cápsula', firstBattle: 'Primeira batalha ▶', openRules: 'Ver regras', piecesTab: 'Como as peças andam', start: 'Começar batalha!', continue: 'Continuar' },
+  de: { tapCapsule: 'Tippe auf die Kapsel', firstBattle: 'Erster Kampf ▶', openRules: 'Regeln anzeigen', piecesTab: 'So ziehen die Figuren', start: 'Kampf starten!', continue: 'Weiter' },
+  fr: { tapCapsule: 'Touche la capsule', firstBattle: 'Premier combat ▶', openRules: 'Voir les règles', piecesTab: 'Déplacements', start: 'Au combat !', continue: 'Continuer' },
 };
 
 const ROUTES = ['/', '/daily', '/campaign', '/campaign/1', '/play', '/learn', '/learn/knight', '/settings', '/achievements', '/practice', '/practice/1', '/themes'];
@@ -202,7 +206,8 @@ const run = async (browser, locale) => {
 const main = async () => {
   mkdirSync(OUT, { recursive: true });
   const all = [];
-  for (const locale of ['ko', 'en', 'ja']) {
+  // 한 언어만 볼 때:  node scripts/smoke-web.mjs http://localhost:8081 de
+  for (const locale of process.argv[3] ? [process.argv[3]] : Object.keys(TEXT)) {
     const browser = await puppeteer.launch({ executablePath: findBrowser(), headless: true, args: [`--lang=${locale}`, '--hide-scrollbars'] });
     try {
       all.push(...(await run(browser, locale)));

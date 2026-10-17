@@ -39,7 +39,7 @@ export default function AchievementsScreen() {
                 <View style={[styles.icon, { backgroundColor: date ? a.color : '#D9DEE6' }]}>
                   <Text style={[styles.iconText, !date && styles.iconLocked]}>{a.icon}</Text>
                 </View>
-                <Text style={[styles.title, !date && styles.titleLocked]} numberOfLines={1}>
+                <Text style={[styles.title, !date && styles.titleLocked]} numberOfLines={2}>
                   {text.title}
                 </Text>
                 <Text style={styles.desc} numberOfLines={3}>

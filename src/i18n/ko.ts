@@ -34,6 +34,7 @@ export const ko = {
     sideTurn: (side: string) => `${side} 차례`,
     undo: '↶ 무르기',
     restart: '↻ 처음부터',
+    aiShort: 'AI', // 난이도 버튼의 짧은 표시 (AI · 보통)
   },
   screens: {
     learn: '체스 배우기',

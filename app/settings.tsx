@@ -84,7 +84,7 @@ export default function SettingsScreen() {
         </View>
       </Panel>
 
-      <Pressable onPress={() => router.push('/themes')}>
+      <Pressable style={styles.cardLink} onPress={() => router.push('/themes')}>
         <Panel style={styles.card}>
           <View style={[styles.row, styles.rowLast]}>
             <Text style={styles.label}>{strings.themes.button}</Text>
@@ -124,7 +124,9 @@ export default function SettingsScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: palette.bg, padding: 20, gap: 16, alignItems: 'center' },
   card: { alignSelf: 'stretch', maxWidth: 440, width: '100%', marginHorizontal: 'auto', overflow: 'hidden' },
-  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 14, paddingHorizontal: 18, borderBottomWidth: 1, borderBottomColor: palette.line },
+  // 눌러서 이동하는 카드: 감싼 Pressable도 다른 카드처럼 가로를 꽉 채움 (가운데 정렬 때문에 글자 폭으로 줄어들지 않게)
+  cardLink: { alignSelf: 'stretch', maxWidth: 440, width: '100%', marginHorizontal: 'auto' },
+  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12, paddingVertical: 14, paddingHorizontal: 18, borderBottomWidth: 1, borderBottomColor: palette.line },
   rowLast: { borderBottomWidth: 0 },
   label: { fontSize: 17 },
   value: { fontSize: 15, color: palette.inkSoft },

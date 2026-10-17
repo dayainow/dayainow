@@ -124,7 +124,7 @@ export default function FreePlayScreen() {
           </View>
           {vsAi && (
             <GameButton
-              label={`AI · ${strings.difficulty[difficulty]}`}
+              label={`${strings.game.aiShort} · ${strings.difficulty[difficulty]}`}
               onPress={cycleDifficulty}
               variant="white"
               size="sm"

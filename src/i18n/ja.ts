@@ -33,6 +33,7 @@ export const ja: Strings = {
     sideTurn: (side: string) => `${side}の番`,
     undo: '↶ 待った',
     restart: '↻ 最初から',
+    aiShort: 'AI',
   },
   screens: {
     learn: 'チェス入門',

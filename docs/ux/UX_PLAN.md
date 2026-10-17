@@ -81,7 +81,17 @@
 - **결과 창 1초 늦추기** (`src/ui/useDelayedFlag.ts`): 체크메이트 도장과 마지막 판을 보고 나서 결과 창 (단계·자유 대전·오늘의 퍼즐·퍼즐 도장)
 - **홈 생동감** (`src/ui/Alive.tsx`): 마스코트가 가끔 콩 뛰고, NEW! 딱지가 두근두근, 다음 상대가 둥실둥실
 
-## 8. 다음 후보 (효과 대비 노력 순)
+## 8. 글로벌 출시 준비 (2026-10-18)
+
+체스 앱 상위권은 미국·유럽·남미·인도에서 정해지므로, 그 시장에서 검색되고 선택받게 만드는 데 집중.
+
+- **4개 언어 추가** (`src/i18n/es.ts`·`pt.ts`·`de.ts`·`fr.ts`): Duolingo 체스와 같은 주요 언어. 실황 대사는 기물의 성(性)에 맞춰 관사·색 형용사를 바꿈("la Torre roja", "der rote Turm", "la Dame bleue"). 단수·복수, 프랑스어 문장부호 앞 줄바꿈 없는 공백까지 맞춤. 지원 언어를 iOS·Android에 알리도록 `app.json` locales에 등록
+- **스토어 문구 7개 언어** (`docs/store/listings.md`): 제목에 그 나라 말 '체스'를 넣음(Mini Ajedrez · Mini Xadrez · Mini-Schach · Mini Échecs). App Store 이름·부제·키워드까지. `scripts/check-listings.mjs`로 글자 수 확인
+- **홍보용 스크린샷** (`design/store-listing.mjs`): 장마다 큰 제목 하나 + 휴대폰 틀. 첫 장은 "3분 체스" 배틀 화면, 둘째 장은 첫 캡슐 열기
+- **미리보기 영상** (`scripts/store-video.mjs`): 첫 캡슐 → 첫 배틀 → 진화 → 체크메이트 22초. 페이지 시계를 가짜로 바꿔 1/30초씩 찍고 Chrome WebCodecs로 MP4를 만들어 ffmpeg 없이도 매끄러움
+- 작은 수정: 설정의 "판 꾸미기" 줄이 글자 폭으로 줄어들던 문제, 긴 업적 이름 두 줄 허용, 난이도 버튼의 "AI" 글자도 번역(IA·KI)
+
+## 9. 다음 후보 (효과 대비 노력 순)
 
 | 순위 | 아이디어 | 기대 효과 | 노력 |
 |---|---|---|---|
