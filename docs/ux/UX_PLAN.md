@@ -87,7 +87,7 @@
 
 - **4개 언어 추가** (`src/i18n/es.ts`·`pt.ts`·`de.ts`·`fr.ts`): Duolingo 체스와 같은 주요 언어. 실황 대사는 기물의 성(性)에 맞춰 관사·색 형용사를 바꿈("la Torre roja", "der rote Turm", "la Dame bleue"). 단수·복수, 프랑스어 문장부호 앞 줄바꿈 없는 공백까지 맞춤. 지원 언어를 iOS·Android에 알리도록 `app.json` locales에 등록
 - **스토어 문구 7개 언어** (`docs/store/listings.md`): 제목에 그 나라 말 '체스'를 넣음(Mini Ajedrez · Mini Xadrez · Mini-Schach · Mini Échecs). App Store 이름·부제·키워드까지. `scripts/check-listings.mjs`로 글자 수 확인
-- **홍보용 스크린샷** (`design/store-listing.mjs`): 장마다 큰 제목 하나 + 휴대폰 틀. 첫 장은 "3분 체스" 배틀 화면, 둘째 장은 첫 캡슐 열기
+- **홍보용 스크린샷** (`design/store-listing.mjs`): 장마다 큰 제목 하나 + 휴대폰 틀. 첫 장은 "5×5 미니 체스" 배틀 화면, 둘째 장은 첫 캡슐 열기
 - **미리보기 영상** (`scripts/store-video.mjs`): 첫 캡슐 → 첫 배틀 → 진화 → 체크메이트 22초. 페이지 시계를 가짜로 바꿔 1/30초씩 찍고 Chrome WebCodecs로 MP4를 만들어 ffmpeg 없이도 매끄러움
 - 작은 수정: 설정의 "판 꾸미기" 줄이 글자 폭으로 줄어들던 문제, 긴 업적 이름 두 줄 허용, 난이도 버튼의 "AI" 글자도 번역(IA·KI)
 

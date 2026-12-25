@@ -41,7 +41,7 @@ export const fr: Strings = {
     aiThinking: 'L’IA réfléchit…',
     sideTurn: (side: string) => `Au tour des ${side}s`,
     undo: '↶ Annuler',
-    restart: '↻ Recommencer',
+    restart: '↻ Rejouer',
     aiShort: 'IA',
     shuffle: '🔀 Mélanger',
     shuffleLabel: 'Mélanger le placement de départ',

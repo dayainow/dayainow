@@ -1,6 +1,6 @@
 // 스토어 등록용 휴대폰 스크린샷(1080x1920): 큰 제목 + 휴대폰 틀 안의 실제 앱 화면 + 몬스터 장식
 // 먼저 node scripts/store-screenshots.mjs 로 원본 화면을 찍은 뒤 실행:  node design/store-listing.mjs [언어 하나만]
-// → assets/store/listing/<언어>/01~06.png  (첫 장이 검색 결과에서 가장 많이 보이므로 "3분 체스" 배틀 화면부터)
+// → assets/store/listing/<언어>/01~06.png  (첫 장이 검색 결과에서 가장 많이 보이므로 "5×5 미니 체스" 배틀 화면부터)
 import { mkdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -24,7 +24,7 @@ const SHOTS = [
 // [제목, 한 줄 설명] — 제목은 짧고 크게, 장마다 하나의 매력만
 const CAPTIONS = {
   ko: [
-    ['3분이면 끝나는 체스', '5×5 작은 판 위의 귀여운 몬스터들'],
+    ['5×5 미니 체스', '귀여운 몬스터와 짧게 한 판'],
     ['첫 캡슐을 열어 봐요', '나만의 몬스터 팀이 기다려요'],
     ['라이벌 20명과 배틀', '캡슐 리그에서 배지를 모아요'],
     ['폰이 퀸으로 진화!', '끝 줄에 닿으면 반짝반짝'],
@@ -32,7 +32,7 @@ const CAPTIONS = {
     ['체스를 쉽게 배워요', '레슨·퍼즐·자유 대전, 오프라인으로'],
   ],
   en: [
-    ['Chess in 3 minutes', 'Cute monsters on a tiny 5×5 board'],
+    ['Quick 5×5 chess', 'Cute monsters on a tiny board'],
     ['Open your first capsule', 'Your monster team is waiting'],
     ['Battle 20 rivals', 'Collect badges in the Capsule League'],
     ['Pawns evolve into queens!', 'Reach the last row and sparkle'],
@@ -40,7 +40,7 @@ const CAPTIONS = {
     ['Learn chess the easy way', 'Lessons, puzzles and free play, offline'],
   ],
   ja: [
-    ['3分で決着!ミニチェス', '5×5の小さな盤にかわいいモンスター'],
+    ['5×5のミニチェス', 'かわいいモンスターとサクッと1局'],
     ['カプセルを開けよう!', 'きみのモンスターチームが待ってる'],
     ['ライバル20人とバトル', 'カプセルリーグでバッジを集めよう'],
     ['ポーンがクイーンに進化!', '最後の列に着いたらキラキラ'],
@@ -48,7 +48,7 @@ const CAPTIONS = {
     ['チェスがすぐ覚えられる', 'レッスン・パズル・対戦をオフラインで'],
   ],
   es: [
-    ['Ajedrez en 3 minutos', 'Monstruos adorables en un tablero de 5×5'],
+    ['Ajedrez rápido 5×5', 'Monstruos adorables en un tablero diminuto'],
     ['Abre tu primera cápsula', 'Tu equipo de monstruos te espera'],
     ['Lucha contra 20 rivales', 'Gana medallas en la Liga Cápsula'],
     ['¡Los peones evolucionan!', 'Llega a la última fila y brilla'],
@@ -56,7 +56,7 @@ const CAPTIONS = {
     ['Aprende ajedrez fácilmente', 'Lecciones, puzzles y partidas sin conexión'],
   ],
   pt: [
-    ['Xadrez em 3 minutos', 'Monstrinhos fofos num tabuleiro 5×5'],
+    ['Xadrez rápido 5×5', 'Monstrinhos fofos num tabuleiro minúsculo'],
     ['Abra sua primeira cápsula', 'Seu time de monstrinhos espera por você'],
     ['Enfrente 20 rivais', 'Ganhe medalhas na Liga Cápsula'],
     ['Os peões evoluem!', 'Chegue à última fileira e brilhe'],
@@ -64,7 +64,7 @@ const CAPTIONS = {
     ['Aprenda xadrez fácil', 'Lições, puzzles e partidas offline'],
   ],
   de: [
-    ['Schach in 3 Minuten', 'Süße Monster auf einem 5×5-Brett'],
+    ['Schnelles 5×5-Schach', 'Süße Monster auf einem winzigen Brett'],
     ['Öffne deine erste Kapsel', 'Dein Monster-Team wartet schon'],
     ['Besiege 20 Rivalen', 'Sammle Abzeichen in der Kapsel-Liga'],
     ['Bauern werden zur Dame!', 'Erreiche die letzte Reihe und funkle'],
@@ -72,7 +72,7 @@ const CAPTIONS = {
     ['Schach lernen leicht gemacht', 'Lektionen, Rätsel und freies Spiel – offline'],
   ],
   fr: [
-    ['Les échecs en 3 minutes', 'D’adorables monstres sur un plateau 5×5'],
+    ['Échecs express en 5×5', 'D’adorables monstres sur un petit plateau'],
     ['Ouvre ta première capsule', 'Ton équipe de monstres t’attend'],
     ['Affronte 20 rivaux', 'Gagne des badges dans la Ligue Capsule'],
     ['Les pions évoluent !', 'Atteins la dernière rangée et brille'],

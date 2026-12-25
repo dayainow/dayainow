@@ -1,5 +1,5 @@
 // 스토어용 휴대폰 스크린샷(1080x2160, 1:2 — Google Play 허용 최대 비율)을 7개 언어로 자동 촬영
-// 사용: 개발 서버(npm run web)를 켠 상태에서  node scripts/store-screenshots.mjs [주소=http://localhost:8081/dayainow] [언어 하나만]
+// 사용: 개발 서버(npm run web)를 켠 상태에서  node scripts/store-screenshots.mjs [주소=http://localhost:8081] [언어 하나만]
 import { mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -7,8 +7,9 @@ import puppeteer from 'puppeteer-core';
 import { findBrowser } from './lib/browser.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const BASE = (process.argv[2] ?? 'http://localhost:8081/dayainow').replace(/\/$/, '');
-const VIEWPORT = { width: 360, height: 720, deviceScaleFactor: 3 };
+const BASE = (process.argv[2] ?? 'http://localhost:8081').replace(/\/$/, '');
+// 요즘 안드로이드에서 흔한 폭 412. 360에서는 버튼·캡슐 이름 일부가 "…"로 줄고 홈 아래 메뉴가 잘림
+const VIEWPORT = { width: 412, height: 824, deviceScaleFactor: 1080 / 412 };
 const LOCALES = process.argv[3] ? [process.argv[3]] : ['ko', 'en', 'ja', 'es', 'pt', 'de', 'fr'];
 
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -81,7 +82,9 @@ const SCENES = [
     setup: async (page, locale) => {
       await clickText(page, START[locale]);
       await wait(700);
-      await selectShowcasePiece(page);
+      await move(page, [3, 2, 2, 2]);
+      await wait(2200);
+      await tapSquare(page, 4, 1);
     },
   },
   // 캡슐 마스터와의 VS 화면
@@ -98,7 +101,7 @@ const SCENES = [
         await wait(600);
       }
     },
-    settle: 3600,
+    settle: 5600, // 긴 대사(독일어)가 끝까지 나온 뒤
   },
   { name: '06-league', path: '/campaign' },
   // 첫 실행: 캡슐을 한 번 눌러 블루 팀이 튀어나온 순간 (진행 기록 없이)
