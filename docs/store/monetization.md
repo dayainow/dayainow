@@ -1,13 +1,13 @@
 # 전체 게임 잠금 해제 출시
 
-캡슐체스는 무료 다운로드로 배포한다. 첫 캡슐 5단계, 오늘의 퍼즐, 퍼즐 도장 1~10번, 레슨과 자유 대전은 무료다. 전체 게임을 열면 캡슐 리그 15단계와 퍼즐 도장 110문제가 추가된다. 진행 기록과 게임 순서는 결제 전후에 이어진다.
+캡슐체스는 무료 다운로드로 배포한다. 첫 캡슐 5단계, 캡슐 랭크, 오늘의 퍼즐, 퍼즐 도장 1~10번, 레슨과 자유 대전은 무료다. 캡슐 랭크는 첫 캡슐을 깨면 구매 없이 열린다. 전체 게임을 열면 캡슐 리그 15단계와 퍼즐 도장 110문제가 추가된다. 진행 기록과 게임 순서는 결제 전후에 이어진다.
 
 ## 스토어 상품
 
 - 상품 ID `com.dayainow.capsulechess.full_game`
 - 유형은 Apple 비소모성 상품과 Google Play 일회성 비소모성 상품
-- 이름은 **전체 게임 열기** / **Unlock the full game**
-- 설명은 **캡슐 리그 15단계와 퍼즐 도장 110문제를 영구적으로 열어요.** / **Permanently unlock 15 league stages and 110 Dojo puzzles.**
+- 이름은 **전체 게임 열기** / **Unlock the full game**. 나머지 5개 언어는 앱의 구매 화면 제목과 같게 쓴다: 일본어 **完全版を開放**, 스페인어 **Desbloquea el juego completo**, 포르투갈어 **Desbloqueie o jogo completo**, 독일어 **Vollversion freischalten**, 프랑스어 **Débloque le jeu complet**
+- 설명은 **캡슐 리그 15단계와 퍼즐 도장 110문제를 영구적으로 열어요.** / **Unlock 15 more stages and 110 Dojo puzzles.** Apple은 이름 30자, 설명 45자까지 받는다. 나머지 5개 언어의 설명은 아직 없다.
 - 미국 가격은 **$2.99**를 기준으로 설정한다. 한국 가격은 각 콘솔의 원화 가격 구간과 예상 정산액을 확인한다. 게임에는 스토어가 반환한 현지 가격을 표시한다.
 - [App Store Connect의 상품 생성](https://developer.apple.com/help/app-store-connect/manage-in-app-purchases/create-in-app-purchases/). 유료 앱 계약, 세금·정산 정보, 언어별 메타데이터와 심사 스크린샷을 입력하고 첫 인앱 구매를 앱 버전과 함께 제출한다.
 - [Google Play 일회성 상품](https://support.google.com/googleplay/android-developer/answer/16430488). 상품에 기본 구매 옵션을 추가하고 테스트 국가에서 활성화한다. 내부 테스트 빌드와 라이선스 테스터로 확인한다.
