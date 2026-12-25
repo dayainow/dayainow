@@ -1,20 +1,34 @@
-import { getLocales } from 'expo-localization';
 import { de } from './de';
 import { en } from './en';
 import { es } from './es';
 import { fr } from './fr';
 import { ja } from './ja';
-import { ko, Strings } from './ko';
+import { ko } from './ko';
 import { pt } from './pt';
 
-// 기기 언어에 맞는 사전. 없는 언어는 모두 영어 (포르투갈어는 브라질 표현)
-const DICTIONARIES: Record<string, Strings> = { ko, ja, en, es, pt, de, fr };
-export const SUPPORTED_LANGUAGES = Object.keys(DICTIONARIES);
+export type { Strings } from './ko';
 
-const languageCode = getLocales()[0]?.languageCode ?? 'en';
-export const language = languageCode in DICTIONARIES ? languageCode : 'en';
+// 지원 언어. 없는 언어는 모두 영어 (포르투갈어는 브라질 표현)
+export const dictionaries = { ko, en, ja, es, pt, de, fr };
+export type Language = keyof typeof dictionaries;
+export type LanguagePreference = Language | 'system';
 
-export const isKorean = language === 'ko';
-export const isJapanese = language === 'ja';
+// 설정 화면의 언어 이름: 각 언어가 스스로를 부르는 이름
+export const LANGUAGE_NAMES: Record<Language, string> = {
+  ko: '한국어',
+  en: 'English',
+  ja: '日本語',
+  es: 'Español',
+  pt: 'Português',
+  de: 'Deutsch',
+  fr: 'Français',
+};
 
-export const strings: Strings = DICTIONARIES[language];
+export const isLanguage = (value: unknown): value is Language =>
+  typeof value === 'string' && Object.prototype.hasOwnProperty.call(dictionaries, value);
+
+export const isLanguagePreference = (value: unknown): value is LanguagePreference =>
+  value === 'system' || isLanguage(value);
+
+export const resolveLanguage = (preference: LanguagePreference, deviceLanguage?: string | null): Language =>
+  preference === 'system' ? (isLanguage(deviceLanguage) ? deviceLanguage : 'en') : preference;

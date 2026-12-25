@@ -1,5 +1,5 @@
-// 웹에서 모든 화면을 열어 보고 오류를 모으는 점검 스크립트 (한국어·영어·일본어·스페인어·포르투갈어·독일어·프랑스어)
-// 사용: 개발 서버를 켠 상태에서  node scripts/smoke-web.mjs [주소=http://localhost:8081]
+// 웹에서 모든 화면과 언어 설정을 열어 보고 오류를 모으는 점검 스크립트 (한국어·영어·일본어·스페인어·포르투갈어·독일어·프랑스어)
+// 사용: 서버를 켠 상태에서  node scripts/smoke-web.mjs [주소=http://localhost:8081/dayainow] [언어 하나만]
 // 화면 사진은 .claude/smoke/ 에 저장 (git에 올라가지 않음)
 import { mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -8,7 +8,7 @@ import puppeteer from 'puppeteer-core';
 import { findBrowser } from './lib/browser.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const BASE = process.argv[2] ?? 'http://localhost:8081';
+const BASE = (process.argv[2] ?? 'http://localhost:8081/dayainow').replace(/\/$/, '');
 const OUT = join(ROOT, '.claude', 'smoke');
 const VIEWPORT = { width: 390, height: 844, deviceScaleFactor: 2 };
 
@@ -22,20 +22,29 @@ const PROGRESS = {
 };
 
 const TEXT = {
-  ko: { tapCapsule: '캡슐을 톡 눌러 봐요', firstBattle: '첫 배틀 시작! ▶', openRules: '규칙 보기', piecesTab: '기물 움직임', start: '배틀 시작!', continue: '계속하기', rankStart: '랭크전 시작! ▶', resign: '🏳️ 기권', resignConfirm: '한 번 더 누르면 기권', review: '🔍 복기' },
-  en: { tapCapsule: 'Tap the capsule', firstBattle: 'Start first battle ▶', openRules: 'Show rules', piecesTab: 'How pieces move', start: 'Battle start!', continue: 'Continue', rankStart: 'Start ranked battle ▶', resign: '🏳️ Resign', resignConfirm: 'Tap again to resign', review: '🔍 Review' },
-  ja: { tapCapsule: 'カプセルをタップ', firstBattle: 'はじめてのバトル ▶', openRules: 'ルールを見る', piecesTab: '駒の動き', start: 'バトル開始!', continue: 'つづける', rankStart: 'ランク戦スタート! ▶', resign: '🏳️ 投了', resignConfirm: 'もう一度押すと投了', review: '🔍 振り返り' },
-  es: { tapCapsule: 'Toca la cápsula', firstBattle: 'Primera batalla ▶', openRules: 'Ver reglas', piecesTab: 'Cómo se mueven', start: '¡A la batalla!', continue: 'Continuar', rankStart: '¡Batalla clasificatoria! ▶', resign: '🏳️ Rendirse', resignConfirm: 'Toca otra vez para rendirte', review: '🔍 Repaso' },
-  pt: { tapCapsule: 'Toque na cápsula', firstBattle: 'Primeira batalha ▶', openRules: 'Ver regras', piecesTab: 'Como as peças andam', start: 'Começar batalha!', continue: 'Continuar', rankStart: 'Partida ranqueada! ▶', resign: '🏳️ Desistir', resignConfirm: 'Toque de novo para desistir', review: '🔍 Revisão' },
-  de: { tapCapsule: 'Tippe auf die Kapsel', firstBattle: 'Erster Kampf ▶', openRules: 'Regeln anzeigen', piecesTab: 'So ziehen die Figuren', start: 'Kampf starten!', continue: 'Weiter', rankStart: 'Ranglisten-Kampf! ▶', resign: '🏳️ Aufgeben', resignConfirm: 'Nochmal tippen zum Aufgeben', review: '🔍 Analyse' },
-  fr: { tapCapsule: 'Touche la capsule', firstBattle: 'Premier combat ▶', openRules: 'Voir les règles', piecesTab: 'Déplacements', start: 'Au combat !', continue: 'Continuer', rankStart: 'Combat classé\u00a0! ▶', resign: '🏳️ Abandonner', resignConfirm: 'Touche encore pour abandonner', review: '🔍 Analyse' },
+  ko: { tapCapsule: '캡슐을 톡 눌러 봐요', firstBattle: '첫 배틀 시작! ▶', skipOpening: '홈 둘러보기', tryOneMove: '1수 퍼즐부터 연습하기 ›', openRules: '규칙 보기', piecesTab: '기물 움직임', start: '배틀 시작!', continue: '계속하기', settings: '설정', language: '언어', system: '기기 설정', rankStart: '랭크전 시작! ▶', resign: '🏳️ 기권', resignConfirm: '한 번 더 누르면 기권', review: '🔍 복기' },
+  en: { tapCapsule: 'Tap the capsule', firstBattle: 'Start first battle ▶', skipOpening: 'Explore the home screen', tryOneMove: 'Try a mate-in-one puzzle ›', openRules: 'Show rules', piecesTab: 'How pieces move', start: 'Battle start!', continue: 'Continue', settings: 'Settings', language: 'Language', system: 'Device default', rankStart: 'Start ranked battle ▶', resign: '🏳️ Resign', resignConfirm: 'Tap again to resign', review: '🔍 Review' },
+  ja: { tapCapsule: 'カプセルをタップ', firstBattle: 'はじめてのバトル ▶', skipOpening: 'ホームを見る', tryOneMove: '1手詰めから練習 ›', openRules: 'ルールを見る', piecesTab: '駒の動き', start: 'バトル開始!', continue: 'つづける', settings: '設定', language: '言語', system: '端末の設定', rankStart: 'ランク戦スタート! ▶', resign: '🏳️ 投了', resignConfirm: 'もう一度押すと投了', review: '🔍 振り返り' },
+  es: { tapCapsule: 'Toca la cápsula', firstBattle: 'Primera batalla ▶', skipOpening: 'Explorar el inicio', tryOneMove: 'Prueba un puzzle de mate en 1 ›', openRules: 'Ver reglas', piecesTab: 'Cómo se mueven', start: '¡A la batalla!', continue: 'Continuar', settings: 'Ajustes', language: 'Idioma', system: 'Idioma del dispositivo', rankStart: '¡Batalla clasificatoria! ▶', resign: '🏳️ Rendirse', resignConfirm: 'Toca otra vez para rendirte', review: '🔍 Repaso' },
+  pt: { tapCapsule: 'Toque na cápsula', firstBattle: 'Primeira batalha ▶', skipOpening: 'Explorar a tela inicial', tryOneMove: 'Tente um puzzle de mate em 1 ›', openRules: 'Ver regras', piecesTab: 'Como as peças andam', start: 'Começar batalha!', continue: 'Continuar', settings: 'Configurações', language: 'Idioma', system: 'Idioma do aparelho', rankStart: 'Partida ranqueada! ▶', resign: '🏳️ Desistir', resignConfirm: 'Toque de novo para desistir', review: '🔍 Revisão' },
+  de: { tapCapsule: 'Tippe auf die Kapsel', firstBattle: 'Erster Kampf ▶', skipOpening: 'Startseite ansehen', tryOneMove: 'Probier ein Matt-in-1-Rätsel ›', openRules: 'Regeln anzeigen', piecesTab: 'So ziehen die Figuren', start: 'Kampf starten!', continue: 'Weiter', settings: 'Einstellungen', language: 'Sprache', system: 'Gerätesprache', rankStart: 'Ranglisten-Kampf! ▶', resign: '🏳️ Aufgeben', resignConfirm: 'Nochmal tippen zum Aufgeben', review: '🔍 Analyse' },
+  fr: { tapCapsule: 'Touche la capsule', firstBattle: 'Premier combat ▶', skipOpening: 'Découvrir l’accueil', tryOneMove: 'Essaie un puzzle de mat en 1 ›', openRules: 'Voir les règles', piecesTab: 'Déplacements', start: 'Au combat\u00a0!', continue: 'Continuer', settings: 'Réglages', language: 'Langue', system: 'Langue de l’appareil', rankStart: 'Combat classé\u00a0! ▶', resign: '🏳️ Abandonner', resignConfirm: 'Touche encore pour abandonner', review: '🔍 Analyse' },
 };
 
 const ROUTES = ['/', '/daily', '/campaign', '/campaign/1', '/play', '/learn', '/learn/knight', '/settings', '/achievements', '/practice', '/practice/1', '/themes', '/ranked'];
+const PURCHASE_TEXT = {
+  ko: { heading: '전체 게임 열기', back: '게임으로 돌아가기' },
+  en: { heading: 'Unlock the full game', back: 'Return to the game' },
+  ja: { heading: '完全版を開放', back: 'ゲームに戻る' },
+  es: { heading: 'Desbloquea el juego completo', back: 'Volver al juego' },
+  pt: { heading: 'Desbloqueie o jogo completo', back: 'Voltar ao jogo' },
+  de: { heading: 'Vollversion freischalten', back: 'Zurück zum Spiel' },
+  fr: { heading: 'Débloque le jeu complet', back: 'Retour au jeu' },
+};
 
 const clickText = async (page, text) => {
   const done = await page.evaluate(label => {
-    const el = [...document.querySelectorAll('div[tabindex="0"], [role="button"]')].reverse().find(d => d.innerText?.trim() === label);
+    const el = [...document.querySelectorAll('div[tabindex="0"], [role="button"], [role="radio"]')].reverse().find(d => d.innerText?.trim() === label);
     el?.click();
     return !!el;
   }, text);
@@ -88,22 +97,39 @@ const run = async (browser, locale) => {
   const shot = (page, name) => page.screenshot({ path: join(OUT, `${locale}-${name}.png`) });
   const t = TEXT[locale];
 
-  // 1) 처음 온 사람: 첫 캡슐 → 세 번 톡톡톡 → 블루 팀 등장 → 첫 배틀 (가이드)
+  // 첫 캡슐 한 번 탭 → 첫 배틀의 보드에서 바로 조작
   {
     const { context, page } = await newPage(null);
     await page.goto(BASE + '/', { waitUntil: 'networkidle0', timeout: 120_000 });
     await wait(1200);
     await shot(page, 'opening-closed');
-    for (let i = 0; i < 3; i++) {
-      await clickLabel(page, t.tapCapsule);
-      await wait(450);
-    }
+    await clickLabel(page, t.tapCapsule);
     await wait(1600);
     await shot(page, 'opening-open');
     await clickText(page, t.firstBattle);
     await wait(1500);
-    if (!page.url().endsWith('/campaign/1')) errors.push(`${locale} 첫 배틀로 가지 않음: ${page.url()}`);
+    if (!new URL(page.url()).pathname.endsWith('/campaign/1')) errors.push(`${locale} 첫 배틀로 가지 않음: ${page.url()}`);
     await shot(page, 'opening-first-battle');
+    await tapSquare(page, 3, 2);
+    await tapSquare(page, 2, 2);
+    await page.waitForFunction(() => {
+      const board = [...document.querySelectorAll('div')].find(
+        d => getComputedStyle(d).borderTopWidth === '4px' && d.querySelectorAll('div[tabindex="0"]').length === 25
+      );
+      return [...(board?.querySelectorAll('div[tabindex="0"]')[12]?.querySelectorAll('img') ?? [])].some(img => img.src.includes('/wP.'));
+    });
+    await context.close();
+  }
+
+  // 캡슐을 건너뛴 다음, 오늘의 퍼즐에서 1수 연습을 열 수 있다.
+  {
+    const { context, page } = await newPage(null);
+    await page.goto(BASE + '/', { waitUntil: 'networkidle0', timeout: 120_000 });
+    await clickText(page, t.skipOpening);
+    await page.waitForFunction(() => JSON.parse(localStorage.getItem('progress:v1'))?.onboarded === true);
+    await page.goto(BASE + '/daily', { waitUntil: 'networkidle0', timeout: 120_000 });
+    await clickText(page, t.tryOneMove);
+    await page.waitForFunction(() => location.pathname.endsWith('/practice/1'));
     await context.close();
   }
 
@@ -113,6 +139,51 @@ const run = async (browser, locale) => {
     await page.goto(BASE + route, { waitUntil: 'networkidle0', timeout: 120_000 });
     await wait(900);
     await shot(page, `route${route.replace(/\//g, '_') || '_home'}`);
+    await context.close();
+  }
+
+  // 무료 체험 범위를 직접 주소로 넘겨도 구매 안내만 표시된다.
+  {
+    const { context, page } = await newPage({
+      ...PROGRESS,
+      campaign: Object.fromEntries([1, 2, 3, 4, 5].map(id => [id, 3])),
+      practice: Object.fromEntries(Array.from({ length: 9 }, (_, i) => [i + 1, { attempts: 1, hints: 0 }])),
+    });
+    const purchase = PURCHASE_TEXT[locale];
+    await page.goto(BASE + '/practice/10', { waitUntil: 'networkidle0', timeout: 120_000 });
+    await page.waitForFunction(() => !!document.querySelector('img[src*="/pieces/"]'));
+    for (const [route, backTo] of [['/campaign/6', '/campaign'], ['/practice/11', '/practice']]) {
+      await page.goto(BASE + route, { waitUntil: 'networkidle0', timeout: 120_000 });
+      await page.waitForFunction(label => document.body.innerText.includes(label), {}, purchase.heading);
+      if (await page.$('img[src*="/pieces/"]')) errors.push(`${locale} 잠긴 콘텐츠가 표시됨: ${route}`);
+      await clickText(page, purchase.back);
+      await page.waitForFunction(path => location.pathname.endsWith(path), {}, backTo);
+    }
+    await context.close();
+  }
+
+  // 설정에서 고른 언어는 재실행 후에도 유지되고, 기기 설정으로 돌아갈 수 있다.
+  {
+    const { context, page } = await newPage(PROGRESS);
+    const other = locale === 'ko' ? 'en' : 'ko';
+    const waitForLanguage = code => page.waitForFunction(
+      (lang, label) => document.documentElement.lang === lang && document.body.innerText.split('\n').includes(label),
+      {},
+      code,
+      TEXT[code].language
+    );
+    await page.goto(BASE + '/settings', { waitUntil: 'networkidle0', timeout: 120_000 });
+    await waitForLanguage(locale);
+    await clickText(page, other === 'ko' ? '한국어' : 'English');
+    await waitForLanguage(other);
+    await shot(page, 'settings-language-switched');
+    await page.reload({ waitUntil: 'networkidle0' });
+    await waitForLanguage(other);
+    await clickText(page, TEXT[other].system);
+    await waitForLanguage(locale);
+    await page.goto(BASE + '/', { waitUntil: 'networkidle0', timeout: 120_000 });
+    await clickLabel(page, t.settings);
+    await waitForLanguage(locale);
     await context.close();
   }
 
@@ -231,7 +302,7 @@ const run = async (browser, locale) => {
 const main = async () => {
   mkdirSync(OUT, { recursive: true });
   const all = [];
-  // 한 언어만 볼 때:  node scripts/smoke-web.mjs http://localhost:8081 de
+  // 한 언어만 볼 때:  node scripts/smoke-web.mjs http://localhost:8081/dayainow de
   for (const locale of process.argv[3] ? [process.argv[3]] : Object.keys(TEXT)) {
     const browser = await puppeteer.launch({ executablePath: findBrowser(), headless: true, args: [`--lang=${locale}`, '--hide-scrollbars'] });
     try {

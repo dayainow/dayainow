@@ -26,7 +26,7 @@ import {
   usesShuffle,
 } from '../src/game/ranked';
 import { useChessGame } from '../src/game/useChessGame';
-import { strings } from '../src/i18n';
+import { useStrings } from '../src/i18n/LanguageProvider';
 import { type Progress, applySeason, emptyProgress, isRankedUnlocked, loadProgress, recordRankedResult, recordStat } from '../src/storage/progress';
 import { palette } from '../src/theme';
 import { Chip } from '../src/ui/Chip';
@@ -47,10 +47,10 @@ const RESULT_DELAY_MS = 1100; // 체크메이트 도장을 보고 나서 결과 
 type Match = { opponent: Opponent; shuffle: boolean; over: boolean };
 type MatchResult = { outcome: RankedOutcome; before: number; after: number };
 
-const tierName = (rating: number) => strings.ranked.tiers[tierFor(rating).id];
-
 // 캡슐 랭크: 로비(티어·점수·다음 상대) ↔ 랭크전 한 판. 무르기 없이, 결과에 따라 점수가 오르내림
 export default function RankedScreen() {
+  const strings = useStrings();
+  const tierName = (rating: number) => strings.ranked.tiers[tierFor(rating).id];
   const [progress, setProgress] = useState<Progress>(emptyProgress);
   const [loaded, setLoaded] = useState(false);
   const [opponent, setOpponent] = useState<Opponent | null>(null);
@@ -209,6 +209,7 @@ export default function RankedScreen() {
   }
 
   const line = battleText(
+    strings,
     battleEvent({
       vsAi: true,
       status: game.status,
@@ -223,6 +224,8 @@ export default function RankedScreen() {
   );
   const crossedShuffle = result && result.before < SHUFFLE_FROM && result.after >= SHUFFLE_FROM;
   const tierChanged = result && tierFor(result.after).id !== tierFor(result.before).id;
+  // 무승부로 끝난 판은 결과 창에서도 이유를 알려 줌
+  const drawReason = result?.outcome === 'draw' && game.isGameOver ? game.result?.drawReason : undefined;
 
   return (
     <SafeAreaView edges={['bottom']} style={styles.container}>
@@ -257,7 +260,15 @@ export default function RankedScreen() {
           maxPower={MAX_POWER}
           active={game.turn === 'w' && !game.isGameOver}
         />
-        <DialogBox text={line} />
+        <DialogBox
+          text={
+            game.isGameOver && game.result?.drawReason
+              ? strings.endings[game.result.drawReason]
+              : !game.isGameOver && !match.over && game.drawRemaining <= 8
+                ? strings.endings.warning(game.drawRemaining, game.drawCanReset)
+                : line
+          }
+        />
         <GameButton
           label={confirmResign ? strings.ranked.resignConfirm : strings.ranked.resign}
           onPress={resign}
@@ -277,8 +288,9 @@ export default function RankedScreen() {
         detail={result ? strings.ranked.change(result.before, result.after) : undefined}
         detailColor={result && result.after >= result.before ? palette.mintDark : palette.redDark}
         extra={
-          tierChanged || crossedShuffle ? (
+          tierChanged || crossedShuffle || drawReason ? (
             <View style={styles.extra}>
+              {drawReason ? <Text style={styles.extraText}>{strings.endings[drawReason]}</Text> : null}
               {tierChanged ? (
                 <Text style={styles.extraTitle}>
                   {result!.after > result!.before ? strings.ranked.tierUp(tierName(result!.after)) : strings.ranked.tierDown(tierName(result!.after))}

@@ -45,7 +45,12 @@
     },
     "plugins": [
       "expo-router",
-      "expo-localization",
+      [
+        "expo-localization",
+        {
+          "supportedLocales": ["en", "ko", "ja", "es", "pt", "de", "fr"]
+        }
+      ],
       [
         "expo-splash-screen",
         {
@@ -71,7 +76,8 @@
         }
       ],
       "expo-sharing",
-      "expo-font"
+      "expo-font",
+      ["expo-iap", { "android": { "store": "play" } }]
     ],
     "extra": {
       "router": {},
@@ -79,6 +85,9 @@
         "projectId": "247014e9-5939-4c8d-a8c5-c47bdd498aa9"
       }
     },
-    "owner": "dayainow"
+    "owner": "dayainow",
+    "experiments": {
+      "baseUrl": "/dayainow"
+    }
   }
 }

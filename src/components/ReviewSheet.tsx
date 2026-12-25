@@ -4,7 +4,8 @@ import { track } from '../analytics';
 import type { Move } from '../engine/chessEngine';
 import { type TimelineStep, type TurningPoint, buildTimeline, findTurningPoint, squareName } from '../game/review';
 import type { Snapshot } from '../game/useChessGame';
-import { strings } from '../i18n';
+import type { Strings } from '../i18n';
+import { useStrings } from '../i18n/LanguageProvider';
 import { palette } from '../theme';
 import { GameButton } from '../ui/GameButton';
 import { Panel } from '../ui/Panel';
@@ -14,7 +15,7 @@ import { MiniBoard, type SquareMark } from './MiniBoard';
 import { MODAL_SWAP_MS } from './ShareCard';
 
 type Board = (string | null)[][];
-type PieceType = keyof typeof strings.pieces;
+type PieceType = keyof Strings['pieces'];
 
 type Props = {
   visible: boolean;
@@ -51,10 +52,10 @@ export const useReview = (game: { history: Snapshot[]; lastMove: Move | null; bo
   return { data, hideResult, canOpen: game.history.length > 0, open, close, reset };
 };
 
-const pieceName = (piece: string | null | undefined) => (piece ? strings.pieces[piece[1] as PieceType] : '');
-
 // 복기: 판을 한 수씩 다시 보고, 가장 아쉬웠던 수(승부처)와 더 좋은 수를 알려 줌
 export function ReviewSheet({ visible, timeline, finalBoard, source, onClose }: Props) {
+  const strings = useStrings();
+  const pieceName = (piece: string | null | undefined) => (piece ? strings.pieces[piece[1] as PieceType] : '');
   useModalPresence(visible);
   const { width } = useWindowDimensions();
   const boardSize = Math.min(300, width - 88);

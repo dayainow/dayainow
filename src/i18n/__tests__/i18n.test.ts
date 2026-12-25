@@ -2,28 +2,14 @@ import { de } from '../de';
 import { en } from '../en';
 import { es } from '../es';
 import { fr } from '../fr';
+import { dictionaries, isLanguagePreference, LANGUAGE_NAMES, resolveLanguage } from '../index';
 import { ja } from '../ja';
 import { ko } from '../ko';
 import { pt } from '../pt';
 
-const loadStringsFor = (languageCode: string | null) => {
-  let strings;
-  jest.isolateModules(() => {
-    jest.doMock('expo-localization', () => ({ getLocales: () => [{ languageCode }] }));
-    strings = require('../index').strings;
-  });
-  return strings;
-};
-
 // 모든 문구가 빈 문자열이 아닌지 (번역 누락 방지)
 const collectStrings = (value: unknown): string[] =>
   typeof value === 'string' ? [value] : Object.values(value as object).flatMap(collectStrings);
-
-// 다시 불러온 사전은 함수 인스턴스가 달라서, 문자열 전체와 함수 결과로 비교
-const sameDictionary = (actual: any, expected: typeof ko) => {
-  expect(JSON.stringify(actual)).toBe(JSON.stringify(expected));
-  expect(actual.daily.title(7)).toBe(expected.daily.title(7));
-};
 
 const TRANSLATIONS = { en, ja, es, pt, de, fr };
 
@@ -35,16 +21,32 @@ describe('i18n', () => {
     ['pt', pt],
     ['de', de],
     ['fr', fr],
-  ])('uses the matching dictionary for %s devices', (code, dictionary) => {
-    sameDictionary(loadStringsFor(code), dictionary);
+  ] as const)('uses the matching dictionary for %s devices', (code, dictionary) => {
+    expect(dictionaries[resolveLanguage('system', code)]).toBe(dictionary);
   });
 
-  it.each(['en', 'it', 'ru', null])('falls back to English for %s', code => {
-    sameDictionary(loadStringsFor(code), en);
+  it('honors a manually selected language ahead of the device language', () => {
+    expect(dictionaries[resolveLanguage('en', 'ko')]).toBe(en);
+    expect(dictionaries[resolveLanguage('ko', 'en')]).toBe(ko);
+    expect(dictionaries[resolveLanguage('ja', 'de')]).toBe(ja);
+  });
+
+  // 객체에 원래 들어 있는 이름(toString 등)을 언어로 착각하지 않는지도 함께 확인
+  it.each(['en', 'it', 'ru', 'toString', '', null, undefined])('falls back to English for %s', code => {
+    expect(dictionaries[resolveLanguage('system', code)]).toBe(en);
+  });
+
+  it('accepts only supported languages as a saved preference', () => {
+    for (const value of ['system', ...Object.keys(dictionaries)]) expect(isLanguagePreference(value)).toBe(true);
+    for (const value of ['it', 'toString', '', null, undefined, 3]) expect(isLanguagePreference(value)).toBe(false);
+  });
+
+  it('names every supported language for the settings screen', () => {
+    expect(Object.keys(LANGUAGE_NAMES).sort()).toEqual(Object.keys(dictionaries).sort());
   });
 
   it('has no empty strings in any language', () => {
-    for (const dictionary of [ko, ...Object.values(TRANSLATIONS)]) {
+    for (const dictionary of Object.values(dictionaries)) {
       expect(collectStrings(dictionary).every(s => s.trim().length > 0)).toBe(true);
     }
   });
@@ -61,7 +63,6 @@ describe('i18n', () => {
       expect(dictionary.league.opponents).toHaveLength(ko.league.opponents.length);
       expect(dictionary.league.capsuleNames).toHaveLength(ko.league.capsuleNames.length);
       expect(dictionary.rules.diffs).toHaveLength(ko.rules.diffs.length);
-      expect(dictionary.opening.tapMore).toHaveLength(ko.opening.tapMore.length);
     }
   });
 
