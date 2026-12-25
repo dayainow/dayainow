@@ -36,14 +36,19 @@
       "favicon": "./assets/icon.png"
     },
     "locales": {
-      "ko": "./locales/ko.json"
+      "ko": "./locales/ko.json",
+      "ja": "./locales/ja.json",
+      "es": "./locales/es.json",
+      "pt": "./locales/pt.json",
+      "de": "./locales/de.json",
+      "fr": "./locales/fr.json"
     },
     "plugins": [
       "expo-router",
       [
         "expo-localization",
         {
-          "supportedLocales": ["en", "ko"]
+          "supportedLocales": ["en", "ko", "ja", "es", "pt", "de", "fr"]
         }
       ],
       [

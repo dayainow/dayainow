@@ -1,5 +1,5 @@
 // Google Play 대표 이미지(1024x500)를 "캡슐 리그" 디자인으로 렌더링
-// 사용: node design/feature.mjs  → assets/store/feature-ko.png, feature-en.png
+// 사용: node design/feature.mjs  → assets/store/feature-<언어>.png (7개 언어)
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -13,6 +13,11 @@ const MASCOT = `data:image/png;base64,${readFileSync(join(ROOT, 'assets/splash-i
 const TEXT = {
   ko: { title: '캡슐체스', titleSize: 108, font: 'Jua', tagline: '몬스터와 즐기는 5×5 미니 체스', chips: ['⚔️ 캡슐 리그', '🧩 오늘의 퍼즐', '✨ 폰 진화'] },
   en: { title: 'Capsule Chess', titleSize: 76, font: 'Fredoka', tagline: '5×5 chess with monster pieces', chips: ['⚔️ League', '🧩 Daily puzzle', '✨ Evolve'] },
+  ja: { title: 'カプセルチェス', titleSize: 72, font: 'Mochiy Pop One', tagline: 'かわいいモンスターと3分ミニチェス', chips: ['⚔️ リーグ', '🧩 今日のパズル', '✨ 進化'] },
+  es: { title: 'Capsule Chess', titleSize: 76, font: 'Fredoka', tagline: 'Mini ajedrez de monstruos en 3 min', chips: ['⚔️ Liga', '🧩 Puzzle diario', '✨ Evolución'] },
+  pt: { title: 'Capsule Chess', titleSize: 76, font: 'Fredoka', tagline: 'Mini xadrez de monstrinhos em 3 min', chips: ['⚔️ Liga', '🧩 Puzzle diário', '✨ Evolução'] },
+  de: { title: 'Capsule Chess', titleSize: 76, font: 'Fredoka', tagline: 'Monster-Minischach in 3 Minuten', chips: ['⚔️ Liga', '🧩 Tagesrätsel', '✨ Evolution'] },
+  fr: { title: 'Capsule Chess', titleSize: 76, font: 'Fredoka', tagline: 'Mini échecs de monstres en 3 min', chips: ['⚔️ Ligue', '🧩 Puzzle du jour', '✨ Évolution'] },
 };
 
 const html = t => `<!doctype html><html><head><meta charset="utf-8">${FONT_LINK}<style>

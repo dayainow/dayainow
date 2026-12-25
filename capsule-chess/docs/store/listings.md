@@ -1,0 +1,599 @@
+# 스토어 등록정보 — 7개 언어
+
+> 작성: 2026-10-18 · 글자 수 확인: `node scripts/check-listings.mjs`
+> (Play 앱 이름 30자 · 간단한 설명 80자 · 자세한 설명 4000자 / App Store 이름·부제 30자 · 키워드 100자 · 프로모션 텍스트 170자)
+
+## 원칙
+
+- **제목에 그 나라 말 '체스'를 넣는다** (Chess · Ajedrez · Xadrez · Schach · Échecs). 검색에서 가장 큰 단어다.
+- 간단한 설명에는 퍼즐 · 배우기 · 오프라인을 넣는다. 사람들이 같이 찾는 말이다.
+- 제목에 "최고", "1위", "무료" 같은 말은 쓰지 않는다 (Google 정책 위반).
+- App Store 키워드에는 이름에 이미 있는 단어를 다시 넣지 않는다. 이름은 이미 검색에 잡히고 100자는 아껴 쓴다.
+- 포켓몬을 떠올리게 하는 표현(이름, 유명 대사, 슬로건)은 쓰지 않는다.
+
+## 올릴 그래픽 (언어마다)
+
+| 무엇 | 파일 | 비고 |
+|---|---|---|
+| 휴대폰 스크린샷 6장 | `assets/store/listing/<언어>/01~06.png` (1080×1920) | 제목이 들어간 홍보용. 첫 장이 "3분 체스" 배틀 화면 |
+| 대표 이미지 | `assets/store/feature-<언어>.png` (1024×500) | |
+| 미리보기 영상 | `assets/store/video/preview-<언어>.mp4` (1080×1920, 약 22초) | git에는 없음. `node scripts/store-video.mjs <주소> <언어>`로 다시 만듦. Play는 **YouTube 주소**만 받으므로 YouTube에 올린 뒤 주소 입력 (Shorts로도 그대로 사용 가능) |
+
+다시 만들기: 개발 서버(`npm run web`)를 켜고 `node scripts/store-screenshots.mjs` → `node design/store-listing.mjs` → `node design/feature.mjs`
+
+**Play Console에서 넣는 곳**: 스토어 등록정보 → 기본 언어(한국어) / **번역 관리 → 언어 추가**
+English (United States) en-US · 日本語 ja-JP · Español (Latinoamérica) es-419 · Español (España) es-ES (같은 문구) · Português (Brasil) pt-BR · Deutsch de-DE · Français (France) fr-FR · Français (Canada) fr-CA (같은 문구)
+
+---
+
+## ko — 한국어 (기본)
+
+**Play 앱 이름**
+```
+캡슐체스: 몬스터 미니 체스
+```
+
+**Play 간단한 설명**
+```
+귀여운 몬스터와 3분 미니 체스! 캡슐 리그, 오늘의 퍼즐, 폰 진화까지
+```
+
+**Play 자세한 설명**
+```
+캡슐에서 튀어나온 체스 몬스터들과 한 판 붙어 볼까요?
+
+캡슐체스는 5×5 작은 판에서 두는 미니 체스예요. 킹, 퀸, 룩, 비숍, 나이트, 폰까지 모든 기물이 귀여운 몬스터가 되어 등장하고, 판이 작아서 한 판이 3분이면 끝나요. 체스를 처음 배우기에도, 이미 아는 사람이 새롭게 즐기기에도 딱이에요.
+
+■ 첫 캡슐을 열어 봐요
+처음 켜면 흔들리는 캡슐이 기다려요. 톡톡톡 열면 나만의 블루 팀이 튀어나오고, 손가락 가이드와 함께 바로 첫 배틀!
+
+■ 캡슐 리그
+4개의 캡슐, 20명의 레드 팀 상대와 차례로 배틀! 캡슐마다 마지막엔 마스터전이 기다려요. 적은 수로 이길수록 별을 더 받고, 캡슐을 모두 깨면 배지를 모아요.
+
+■ 캡슐 랭크
+리그를 깨면 열리는 랭크전! 브론즈부터 마스터까지 AI와 겨루며 점수를 올려요. 골드부터는 매판 배치가 섞이는 캡슐 셔플, 매달 새 시즌.
+
+■ 복기로 실력 쑥쑥
+판이 끝나면 승부를 가른 수와 더 좋은 수를 짚어 줘요.
+
+■ 폰이 퀸으로 진화!
+폰이 끝 줄에 닿는 순간, 반짝반짝 진화 연출과 함께 퀸으로 변신해요.
+
+■ 오늘의 퍼즐
+매일 새로운 "N수 만에 메이트" 퍼즐. 같은 날엔 모두 같은 문제를 풀어요. 연속 기록을 이어 가고 결과 카드를 친구에게 공유해 보세요.
+
+■ 퍼즐 도장 120문제
+1수 메이트부터 3수 메이트까지, 쉬운 문제부터 차근차근 실력을 키워요.
+
+■ 체스가 처음이어도 괜찮아요
+8개의 짧은 레슨으로 기물 움직이는 법부터 체크메이트까지 배워요. 규칙은 언제든 ? 버튼으로 다시 볼 수 있어요.
+
+■ 모으는 재미
+업적 18종을 달성하면 숲·바다·사탕·밤하늘 같은 새 판이 열려요.
+
+■ 자유 대전
+AI 난이도(쉬움·보통·어려움)를 골라 연습하거나, 기기 하나로 친구와 대결하세요.
+
+■ 이런 점이 좋아요
+• 인터넷 연결 없이 플레이
+• 회원가입 없음, 개인정보 수집 없음
+• 손맛 나는 효과음과 진동
+• 한국어·영어·일본어·스페인어·포르투갈어·독일어·프랑스어 지원
+
+[캡슐체스 규칙]
+• 폰은 처음에도 한 칸만 앞으로 가요.
+• 캐슬링과 앙파상은 없어요.
+• 폰이 끝 줄에 닿으면 퀸으로 진화해요.
+```
+
+**App Store 이름**
+```
+캡슐체스: 몬스터 미니 체스
+```
+
+**App Store 부제**
+```
+3분이면 끝나는 귀여운 체스
+```
+
+**App Store 키워드**
+```
+퍼즐,체크메이트,메이트,보드게임,두뇌게임,전략,초보,입문,배우기,오프라인,귀여운,5x5,캐주얼,한판
+```
+
+**App Store 프로모션 텍스트**
+```
+첫 캡슐을 열면 블루 팀 몬스터들이 튀어나와요! 3분 배틀로 레드 팀 라이벌 20명을 꺾고 배지를 모아 보세요.
+```
+
+---
+
+## en — English (United States)
+
+**Play 앱 이름**
+```
+Capsule Chess: Mini Chess
+```
+
+**Play 간단한 설명**
+```
+3-minute chess with cute monsters! Daily puzzles, lessons & offline play
+```
+
+**Play 자세한 설명**
+```
+Open a capsule, meet your monster chess team, and play a real game of chess in just 3 minutes!
+
+Capsule Chess is mini chess on a tiny 5×5 board. Every piece is a cute monster — king, queen, rook, bishop, knight and pawns — and because the board is small, a full game takes about 3 minutes. It's the easiest way to learn chess, and a fresh challenge if you already play.
+
+■ Open your first capsule
+A wobbling capsule is waiting for you. Tap it open, meet your Blue team, and jump straight into your first battle with a finger guide.
+
+■ Capsule League
+Battle 20 Red team rivals across 4 capsules, each ending in a Master battle. Win in fewer moves to earn more stars, and collect a badge for every capsule you clear.
+
+■ Capsule Rank
+Unlock ranked battles after the League and climb from Bronze to Master against the AI. From Gold, Capsule Shuffle mixes up every starting setup, with a new season every month.
+
+■ Learn from every game
+After each game, Review shows the move that decided it and a better one to try.
+
+■ Pawns evolve!
+The moment a pawn reaches the far row, it sparkles and evolves into a Queen.
+
+■ Daily chess puzzle
+A new "mate in N" puzzle every day, the same for everyone. Keep your streak going and share your result with friends.
+
+■ Puzzle Dojo: 120 chess puzzles
+From mate in 1 to mate in 3, sharpen your tactics step by step.
+
+■ Learn chess the easy way
+8 bite-sized lessons take you from how the pieces move all the way to checkmate. Tap ? anytime to see the rules.
+
+■ The joy of collecting
+Earn 18 achievements to unlock new boards like Forest, Ocean, Candy and Night Sky.
+
+■ Free Play
+Play against the AI (Easy, Normal or Hard) or challenge a friend on one device.
+
+■ Why you'll love it
+• Play offline, anytime
+• No sign-up, no personal data collected
+• Satisfying sound effects and haptics
+• In English, Spanish, Portuguese, German, French, Japanese and Korean
+
+[Capsule Chess rules]
+• Pawns move one square forward, even on their first move.
+• No castling and no en passant.
+• A pawn that reaches the last row evolves into a queen.
+```
+
+**App Store 이름**
+```
+Capsule Chess: Mini Chess
+```
+
+**App Store 부제**
+```
+Cute monster chess puzzles
+```
+
+**App Store 키워드**
+```
+puzzle,checkmate,mate,board,strategy,learn,beginner,offline,brain,tactics,cute,5x5,quick,daily,game
+```
+
+**App Store 프로모션 텍스트**
+```
+Open your first capsule and meet the Blue team! Beat 20 rivals in 3-minute battles and collect every badge.
+```
+
+---
+
+## ja — 日本語
+
+**Play 앱 이름**
+```
+カプセルチェス: モンスターミニチェス
+```
+
+**Play 간단한 설명**
+```
+かわいいモンスターと3分ミニチェス!カプセルリーグ、今日のパズル、ポーンの進化
+```
+
+**Play 자세한 설명**
+```
+カプセルから飛び出したチェスモンスターと、1局勝負してみませんか?
+
+カプセルチェスは5×5の小さなボードで遊ぶミニチェス。キング、クイーン、ルーク、ビショップ、ナイト、ポーン、すべての駒がかわいいモンスターになって登場します。ボードが小さいので1局約3分。チェスの入門にも、チェスを知っている人の新しい遊び方にもぴったりです。
+
+■ はじめてのカプセルを開けよう
+最初に待っているのは、ゆらゆら揺れるカプセル。トントントンと開けるとブルーチームが飛び出して、指ガイドといっしょにすぐ最初のバトル!
+
+■ カプセルリーグ
+4つのカプセル、20人のレッドチームと順番にバトル!各カプセルの最後にはマスター戦が待っています。少ない手数で勝つほど★がたくさんもらえ、カプセルをクリアするとバッジをゲット。
+
+■ カプセルランク
+リーグをクリアすると開くランク戦!ブロンズからマスターまで、AIと戦ってポイントを上げよう。ゴールドからは毎回配置が変わるカプセルシャッフル、毎月新シーズン。
+
+■ 振り返りで上達
+対局が終わると、勝負を分けた一手と、もっといい手を教えてくれます。
+
+■ ポーンがクイーンに進化!
+ポーンが最後の列に着いた瞬間、キラキラの進化演出とともにクイーンに変身します。
+
+■ 今日のパズル
+毎日新しい「N手詰め」パズル。同じ日はみんな同じ問題。連続記録をつなげて、結果カードを友だちにシェアしよう。
+
+■ パズル道場 120問
+1手詰めから3手詰めまで、やさしい問題から少しずつ実力アップ。
+
+■ チェスがはじめてでも大丈夫
+8つの短いレッスンで、駒の動かし方からチェックメイトまで学べます。ルールはいつでも ? ボタンで確認できます。
+
+■ 集める楽しさ
+18種類の実績を達成すると、森・海・キャンディ・夜空などの新しいボードが開放されます。
+
+■ フリー対戦
+AIの強さ(やさしい・ふつう・むずかしい)を選んで練習したり、1台の端末で友だちと対戦したり。
+
+■ おすすめポイント
+• オフラインで遊べる
+• 会員登録なし、個人情報の収集なし
+• 気持ちいい効果音と振動
+• 日本語・英語・韓国語・スペイン語・ポルトガル語・ドイツ語・フランス語に対応
+
+[カプセルチェスのルール]
+• ポーンは最初の一手でも1マスだけ進みます。
+• キャスリングとアンパッサンはありません。
+• ポーンが最後の列に着くとクイーンに進化します。
+```
+
+**App Store 이름**
+```
+カプセルチェス: ミニチェス
+```
+
+**App Store 부제**
+```
+かわいいモンスターと3分チェス
+```
+
+**App Store 키워드**
+```
+パズル,詰めチェス,チェックメイト,ボードゲーム,脳トレ,戦略,初心者,入門,オフライン,かわいい,5x5,暇つぶし
+```
+
+**App Store 프로모션 텍스트**
+```
+はじめてのカプセルを開けると、ブルーチームのモンスターが飛び出す!3分バトルでライバル20人に勝って、バッジを集めよう。
+```
+
+---
+
+## es — Español (Latinoamérica · España 공통)
+
+**Play 앱 이름**
+```
+Capsule Chess: Mini Ajedrez
+```
+
+**Play 간단한 설명**
+```
+¡Ajedrez de 3 minutos con monstruos! Puzzles diarios, lecciones y sin internet
+```
+
+**Play 자세한 설명**
+```
+¡Abre una cápsula, conoce a tu equipo de monstruos y juega una partida de ajedrez de verdad en solo 3 minutos!
+
+Capsule Chess es mini ajedrez en un tablero diminuto de 5×5. Todas las piezas son monstruos adorables —rey, reina, torre, alfil, caballo y peones— y, como el tablero es pequeño, una partida dura unos 3 minutos. Es la forma más fácil de aprender ajedrez y un reto nuevo si ya sabes jugar.
+
+■ Abre tu primera cápsula
+Una cápsula que se tambalea te está esperando. Ábrela con unos toques, conoce a tu equipo Azul y lánzate a tu primera batalla con una guía paso a paso.
+
+■ Liga Cápsula
+Enfréntate a 20 rivales del equipo Rojo en 4 cápsulas; cada una termina con una batalla de maestro. Gana en menos jugadas para conseguir más estrellas y llévate una medalla por cada cápsula superada.
+
+■ Rango Cápsula
+Al superar la Liga se abren las batallas clasificatorias: sube de Bronce a Maestro contra la IA. Desde Oro, cada partida empieza con una colocación sorpresa, y cada mes hay temporada nueva.
+
+■ Aprende de cada partida
+Al terminar, el Repaso te muestra la jugada clave y una mejor para probar.
+
+■ ¡Los peones evolucionan!
+En cuanto un peón llega a la última fila, brilla y evoluciona a Reina.
+
+■ Puzzle de ajedrez diario
+Un nuevo puzzle de "mate en N" cada día, el mismo para todo el mundo. Mantén tu racha y comparte tu resultado con tus amigos.
+
+■ Dojo de puzzles: 120 problemas de ajedrez
+Del mate en 1 al mate en 3, mejora tu táctica paso a paso.
+
+■ Aprende ajedrez de forma fácil
+8 lecciones cortas te enseñan desde cómo se mueven las piezas hasta el jaque mate. Toca ? cuando quieras para ver las reglas.
+
+■ El placer de coleccionar
+Consigue 18 logros para desbloquear tableros nuevos como Bosque, Océano, Dulces y Noche estrellada.
+
+■ Partida libre
+Juega contra la IA (Fácil, Normal o Difícil) o reta a un amigo en el mismo dispositivo.
+
+■ Por qué te va a encantar
+• Juega sin conexión, cuando quieras
+• Sin registro y sin recopilar datos personales
+• Efectos de sonido y vibración muy satisfactorios
+• En español, inglés, portugués, alemán, francés, japonés y coreano
+
+[Reglas de Capsule Chess]
+• Los peones avanzan una casilla, incluso en su primer movimiento.
+• No hay enroque ni captura al paso.
+• Un peón que llega a la última fila evoluciona a reina.
+```
+
+**App Store 이름**
+```
+Capsule Chess: Mini Ajedrez
+```
+
+**App Store 부제**
+```
+Ajedrez de monstruos en 3 min
+```
+
+**App Store 키워드**
+```
+puzzle,problemas,jaque,mate,tablero,estrategia,aprender,principiantes,sin internet,mente,táctica
+```
+
+**App Store 프로모션 텍스트**
+```
+¡Abre tu primera cápsula y conoce al equipo Azul! Vence a 20 rivales en batallas de 3 minutos y consigue todas las medallas.
+```
+
+---
+
+## pt — Português (Brasil)
+
+**Play 앱 이름**
+```
+Capsule Chess: Mini Xadrez
+```
+
+**Play 간단한 설명**
+```
+Xadrez de 3 minutos com monstrinhos! Puzzles diários, lições e jogo offline
+```
+
+**Play 자세한 설명**
+```
+Abra uma cápsula, conheça seu time de monstrinhos e jogue uma partida de xadrez de verdade em só 3 minutos!
+
+Capsule Chess é um mini xadrez num tabuleiro minúsculo de 5×5. Todas as peças são monstrinhos fofos — rei, rainha, torre, bispo, cavalo e peões — e, como o tabuleiro é pequeno, uma partida dura uns 3 minutos. É o jeito mais fácil de aprender xadrez e um desafio novo para quem já joga.
+
+■ Abra sua primeira cápsula
+Uma cápsula balançando está esperando por você. Abra com alguns toques, conheça seu time Azul e comece a primeira batalha com um guia passo a passo.
+
+■ Liga Cápsula
+Enfrente 20 rivais do time Vermelho em 4 cápsulas, cada uma terminando numa batalha do mestre. Vença em menos lances para ganhar mais estrelas e leve uma medalha por cápsula concluída.
+
+■ Ranque Cápsula
+Depois da Liga, liberam as partidas ranqueadas: suba do Bronze ao Mestre contra a IA. A partir do Ouro, cada partida começa com uma posição surpresa, e todo mês tem temporada nova.
+
+■ Aprenda com cada partida
+No fim de cada jogo, a Revisão mostra o lance decisivo e um melhor para tentar.
+
+■ Os peões evoluem!
+Assim que um peão chega à última fileira, ele brilha e evolui para Rainha.
+
+■ Puzzle de xadrez diário
+Um novo puzzle de "mate em N" todo dia, o mesmo para todo mundo. Mantenha sua sequência e compartilhe o resultado com os amigos.
+
+■ Dojo de puzzles: 120 problemas de xadrez
+Do mate em 1 ao mate em 3, melhore sua tática passo a passo.
+
+■ Aprenda xadrez do jeito fácil
+8 lições curtinhas ensinam desde como as peças andam até o xeque-mate. Toque em ? quando quiser para ver as regras.
+
+■ O prazer de colecionar
+Ganhe 18 conquistas para desbloquear tabuleiros novos como Floresta, Oceano, Doces e Céu estrelado.
+
+■ Partida livre
+Jogue contra a IA (Fácil, Normal ou Difícil) ou desafie um amigo no mesmo aparelho.
+
+■ Por que você vai adorar
+• Jogue offline, quando quiser
+• Sem cadastro e sem coleta de dados pessoais
+• Efeitos sonoros e vibração caprichados
+• Em português, inglês, espanhol, alemão, francês, japonês e coreano
+
+[Regras do Capsule Chess]
+• O peão anda uma casa para a frente, mesmo no primeiro lance.
+• Não há roque nem en passant.
+• O peão que chega à última fileira evolui para rainha.
+```
+
+**App Store 이름**
+```
+Capsule Chess: Mini Xadrez
+```
+
+**App Store 부제**
+```
+Xadrez de monstrinhos em 3 min
+```
+
+**App Store 키워드**
+```
+puzzle,problemas,xeque,mate,tabuleiro,estratégia,aprender,iniciante,offline,raciocínio,tática,jogo
+```
+
+**App Store 프로모션 텍스트**
+```
+Abra sua primeira cápsula e conheça o time Azul! Vença 20 rivais em batalhas de 3 minutos e junte todas as medalhas.
+```
+
+---
+
+## de — Deutsch
+
+**Play 앱 이름**
+```
+Capsule Chess: Mini-Schach
+```
+
+**Play 간단한 설명**
+```
+Schach in 3 Minuten mit süßen Monstern! Tagesrätsel, Lektionen, offline
+```
+
+**Play 자세한 설명**
+```
+Öffne eine Kapsel, lerne dein Monster-Team kennen und spiel eine echte Partie Schach in nur 3 Minuten!
+
+Capsule Chess ist Minischach auf einem winzigen 5×5-Brett. Jede Figur ist ein süßes Monster – König, Dame, Turm, Läufer, Springer und Bauern – und weil das Brett so klein ist, dauert eine Partie nur etwa 3 Minuten. Der einfachste Weg, Schach zu lernen, und eine neue Herausforderung, wenn du schon spielst.
+
+■ Öffne deine erste Kapsel
+Eine wackelnde Kapsel wartet auf dich. Tipp sie auf, triff dein Team Blau und starte mit einem Finger-Guide direkt in deinen ersten Kampf.
+
+■ Kapsel-Liga
+Tritt in 4 Kapseln gegen 20 Gegner von Team Rot an – jede Kapsel endet mit einem Meisterkampf. Gewinne mit weniger Zügen für mehr Sterne und hol dir für jede geschaffte Kapsel ein Abzeichen.
+
+■ Kapsel-Rang
+Nach der Liga warten Ranglisten-Kämpfe: Steig gegen die KI von Bronze bis Meister auf. Ab Gold beginnt jede Partie mit einer Zufallsaufstellung, und jeden Monat startet eine neue Saison.
+
+■ Aus jeder Partie lernen
+Nach jedem Spiel zeigt dir die Analyse den entscheidenden Zug und einen besseren.
+
+■ Bauern werden zur Dame!
+Sobald ein Bauer die letzte Reihe erreicht, funkelt er und entwickelt sich zur Dame.
+
+■ Tägliches Schachrätsel
+Jeden Tag ein neues „Matt in N“-Rätsel, für alle dasselbe. Halte deine Serie und teile dein Ergebnis mit Freunden.
+
+■ Rätsel-Dojo: 120 Schachrätsel
+Von Matt in 1 bis Matt in 3 – verbessere deine Taktik Schritt für Schritt.
+
+■ Schach lernen leicht gemacht
+8 kurze Lektionen zeigen dir alles, von den Zügen der Figuren bis zum Schachmatt. Tippe jederzeit auf ?, um die Regeln zu sehen.
+
+■ Sammelspaß
+Hol dir 18 Erfolge und schalte neue Bretter wie Wald, Ozean, Bonbon und Sternenhimmel frei.
+
+■ Freies Spiel
+Spiel gegen die KI (Leicht, Mittel oder Schwer) oder gegen Freunde an einem Gerät.
+
+■ Darum wirst du es lieben
+• Offline spielbar, jederzeit
+• Keine Anmeldung, keine Erfassung persönlicher Daten
+• Befriedigende Soundeffekte und Vibration
+• Auf Deutsch, Englisch, Spanisch, Portugiesisch, Französisch, Japanisch und Koreanisch
+
+[Regeln von Capsule Chess]
+• Bauern ziehen ein Feld vorwärts, auch beim ersten Zug.
+• Keine Rochade und kein en passant.
+• Ein Bauer auf der letzten Reihe wird zur Dame.
+```
+
+**App Store 이름**
+```
+Capsule Chess: Mini-Schach
+```
+
+**App Store 부제**
+```
+Monster-Schach in 3 Minuten
+```
+
+**App Store 키워드**
+```
+rätsel,matt,schachmatt,brettspiel,strategie,lernen,anfänger,offline,denkspiel,taktik,gehirn,5x5
+```
+
+**App Store 프로모션 텍스트**
+```
+Öffne deine erste Kapsel und lerne Team Blau kennen! Besiege 20 Rivalen in 3-Minuten-Kämpfen und sammle alle Abzeichen.
+```
+
+---
+
+## fr — Français (France · Canada 공통)
+
+**Play 앱 이름**
+```
+Capsule Chess : Mini Échecs
+```
+
+**Play 간단한 설명**
+```
+Les échecs en 3 minutes avec des monstres ! Puzzles, leçons et jeu hors ligne
+```
+
+**Play 자세한 설명**
+```
+Ouvre une capsule, découvre ton équipe de monstres et joue une vraie partie d’échecs en 3 minutes seulement !
+
+Capsule Chess, ce sont des mini échecs sur un minuscule plateau 5×5. Chaque pièce est un adorable monstre — roi, dame, tour, fou, cavalier et pions — et comme le plateau est petit, une partie dure environ 3 minutes. C’est la façon la plus simple d’apprendre les échecs, et un nouveau défi si tu sais déjà jouer.
+
+■ Ouvre ta première capsule
+Une capsule qui se dandine t’attend. Ouvre-la en quelques touches, découvre ton équipe Bleue et lance-toi dans ton premier combat avec un guide pas à pas.
+
+■ Ligue Capsule
+Affronte 20 rivaux de l’équipe Rouge dans 4 capsules, chacune se terminant par un combat de maître. Gagne en moins de coups pour obtenir plus d’étoiles et remporte un badge pour chaque capsule réussie.
+
+■ Rang Capsule
+Après la Ligue, place aux combats classés : grimpe de Bronze à Maître contre l’IA. Dès l’Or, chaque partie commence avec un placement surprise, et une nouvelle saison démarre chaque mois.
+
+■ Progresse à chaque partie
+Après chaque partie, l’Analyse te montre le coup décisif et un meilleur coup à essayer.
+
+■ Les pions évoluent !
+Dès qu’un pion atteint la dernière rangée, il scintille et évolue en Dame.
+
+■ Puzzle d’échecs du jour
+Un nouveau puzzle « mat en N » chaque jour, le même pour tout le monde. Garde ta série et partage ton résultat avec tes amis.
+
+■ Dojo des puzzles : 120 problèmes d’échecs
+Du mat en 1 au mat en 3, progresse en tactique pas à pas.
+
+■ Apprendre les échecs facilement
+8 leçons express t’apprennent tout, du déplacement des pièces jusqu’à l’échec et mat. Touche ? à tout moment pour revoir les règles.
+
+■ Le plaisir de collectionner
+Débloque 18 succès et de nouveaux plateaux comme Forêt, Océan, Bonbon et Nuit étoilée.
+
+■ Partie libre
+Joue contre l’IA (Facile, Normal ou Difficile) ou défie un ami sur le même appareil.
+
+■ Pourquoi tu vas adorer
+• Jouable hors ligne, à tout moment
+• Sans inscription, sans collecte de données personnelles
+• Effets sonores et vibrations satisfaisants
+• En français, anglais, espagnol, portugais, allemand, japonais et coréen
+
+[Règles de Capsule Chess]
+• Les pions avancent d’une case, même au premier coup.
+• Pas de roque ni de prise en passant.
+• Un pion qui atteint la dernière rangée évolue en dame.
+```
+
+**App Store 이름**
+```
+Capsule Chess : Mini Échecs
+```
+
+**App Store 부제**
+```
+Échecs de monstres en 3 min
+```
+
+**App Store 키워드**
+```
+puzzle,problèmes,mat,échec,plateau,stratégie,apprendre,débutant,hors ligne,réflexion,tactique,jeu
+```
+
+**App Store 프로모션 텍스트**
+```
+Ouvre ta première capsule et découvre l’équipe Bleue ! Bats 20 rivaux en combats de 3 minutes et collectionne tous les badges.
+```

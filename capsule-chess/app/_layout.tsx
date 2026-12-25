@@ -16,6 +16,7 @@ import { RulesProvider } from '../src/rules/RulesProvider';
 import { backfillAchievements, loadProgress } from '../src/storage/progress';
 import { palette } from '../src/theme';
 import { bodyFont } from '../src/ui/fonts';
+import { extraFonts } from '../src/ui/languageFonts';
 
 // 글꼴을 다 불러올 때까지 시작 화면을 유지 (글꼴이 바뀌며 깜빡이지 않게)
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -35,7 +36,8 @@ export default function RootLayout() {
 function GameLayout() {
   const { language } = useLanguage();
   const strings = useStrings();
-  const [fontsLoaded, fontError] = useFonts(FONTS);
+  // 시작할 때의 언어에 필요한 글꼴까지 불러옴. 설정에서 언어를 바꿀 때는 LanguageProvider가 먼저 불러옴
+  const [fontsLoaded, fontError] = useFonts({ ...FONTS, ...extraFonts(language) });
   const ready = fontsLoaded || !!fontError;
 
   useEffect(() => {
@@ -75,6 +77,7 @@ function GameLayout() {
         <Stack.Screen name="campaign/index" options={{ title: strings.league.title }} />
         <Stack.Screen name="campaign/[stage]" options={{ title: '' }} />
         <Stack.Screen name="play" options={{ title: strings.screens.freePlay }} />
+        <Stack.Screen name="ranked" options={{ title: strings.ranked.title }} />
         <Stack.Screen name="settings" options={{ title: strings.screens.settings }} />
         <Stack.Screen name="achievements" options={{ title: strings.achievements.title }} />
         <Stack.Screen name="practice/index" options={{ title: strings.practice.title }} />

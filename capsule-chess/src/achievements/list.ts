@@ -1,9 +1,10 @@
 import { CAPSULES, earnedBadges } from '../campaign/league';
+import { tierMin } from '../game/ranked';
 import type { Progress } from '../storage/progress';
 import { PRACTICE_COUNT } from '../puzzles/practice';
 import { LESSONS } from '../tutorial/lessons';
 
-// 업적 15종. 판정은 저장된 진행 기록만 보고 함 (문구는 i18n strings.achievements.items)
+// 업적 18종. 판정은 저장된 진행 기록만 보고 함 (문구는 i18n strings.achievements.items)
 export type AchievementId =
   | 'first_win'
   | 'first_evolution'
@@ -19,7 +20,10 @@ export type AchievementId =
   | 'hard_win'
   | 'pvp_game'
   | 'practice_10'
-  | 'practice_all';
+  | 'practice_all'
+  | 'ranked_win'
+  | 'tier_gold'
+  | 'tier_master';
 
 export type Achievement = { id: AchievementId; icon: string; color: string; check: (p: Progress) => boolean };
 
@@ -42,6 +46,9 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: 'pvp_game', icon: '🤝', color: '#58AEFF', check: p => p.stats.pvpGames > 0 },
   { id: 'practice_10', icon: '🥋', color: '#6FDDB7', check: p => Object.keys(p.practice).length >= 10 },
   { id: 'practice_all', icon: '🧠', color: '#B18CFF', check: p => Object.keys(p.practice).length >= PRACTICE_COUNT },
+  { id: 'ranked_win', icon: '⚔️', color: '#58AEFF', check: p => p.ranked.wins > 0 },
+  { id: 'tier_gold', icon: '🥇', color: '#FFD23F', check: p => p.ranked.peak >= tierMin('gold') },
+  { id: 'tier_master', icon: '👑', color: '#B18CFF', check: p => p.ranked.peak >= tierMin('master') },
 ];
 
 // 조건을 만족했지만 아직 기록되지 않은 업적

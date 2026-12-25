@@ -18,7 +18,7 @@ try {
   },lang);
   await page.goto(base+'/play',{waitUntil:'networkidle0'});
   await page.evaluate(()=>{
-   const el=[...document.querySelectorAll('div')].reverse().find(e=>e.textContent==='Pass & Play'||e.textContent==='2인 대전(기기공유)');
+   const el=[...document.querySelectorAll('div')].reverse().find(e=>e.textContent==='Pass & Play'||e.textContent==='2인 대전');
    if(!el) throw Error('Missing two-player control'); el.click();
   });
   const tap=async(r,c)=>{

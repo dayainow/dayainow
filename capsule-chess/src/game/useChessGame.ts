@@ -132,6 +132,7 @@ export const useChessGame = ({ initialBoard = INITIAL_BOARD, ai }: { initialBoar
     drawRemaining: ending.remaining,
     drawCanReset: ending.remaining < MOVE_LIMIT - history.length,
     result,
+    history, // 매 수 직전 상태 (복기용)
     move,
     undo,
     reset,

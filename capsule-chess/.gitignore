@@ -31,3 +31,6 @@ npm-debug.*
 
 # 디자인 시안 렌더링 결과 (최종본은 docs/design/에 복사)
 /design/out/
+
+# 스토어 미리보기 영상 (용량이 커서 git에 올리지 않음, scripts/store-video.mjs로 다시 만듦)
+assets/store/video/

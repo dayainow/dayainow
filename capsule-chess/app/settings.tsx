@@ -3,7 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { router } from 'expo-router';
 import { Linking, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import type { LanguagePreference } from '../src/i18n';
+import { LANGUAGE_NAMES, type Language, type LanguagePreference } from '../src/i18n';
 import { useLanguage, useStrings } from '../src/i18n/LanguageProvider';
 import { track } from '../src/analytics';
 import { useBilling } from '../src/billing/BillingProvider';
@@ -16,6 +16,7 @@ import { Panel } from '../src/ui/Panel';
 import { Text } from '../src/ui/Text';
 
 const PRIVACY_URL = 'https://dayainow.github.io/dayainow/site/privacy/';
+const LANGUAGES = Object.keys(LANGUAGE_NAMES) as Language[];
 
 export default function SettingsScreen() {
   const strings = useStrings();
@@ -28,8 +29,7 @@ export default function SettingsScreen() {
   const [settings, setSettings] = useState<Settings>(getCachedSettings);
   const languages: { value: LanguagePreference; label: string }[] = [
     { value: 'system', label: strings.settings.languageSystem },
-    { value: 'ko', label: '한국어' },
-    { value: 'en', label: 'English' },
+    ...LANGUAGES.map(value => ({ value, label: LANGUAGE_NAMES[value] })),
   ];
 
   useEffect(() => {
@@ -155,7 +155,7 @@ export default function SettingsScreen() {
             style={[styles.row, styles.rowLast]}
             onPress={() => {
               setPrivacyError(false);
-              Linking.openURL(`${PRIVACY_URL}#${language}`).catch(() => setPrivacyError(true));
+              Linking.openURL(`${PRIVACY_URL}#${language === 'ko' ? 'ko' : 'en'}`).catch(() => setPrivacyError(true));
             }}
           >
             <Text style={styles.label}>{strings.settings.privacy}</Text>

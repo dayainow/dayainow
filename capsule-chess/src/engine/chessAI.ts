@@ -11,7 +11,7 @@ const PIECE_VALUES: Record<string, number> = {
 };
 
 // 체크메이트 점수: 기물 점수 합보다 충분히 크게
-const MATE_SCORE = 100000;
+export const MATE_SCORE = 100000;
 
 export type Difficulty = 'easy' | 'normal' | 'hard';
 
@@ -31,8 +31,8 @@ const orderMoves = (board: (string | null)[][], moves: Move[]): Move[] => {
   return moves.sort((a, b) => captureValue(b) - captureValue(a));
 };
 
-// 현재 보드의 점수를 평가 (흑(b)의 관점에서 평가: 높을수록 흑에게 유리)
-const evaluateBoard = (board: (string | null)[][]): number => {
+// 현재 보드의 점수를 평가 (흑(b)의 관점에서 평가: 높을수록 흑에게 유리). noise면 매번 똑같이 두지 않게 살짝 흔듦
+const evaluateBoard = (board: (string | null)[][], noise = true): number => {
   let score = 0;
   for (let r = 0; r < BOARD_SIZE; r++) {
     for (let c = 0; c < BOARD_SIZE; c++) {
@@ -50,8 +50,8 @@ const evaluateBoard = (board: (string | null)[][]): number => {
       }
     }
   }
-  // 약간의 랜덤성을 부여하여 AI가 매번 똑같이 두지 않게 함 (0 ~ 1 사이 점수 흔들기)
-  score += Math.random() * 2 - 1;
+  // 약간의 랜덤성을 부여하여 AI가 매번 똑같이 두지 않게 함 (-1 ~ 1 사이 점수 흔들기)
+  if (noise) score += Math.random() * 2 - 1;
   return score;
 };
 
@@ -94,14 +94,14 @@ export const pickAiMove = (
   return getBestMove(board, depth);
 };
 
-const minimax = (board: (string | null)[][], depth: number, isMaximizingPlayer: boolean, alpha: number, beta: number): number => {
+const minimax = (board: (string | null)[][], depth: number, isMaximizingPlayer: boolean, alpha: number, beta: number, noise = true): number => {
   if (depth === 0) {
     // 수읽기 끝에서도 체크메이트는 확인 (체크일 때만 비싼 합법 수 검사)
     const toMove = isMaximizingPlayer ? 'b' : 'w';
     if (isInCheck(toMove, board) && getAllLegalMoves(toMove, board).length === 0) {
       return isMaximizingPlayer ? -MATE_SCORE : MATE_SCORE;
     }
-    return evaluateBoard(board);
+    return evaluateBoard(board, noise);
   }
 
   if (isMaximizingPlayer) { // 흑(b)의 턴 (점수 극대화)
@@ -112,7 +112,7 @@ const minimax = (board: (string | null)[][], depth: number, isMaximizingPlayer: 
 
     let maxEval = -Infinity;
     for (const move of moves) {
-      const evalScore = minimax(simulateMove(board, move), depth - 1, false, alpha, beta);
+      const evalScore = minimax(simulateMove(board, move), depth - 1, false, alpha, beta, noise);
       maxEval = Math.max(maxEval, evalScore);
       alpha = Math.max(alpha, evalScore);
       if (beta <= alpha) break; // Alpha-Beta Pruning
@@ -124,11 +124,29 @@ const minimax = (board: (string | null)[][], depth: number, isMaximizingPlayer: 
 
     let minEval = Infinity;
     for (const move of moves) {
-      const evalScore = minimax(simulateMove(board, move), depth - 1, true, alpha, beta);
+      const evalScore = minimax(simulateMove(board, move), depth - 1, true, alpha, beta, noise);
       minEval = Math.min(minEval, evalScore);
       beta = Math.min(beta, evalScore);
       if (beta <= alpha) break; // Alpha-Beta Pruning
     }
     return minEval;
   }
+};
+
+// 복기용 점수: side가 move를 둔 뒤 depth수까지 읽은 결과 (side에게 유리할수록 큼, 흔들기 없음)
+export const scoreAfterMove = (board: (string | null)[][], move: Move, side: 'w' | 'b', depth: number): number => {
+  const next = simulateMove(board, move);
+  // 다음은 상대 차례. minimax 점수는 흑 관점이라 백이면 뒤집음
+  const blackScore = minimax(next, depth - 1, side === 'w', -Infinity, Infinity, false);
+  return side === 'b' ? blackScore : -blackScore;
+};
+
+// side의 최선의 수와 그 점수 (둘 곳이 없으면 null)
+export const bestMoveFor = (board: (string | null)[][], side: 'w' | 'b', depth: number): { move: Move; score: number } | null => {
+  let best: { move: Move; score: number } | null = null;
+  for (const move of orderMoves(board, getAllLegalMoves(side, board))) {
+    const score = scoreAfterMove(board, move, side, depth);
+    if (!best || score > best.score) best = { move, score };
+  }
+  return best;
 };

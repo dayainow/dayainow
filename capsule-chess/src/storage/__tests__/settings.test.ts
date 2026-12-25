@@ -32,7 +32,7 @@ describe('settings storage', () => {
   });
 
   it('falls back to defaults for unknown or broken data', async () => {
-    await AsyncStorage.setItem('settings:v1', JSON.stringify({ difficulty: 'toString', soundEnabled: 'yes', language: 'ja' }));
+    await AsyncStorage.setItem('settings:v1', JSON.stringify({ difficulty: 'toString', soundEnabled: 'yes', language: 'it' }));
     expect(await loadSettings()).toEqual(DEFAULT_SETTINGS);
 
     await AsyncStorage.setItem('settings:v1', '{not json');

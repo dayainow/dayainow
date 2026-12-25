@@ -2,6 +2,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   applyAchievements,
   applyDailySolve,
+  applyRankedResult,
+  applySeason,
   applyLessonDone,
   applyStageResult,
   backfillAchievements,
@@ -161,5 +163,43 @@ describe('reset while saving', () => {
     await resetProgress();
     await pending;
     expect((await loadProgress()).campaign).toEqual({});
+  });
+});
+
+describe('capsule rank', () => {
+  it('starts every player at the same rating', async () => {
+    await AsyncStorage.setItem('progress:v1', JSON.stringify({ onboarded: true }));
+    const saved = await loadProgress();
+    expect(saved.ranked.rating).toBe(800);
+    expect(saved.ranked.season).toBeNull();
+  });
+
+  it('records a win, the record and the peak', () => {
+    const { next, before, after } = applyRankedResult(emptyProgress(), { opponent: 800, outcome: 'win', season: '2026-11' });
+    expect([before, after]).toEqual([800, 820]);
+    expect(next.ranked).toMatchObject({ rating: 820, games: 1, wins: 1, losses: 0, peak: 820, season: '2026-11', seasonPeak: 820 });
+  });
+
+  it('never drops below the floor', () => {
+    const low = { ...emptyProgress(), ranked: { ...emptyProgress().ranked, rating: 105, games: 30 } };
+    expect(applyRankedResult(low, { opponent: 105, outcome: 'loss', season: '2026-11' }).after).toBe(100);
+  });
+
+  it('starts a new season by remembering the old one and pulling the rating back', () => {
+    const ranked = { ...emptyProgress().ranked, rating: 1300, peak: 1350, season: '2026-11', seasonPeak: 1350 };
+    expect(applySeason(ranked, '2026-11')).toBe(ranked);
+    const next = applySeason(ranked, '2026-12');
+    expect(next).toMatchObject({ rating: 1050, season: '2026-12', seasonPeak: 1050, peak: 1350, pastSeasons: { '2026-11': 1350 } });
+  });
+});
+
+describe('rank achievements', () => {
+  it('celebrates the first ranked win and the gold and master tiers', () => {
+    const win = applyRankedResult(emptyProgress(), { opponent: 800, outcome: 'win', season: '2026-11' }).next;
+    expect(applyAchievements(win, '2026-11-02').earned).toEqual(['ranked_win']);
+    const gold = { ...win, ranked: { ...win.ranked, peak: 1100 } };
+    expect(applyAchievements(gold, '2026-11-02').earned).toEqual(['ranked_win', 'tier_gold']);
+    const master = { ...win, ranked: { ...win.ranked, peak: 1720 } };
+    expect(applyAchievements(master, '2026-11-02').earned).toEqual(['ranked_win', 'tier_gold', 'tier_master']);
   });
 });

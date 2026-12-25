@@ -1,6 +1,6 @@
 # Google Play 출시 가이드 — 캡슐체스
 
-> 작성: 2026-10-05 · 갱신: 2026-11-16 · 대상: 개인 계정(2023-11-13 이후 생성) → **비공개 테스트 테스터 12명 × 14일 필수**
+> 작성: 2026-10-05 · 갱신: 2026-12-25 · 대상: 개인 계정(2023-11-13 이후 생성) → **비공개 테스트 테스터 12명 × 14일 필수**
 
 아래 답변은 광고·외부 분석 없이 일회성 앱 내 구매를 사용하는 현재 코드 기준의 초안이다. 최종 빌드와 비교해 데이터 보안 및 정책을 확정한다.
 
@@ -10,8 +10,9 @@
 |---|---|---|
 | 개인정보처리방침 페이지 | 한국어·영어 `site/privacy/index.html` (+ 소개 페이지 `site/index.html`) | **공개 주소 확인 및 스토어 문의 이메일 입력** (아래 4번, GitHub Pages) |
 | 스토어 아이콘 512×512 | `assets/store/play-icon.png` | |
-| 대표 이미지 1024×500 | `assets/store/feature-ko.png`, `feature-en.png` | `node design/feature.mjs`로 다시 만들기 |
-| 휴대폰 스크린샷 1080×2160 | `assets/store/screenshots/ko/`, `en/` (각 6장) | `node scripts/store-screenshots.mjs`로 다시 찍기 |
+| 대표 이미지 1024×500 | `assets/store/feature-<언어>.png` (7개 언어) | `node design/feature.mjs`로 다시 만들기 |
+| 휴대폰 스크린샷 1080×1920 | `assets/store/listing/<언어>/01~06.png` (7개 언어, 제목 포함) | 원본 `node scripts/store-screenshots.mjs` → 홍보용 `node design/store-listing.mjs` |
+| 홍보 영상 (선택) | `assets/store/video/preview-<언어>.mp4` (git 제외) | `node scripts/store-video.mjs <주소> <언어>` → YouTube에 올려 주소 입력 |
 | 첫 AAB | EAS 빌드 완료 후 Expo 빌드 페이지에서 내려받기 | `npx eas-cli build -p android --profile production` |
 | 테스터 12명 이상 | 모집 필요 | Gmail(구글 계정) 이메일 주소 |
 
@@ -67,7 +68,17 @@ Play Console → **앱 만들기**
 
 ## 3. 스토어 등록정보
 
-### 한국어 (기본)
+**7개 언어(한·영·일·스페인어·포르투갈어·독일어·프랑스어) 문구는 [listings.md](listings.md)에 모아 두었다.** 앱 이름·간단한 설명·자세한 설명을 언어별로 복사해 넣는다.
+
+- 기본 언어: 한국어 → **번역 관리 → 언어 추가**로 나머지 언어 (es-419·es-ES, fr-FR·fr-CA는 같은 문구)
+- 스크린샷: `assets/store/listing/<언어>/01~06.png` (제목이 들어간 홍보용 1080×1920)
+- 대표 이미지: `assets/store/feature-<언어>.png` · 앱 아이콘 `play-icon.png`
+- 홍보 영상(선택, 효과 큼): `assets/store/video/preview-<언어>.mp4`를 YouTube에 올린 뒤 주소 입력
+- 글자 수 확인: `node scripts/check-listings.mjs`
+
+> ⚠️ [listings.md](listings.md)의 7개 언어 문구는 유료 잠금 해제(일회성 구매)를 넣기 전에 쓴 것이다. 올리기 전에 아래 한국어·영어 최신 문구에 맞춰 무료 범위·구매 안내와 "3분" 표현을 고쳐야 한다.
+
+### 한국어 (기본, 최신 문구)
 
 **앱 이름** (30자 이내)
 ```
@@ -101,7 +112,7 @@ Play Console → **앱 만들기**
 8개의 짧은 레슨과 첫 배틀 손가락 가이드로 기물 움직이는 법부터 체크메이트까지 배워요. 규칙은 언제든 ? 버튼으로 다시 볼 수 있어요.
 
 ■ 모으는 재미
-업적 15종을 달성하면 숲·바다·사탕·밤하늘 같은 새 판이 열려요.
+업적 18종을 달성하면 숲·바다·사탕·밤하늘 같은 새 판이 열려요.
 
 ■ 자유 대전
 AI 난이도(쉬움·보통·어려움)를 골라 연습하거나, 기기 하나로 친구와 대결하세요.
@@ -124,6 +135,8 @@ AI 난이도(쉬움·보통·어려움)를 골라 연습하거나, 기기 하나
 **분류**: 게임 → 보드 · 태그: 보드, 퍼즐, 캐주얼, 싱글 플레이어, 오프라인
 
 **연락처**: 이메일(필수, 스토어에 공개됨), 웹사이트(선택: 개인정보처리방침 주소)
+
+**스토어 등록정보 실험**(출시 후): 같은 화면에서 아이콘·첫 스크린샷·간단한 설명을 A/B로 시험할 수 있다. 한 번에 하나만 바꿔 설치 전환율을 비교한다.
 
 ### 영어 (번역 추가: 스토어 등록정보 → 번역 관리 → English (United States))
 
@@ -159,7 +172,7 @@ From mate in 1 to mate in 3, sharpen your skills step by step.
 8 bite-sized lessons and a first-battle finger guide take you from how the pieces move all the way to checkmate. Tap ? anytime to see the rules.
 
 ■ Collect them all
-Earn 15 achievements to unlock new boards like Forest, Ocean, Candy and Night Sky.
+Earn 18 achievements to unlock new boards like Forest, Ocean, Candy and Night Sky.
 
 ■ Free Play
 Practice against the AI (Easy, Normal or Hard) or play a friend on one device.

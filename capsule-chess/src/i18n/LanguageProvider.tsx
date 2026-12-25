@@ -2,6 +2,7 @@ import { useLocales } from 'expo-localization';
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { refreshDailyReminder } from '../notifications';
 import { getCachedSettings, loadSettings, updateSettings } from '../storage/settings';
+import { loadLanguageFonts } from '../ui/languageFonts';
 import { dictionaries, type Language, type LanguagePreference, resolveLanguage } from './index';
 
 type LanguageContextValue = {
@@ -35,6 +36,8 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
 
   const savePreference = async (next: LanguagePreference) => {
     const saved = await updateSettings({ language: next });
+    // 새 언어의 글꼴을 먼저 불러온 뒤 화면 언어를 바꿈
+    await loadLanguageFonts(resolveLanguage(saved.language, deviceLocale?.languageCode));
     setPreference(saved.language);
   };
 

@@ -17,9 +17,12 @@ const checks = [
   ['types', 'npx', ['--no-install', 'tsc', '--noEmit']],
   ['bundles', 'npx', ['--no-install', 'expo', 'export', '--platform', 'all', '--output-dir', join(out, 'bundles')]],
 ];
+// On Windows npm and npx are .cmd files, which only run through a shell; quote arguments that contain spaces.
+const isWindows = process.platform === 'win32';
+const quote = arg => (isWindows && /\s/.test(arg) ? `"${arg}"` : arg);
 for (const [name, command, args] of checks) {
   console.log(`Checking ${name}…`);
-  const result = spawnSync(command, args, { cwd: root, encoding: 'utf8', env: { ...process.env, CI: '1' }, maxBuffer: 32 * 1024 * 1024 });
+  const result = spawnSync(command, args.map(quote), { cwd: root, encoding: 'utf8', shell: isWindows, env: { ...process.env, CI: '1' }, maxBuffer: 32 * 1024 * 1024 });
   const log = `${result.stdout ?? ''}${result.stderr ?? ''}${result.error?.message ?? ''}`;
   writeFileSync(join(out, `${name}.log`), log);
   report.checks.push({ name, passed: result.status === 0 });

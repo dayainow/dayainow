@@ -1,6 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { emitAchievements } from '../achievements/events';
 import { type AchievementId, newlyEarned } from '../achievements/list';
+import { earnedBadges } from '../campaign/league';
+import { MIN_RATING, type RankedOutcome, START_RATING, ratingChange, seasonKey, softReset } from '../game/ranked';
 import { previousDateKey, toDateKey } from '../utils/date';
 
 export type DailyRecord = {
@@ -23,7 +25,32 @@ export type Progress = {
   practice: Record<string, PracticeRecord>; // 퍼즐 도장 번호 -> 처음 풀었을 때 기록
   stats: Stats; // 업적 판정용 누적 기록
   achievements: Record<string, string>; // 업적 id -> 달성한 날 'YYYY-MM-DD'
+  ranked: RankedRecord; // 캡슐 랭크
 };
+
+export type RankedRecord = {
+  rating: number;
+  games: number;
+  wins: number;
+  losses: number;
+  draws: number;
+  peak: number; // 지금까지 최고 점수 (업적 판정)
+  season: string | null; // 마지막으로 둔 시즌 'YYYY-MM'
+  seasonPeak: number; // 그 시즌 최고 점수
+  pastSeasons: Record<string, number>; // 지난 시즌 -> 그 시즌 최고 점수
+};
+
+const emptyRanked = (): RankedRecord => ({
+  rating: START_RATING,
+  games: 0,
+  wins: 0,
+  losses: 0,
+  draws: 0,
+  peak: START_RATING,
+  season: null,
+  seasonPeak: START_RATING,
+  pastSeasons: {},
+});
 
 export type PracticeRecord = { attempts: number; hints: number };
 
@@ -47,6 +74,7 @@ export const emptyProgress = (): Progress => ({
   practice: {},
   stats: emptyStats(),
   achievements: {},
+  ranked: emptyRanked(),
 });
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
@@ -67,6 +95,13 @@ export const loadProgress = async (): Promise<Progress> => {
       practice: isObject(saved?.practice) ? (saved.practice as Record<string, PracticeRecord>) : empty.practice,
       stats: isObject(saved?.stats) ? { ...empty.stats, ...(saved.stats as object) } : empty.stats,
       achievements: isObject(saved?.achievements) ? (saved.achievements as Record<string, string>) : empty.achievements,
+      ranked: isObject(saved?.ranked)
+        ? {
+            ...empty.ranked,
+            ...(saved.ranked as object),
+            pastSeasons: isObject(saved.ranked.pastSeasons) ? (saved.ranked.pastSeasons as Record<string, number>) : {},
+          }
+        : empty.ranked,
     };
   } catch {
     return emptyProgress();
@@ -193,3 +228,48 @@ export const recordStageResult = (stageId: number, stars: number): Promise<Progr
 
 export const recordDailySolve = (dateKey: string, attempts: number, hints = 0): Promise<Progress> =>
   serial(async () => saveWithAchievements(applyDailySolve(await loadProgress(), dateKey, attempts, hints)));
+
+// 시즌이 바뀌었으면 지난 시즌 최고 점수를 기록해 두고 점수를 시작 점수 쪽으로 절반 되돌림 (순수 함수)
+export const applySeason = (ranked: RankedRecord, key: string): RankedRecord => {
+  if (ranked.season === key) return ranked;
+  if (ranked.season === null) return { ...ranked, season: key, seasonPeak: ranked.rating };
+  const rating = softReset(ranked.rating);
+  return { ...ranked, season: key, rating, seasonPeak: rating, pastSeasons: { ...ranked.pastSeasons, [ranked.season]: ranked.seasonPeak } };
+};
+
+// 랭크전 한 판의 결과 반영 (순수 함수). before/after는 결과 창에 보여 줄 점수
+export const applyRankedResult = (
+  progress: Progress,
+  { opponent, outcome, season }: { opponent: number; outcome: RankedOutcome; season: string }
+): { next: Progress; before: number; after: number } => {
+  const ranked = applySeason(progress.ranked, season);
+  const before = ranked.rating;
+  const after = Math.max(MIN_RATING, before + ratingChange(before, opponent, outcome, ranked.games));
+  return {
+    before,
+    after,
+    next: {
+      ...progress,
+      ranked: {
+        ...ranked,
+        rating: after,
+        games: ranked.games + 1,
+        wins: ranked.wins + (outcome === 'win' ? 1 : 0),
+        losses: ranked.losses + (outcome === 'loss' ? 1 : 0),
+        draws: ranked.draws + (outcome === 'draw' ? 1 : 0),
+        peak: Math.max(ranked.peak, after),
+        seasonPeak: Math.max(ranked.seasonPeak, after),
+      },
+    },
+  };
+};
+
+export const recordRankedResult = (opponent: number, outcome: RankedOutcome): Promise<{ before: number; after: number }> =>
+  serial(async () => {
+    const { next, before, after } = applyRankedResult(await loadProgress(), { opponent, outcome, season: seasonKey(new Date()) });
+    await saveWithAchievements(next);
+    return { before, after };
+  });
+
+// 캡슐 랭크는 리그 캡슐 1을 깨면 열림 (한 번이라도 뒀으면 계속 열림)
+export const isRankedUnlocked = (progress: Progress): boolean => earnedBadges(progress.campaign).length > 0 || progress.ranked.games > 0;

@@ -13,6 +13,7 @@ import { ChessBoard } from '../../src/components/ChessBoard';
 import { EvolutionOverlay } from '../../src/components/EvolutionOverlay';
 import { GameControls } from '../../src/components/GameControls';
 import { ResultModal } from '../../src/components/ResultModal';
+import { ReviewSheet, useReview } from '../../src/components/ReviewSheet';
 import { MODAL_SWAP_MS, ShareCardModal, type ShareContent } from '../../src/components/ShareCard';
 import type { Move } from '../../src/engine/chessEngine';
 import { feedback } from '../../src/feedback/feedback';
@@ -50,6 +51,7 @@ function StagePlay({ stage, quickStart }: { stage: Stage; quickStart: boolean })
   const { owned } = useBilling();
   const initialBoard = useMemo(() => buildStageBoard(stage), [stage]);
   const game = useChessGame({ initialBoard, ai: stage.ai });
+  const review = useReview(game);
   const [earnedStars, setEarnedStars] = useState(0);
   const [badge, setBadge] = useState<number | null>(null);
   const [badgeCount, setBadgeCount] = useState(0);
@@ -188,6 +190,7 @@ function StagePlay({ stage, quickStart }: { stage: Stage; quickStart: boolean })
     clearTimeout(evolveTimer.current);
     clearTimeout(badgeTimer.current);
     setHideResult(false);
+    review.reset();
     setBadge(null);
     setEarnedStars(0);
     game.reset();
@@ -312,7 +315,7 @@ function StagePlay({ stage, quickStart }: { stage: Stage; quickStart: boolean })
       <EvolutionOverlay side={evolving} onClose={() => setEvolving(null)} />
 
       <ResultModal
-        visible={resultReady && !evolving && !hideResult}
+        visible={resultReady && !evolving && !hideResult && !review.hideResult}
         art={<MascotFace mood={won ? 'happy' : game.result?.winner ? 'sad' : 'thinking'} size={100} />}
         celebrate={won}
         title={won ? (nextStage ? strings.campaign.cleared : strings.campaign.allCleared) : game.result?.winner ? strings.campaign.failed : strings.result.draw}
@@ -380,6 +383,15 @@ function StagePlay({ stage, quickStart }: { stage: Stage; quickStart: boolean })
             ? { label: earnedStars < 3 ? strings.campaign.retryStars : strings.campaign.retry, onPress: restart }
             : { label: strings.campaign.list, onPress: () => router.back() }
         }
+        link={review.canOpen ? { label: strings.review.open, onPress: review.open } : undefined}
+      />
+
+      <ReviewSheet
+        visible={!!review.data}
+        timeline={review.data?.timeline ?? []}
+        finalBoard={review.data?.finalBoard ?? game.board}
+        source="stage"
+        onClose={review.close}
       />
 
       {sharing && (
