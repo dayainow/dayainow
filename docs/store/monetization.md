@@ -6,11 +6,24 @@
 
 - 상품 ID `com.dayainow.capsulechess.full_game`
 - 유형은 Apple 비소모성 상품과 Google Play 일회성 비소모성 상품
-- 이름은 **전체 게임 열기** / **Unlock the full game**. 나머지 5개 언어는 앱의 구매 화면 제목과 같게 쓴다: 일본어 **完全版を開放**, 스페인어 **Desbloquea el juego completo**, 포르투갈어 **Desbloqueie o jogo completo**, 독일어 **Vollversion freischalten**, 프랑스어 **Débloque le jeu complet**
-- 설명은 **캡슐 리그 15단계와 퍼즐 도장 110문제를 영구적으로 열어요.** / **Unlock 15 more stages and 110 Dojo puzzles.** Apple은 이름 30자, 설명 45자까지 받는다. 나머지 5개 언어의 설명은 아직 없다.
+- 이름과 설명은 아래 표의 7개 언어로 등록한다. Apple은 이름 30자, 설명 45자까지 받는다.
 - 미국 가격은 **$2.99**를 기준으로 설정한다. 한국 가격은 각 콘솔의 원화 가격 구간과 예상 정산액을 확인한다. 게임에는 스토어가 반환한 현지 가격을 표시한다.
 - [App Store Connect의 상품 생성](https://developer.apple.com/help/app-store-connect/manage-in-app-purchases/create-in-app-purchases/). 유료 앱 계약, 세금·정산 정보, 언어별 메타데이터와 심사 스크린샷을 입력하고 첫 인앱 구매를 앱 버전과 함께 제출한다.
 - [Google Play 일회성 상품](https://support.google.com/googleplay/android-developer/answer/16430488). 상품에 기본 구매 옵션을 추가하고 테스트 국가에서 활성화한다. 내부 테스트 빌드와 라이선스 테스터로 확인한다.
+
+언어별 이름과 설명 (이름은 앱의 구매 화면 제목과 같음)
+
+| 언어 | 이름 | 설명 |
+|---|---|---|
+| 한국어 | 전체 게임 열기 | 캡슐 리그 15단계와 퍼즐 도장 110문제를 영구적으로 열어요. |
+| 영어 | Unlock the full game | Unlock 15 more stages and 110 Dojo puzzles. |
+| 일본어 | 完全版を開放 | カプセルリーグ15ステージとパズル道場110問を追加します。 |
+| 스페인어 | Desbloquea el juego completo | 15 etapas más de Liga y 110 puzzles del Dojo |
+| 포르투갈어 | Desbloqueie o jogo completo | Mais 15 fases da Liga e 110 puzzles do Dojo |
+| 독일어 | Vollversion freischalten | 15 weitere Liga-Stufen und 110 Dojo-Rätsel |
+| 프랑스어 | Débloque le jeu complet | 15 étapes de Ligue et 110 puzzles en plus |
+
+일본어·스페인어·포르투갈어·독일어·프랑스어 설명은 원어민 검수 전이다.
 
 ## 제출 전 실기기 확인
 
