@@ -76,9 +76,9 @@ Play Console → **앱 만들기**
 - 홍보 영상(선택, 효과 큼): `assets/store/video/preview-<언어>.mp4`를 YouTube에 올린 뒤 주소 입력
 - 글자 수 확인: `node scripts/check-listings.mjs`
 
-> ⚠️ [listings.md](listings.md)의 7개 언어 문구는 유료 잠금 해제(일회성 구매)를 넣기 전에 쓴 것이다. 올리기 전에 아래 한국어·영어 최신 문구에 맞춰 무료 범위·구매 안내와 "3분" 표현을 고쳐야 한다.
+한국어·영어는 바로 복사할 수 있게 아래에도 옮겨 두었다. 원본은 [listings.md](listings.md)이므로 문구를 고칠 때는 원본을 먼저 고치고 여기에 옮긴다.
 
-### 한국어 (기본, 최신 문구)
+### 한국어 (기본)
 
 **앱 이름** (30자 이내)
 ```
@@ -94,10 +94,19 @@ Play Console → **앱 만들기**
 ```
 캡슐에서 튀어나온 체스 몬스터들과 한 판 붙어 볼까요?
 
-캡슐체스는 5×5 작은 판에서 두는 미니 체스예요. 킹, 퀸, 룩, 비숍, 나이트, 폰까지 모든 기물이 귀여운 몬스터가 되어 등장하고, 짧은 한 판을 즐길 수 있어요.
+캡슐체스는 5×5 작은 판에서 두는 미니 체스예요. 킹, 퀸, 룩, 비숍, 나이트, 폰까지 모든 기물이 귀여운 몬스터가 되어 등장하고, 판이 작아서 짧게 한 판 즐기기 좋아요. 체스를 처음 배우기에도, 이미 아는 사람이 새롭게 즐기기에도 딱이에요.
+
+■ 첫 캡슐을 열어 봐요
+처음 켜면 흔들리는 캡슐이 기다려요. 톡 누르면 나만의 블루 팀이 튀어나오고, 손가락 가이드와 함께 바로 첫 배틀!
 
 ■ 캡슐 리그
 4개의 캡슐, 20명의 레드 팀 상대와 차례로 배틀! 캡슐마다 마지막엔 마스터전이 기다려요. 적은 수로 이길수록 별을 더 받고, 캡슐을 모두 깨면 배지를 모아요.
+
+■ 캡슐 랭크
+첫 캡슐을 깨면 열리는 랭크전! 브론즈부터 마스터까지 AI와 겨루며 점수를 올려요. 골드부터는 매판 배치가 섞이는 캡슐 셔플, 매달 새 시즌.
+
+■ 복기로 실력 쑥쑥
+판이 끝나면 승부를 가른 수와 더 좋은 수를 짚어 줘요.
 
 ■ 폰이 퀸으로 진화!
 폰이 끝 줄에 닿는 순간, 반짝반짝 진화 연출과 함께 퀸으로 변신해요.
@@ -109,7 +118,7 @@ Play Console → **앱 만들기**
 1수 메이트부터 3수 메이트까지, 쉬운 문제부터 차근차근 실력을 키워요.
 
 ■ 체스가 처음이어도 괜찮아요
-8개의 짧은 레슨과 첫 배틀 손가락 가이드로 기물 움직이는 법부터 체크메이트까지 배워요. 규칙은 언제든 ? 버튼으로 다시 볼 수 있어요.
+8개의 짧은 레슨으로 기물 움직이는 법부터 체크메이트까지 배워요. 규칙은 언제든 ? 버튼으로 다시 볼 수 있어요.
 
 ■ 모으는 재미
 업적 18종을 달성하면 숲·바다·사탕·밤하늘 같은 새 판이 열려요.
@@ -117,12 +126,16 @@ Play Console → **앱 만들기**
 ■ 자유 대전
 AI 난이도(쉬움·보통·어려움)를 골라 연습하거나, 기기 하나로 친구와 대결하세요.
 
+■ 무료로 시작하고, 구매는 한 번만
+• 무료: 첫 캡슐 5단계, 캡슐 랭크, 오늘의 퍼즐, 퍼즐 도장 1~10번, 레슨, 자유 대전
+• 전체 게임 열기(일회성 앱 내 구매): 캡슐 리그 15단계와 퍼즐 도장 110문제 추가
+• 한 번 결제하면 계속 플레이할 수 있어요. 구독은 없어요.
+
 ■ 이런 점이 좋아요
 • 광고 없이 오프라인 플레이
 • 회원가입 없음
-• 첫 캡슐 5단계, 오늘의 퍼즐, 도장 10문제, 레슨과 자유 대전은 무료. 한 번 구매하면 리그 15단계와 도장 110문제가 추가돼요.
 • 손맛 나는 효과음과 진동
-• 한국어·영어 지원. 앱 설정에서 변경 가능
+• 한국어·영어·일본어·스페인어·포르투갈어·독일어·프랑스어 지원. 앱 설정에서 변경 가능
 
 [캡슐체스 규칙]
 • 폰은 처음에도 한 칸만 앞으로 가요.
@@ -130,7 +143,7 @@ AI 난이도(쉬움·보통·어려움)를 골라 연습하거나, 기기 하나
 • 폰이 끝 줄에 닿으면 퀸으로 진화해요.
 ```
 
-**그래픽**: 앱 아이콘 `play-icon.png`, 대표 이미지 `feature-ko.png`, 휴대폰 스크린샷 `screenshots/ko/01~06`
+**그래픽**: 앱 아이콘 `play-icon.png`, 대표 이미지 `feature-ko.png`, 휴대폰 스크린샷 `listing/ko/01~06`
 
 **분류**: 게임 → 보드 · 태그: 보드, 퍼즐, 캐주얼, 싱글 플레이어, 오프라인
 
@@ -142,7 +155,7 @@ AI 난이도(쉬움·보통·어려움)를 골라 연습하거나, 기기 하나
 
 **App name**
 ```
-Capsule Chess: Monster Mini
+Capsule Chess: Mini Chess
 ```
 
 **Short description**
@@ -152,37 +165,50 @@ Quick 5×5 chess with monster pieces, daily puzzles, and an offline campaign.
 
 **Full description**
 ```
-Chess monsters just popped out of their capsules. Ready to battle?
+Open a capsule, meet your monster chess team, and play a quick game of chess on a tiny board!
 
-Capsule Chess is mini chess on a 5×5 board. Every piece is a monster, from the king and queen to the pawns. Play a quick match on a small board.
+Capsule Chess is mini chess on a 5×5 board. Every piece is a cute monster — king, queen, rook, bishop, knight and pawns — and the small board keeps games short. It's the easiest way to learn chess, and a fresh challenge if you already play.
+
+■ Open your first capsule
+A wobbling capsule is waiting for you. Tap it open, meet your Blue team, and jump straight into your first battle with a finger guide.
 
 ■ Capsule League
-Battle 20 Red team opponents across 4 capsules, each ending in a Master battle. Win in fewer moves to earn more stars, and collect a badge for every capsule you clear.
+Battle 20 Red team rivals across 4 capsules, each ending in a Master battle. Win in fewer moves to earn more stars, and collect a badge for every capsule you clear.
+
+■ Capsule Rank
+Clear your first capsule to unlock ranked battles and climb from Bronze to Master against the AI. From Gold, Capsule Shuffle mixes up every starting setup, with a new season every month.
+
+■ Learn from every game
+After each game, Review shows the move that decided it and a better one to try.
 
 ■ Pawns evolve!
 The moment a pawn reaches the far row, it sparkles and evolves into a Queen.
 
-■ Daily Puzzle
-A new "mate in N" puzzle every day, the same for everyone. Keep your streak going and share your result card with friends.
+■ Daily chess puzzle
+A new "mate in N" puzzle every day, the same for everyone. Keep your streak going and share your result with friends.
 
-■ Puzzle Dojo: 120 puzzles
-From mate in 1 to mate in 3, sharpen your skills step by step.
+■ Puzzle Dojo: 120 chess puzzles
+From mate in 1 to mate in 3, sharpen your tactics step by step.
 
-■ New to chess? No problem
-8 bite-sized lessons and a first-battle finger guide take you from how the pieces move all the way to checkmate. Tap ? anytime to see the rules.
+■ Learn chess the easy way
+8 bite-sized lessons take you from how the pieces move all the way to checkmate. Tap ? anytime to see the rules.
 
-■ Collect them all
+■ The joy of collecting
 Earn 18 achievements to unlock new boards like Forest, Ocean, Candy and Night Sky.
 
 ■ Free Play
-Practice against the AI (Easy, Normal or Hard) or play a friend on one device.
+Play against the AI (Easy, Normal or Hard) or challenge a friend on one device.
+
+■ Free to start, one purchase for the rest
+• Free: the first capsule (5 stages), Capsule Rank, the Daily Puzzle, Dojo puzzles 1–10, all lessons and Free Play
+• Full game (one-time in-app purchase): 15 more League stages and 110 more Dojo puzzles
+• Pay once and keep playing. No subscription.
 
 ■ Why you'll love it
 • Play offline without ads
 • No sign-up
-• Play 5 league stages, the Daily Puzzle, 10 Dojo puzzles, lessons, and Free Play for free. A one-time purchase unlocks 15 more stages and 110 Dojo puzzles.
 • Satisfying sound effects and haptics
-• Switch between English and Korean in Settings
+• In English, Spanish, Portuguese, German, French, Japanese and Korean. Switch anytime in Settings
 
 [Capsule Chess rules]
 • Pawns move one square forward, even on their first move.
@@ -190,7 +216,7 @@ Practice against the AI (Easy, Normal or Hard) or play a friend on one device.
 • A pawn that reaches the last row evolves into a queen.
 ```
 
-**Graphics**: `play-icon.png`, `feature-en.png`, `screenshots/en/01~06`
+**Graphics**: `play-icon.png`, `feature-en.png`, `listing/en/01~06`
 
 ## 4. 소개·지원 및 개인정보처리방침 공개
 

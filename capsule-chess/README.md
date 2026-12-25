@@ -5,7 +5,7 @@
 [웹에서 플레이](https://dayainow.github.io/dayainow/) · [지원 및 개인정보처리방침](https://dayainow.github.io/dayainow/site/)
 
 <p>
-  <img src="assets/store/listing/ko/01.png" width="180" alt="3분이면 끝나는 체스" />
+  <img src="assets/store/listing/ko/01.png" width="180" alt="5×5 미니 체스 배틀" />
   <img src="assets/store/listing/ko/02.png" width="180" alt="첫 캡슐 열기" />
   <img src="assets/store/listing/ko/03.png" width="180" alt="라이벌 20명과 배틀" />
   <img src="assets/store/listing/ko/04.png" width="180" alt="폰이 퀸으로 진화" />
