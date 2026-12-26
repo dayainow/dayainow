@@ -129,7 +129,7 @@ export const de: Strings = {
     hint: '💡 Tipp',
     hintShown: 'Bewege die leuchtende Figur',
     nextPuzzleIn: (time: string) => `Nächstes Rätsel in ${time}`,
-    continueCampaign: 'Weiter mit der Herausforderung',
+    continueCampaign: 'Weiter zu den Stufen',
     reminderTitle: '🔔 Erinnerung ans Tagesrätsel',
     reminderBody: 'Wir sagen dir um 9 Uhr Bescheid, wenn ein neues Rätsel da ist',
     reminderOn: 'Einschalten',

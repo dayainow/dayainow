@@ -24,7 +24,7 @@ type Props = {
   accessibilityLabel?: string;
 };
 
-// 장난감 버튼: 누르면 아래 테두리가 얇아지며 쏙 들어감
+// 장난감 버튼: 누르면 아래 테두리가 얇아지며 쏙 들어감. 좁은 화면에서 긴 글자는 잘리지 않고 두 줄로
 export function GameButton({ label, onPress, variant = 'sun', size = 'md', disabled = false, style, accessibilityLabel }: Props) {
   const light = variant === 'blue' || variant === 'red';
   return (
@@ -42,7 +42,7 @@ export function GameButton({ label, onPress, variant = 'sun', size = 'md', disab
         style,
       ]}
     >
-      <Text style={[styles.label, size === 'sm' && styles.labelSmall, light && styles.labelLight]} numberOfLines={1}>
+      <Text style={[styles.label, size === 'sm' && styles.labelSmall, light && styles.labelLight]} numberOfLines={2}>
         {label}
       </Text>
     </Pressable>
@@ -55,7 +55,7 @@ const styles = StyleSheet.create({
   // 눌린 만큼 위 여백을 줘서 전체 높이는 그대로
   pressed: { borderBottomWidth: 3, marginTop: 3 },
   disabled: { opacity: 0.45 },
-  label: { fontSize: 19, color: palette.ink },
+  label: { fontSize: 19, color: palette.ink, textAlign: 'center' },
   labelSmall: { fontSize: 16 },
   labelLight: { color: palette.white, ...hardShadow(palette.ink, 2) },
 });

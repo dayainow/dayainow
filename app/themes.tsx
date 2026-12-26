@@ -51,7 +51,7 @@ export default function ThemesScreen() {
                 ) : unlocked ? (
                   <GameButton label={strings.themes.use} onPress={() => choose(theme.id)} variant="white" size="sm" />
                 ) : (
-                  <Text style={styles.locked} numberOfLines={2}>
+                  <Text style={styles.locked} numberOfLines={3}>
                     {strings.themes.locked(strings.achievements.items[theme.unlock!].title)}
                   </Text>
                 )}

@@ -131,5 +131,6 @@ const styles = StyleSheet.create({
   kicker: { fontSize: 14, color: palette.mintDark },
   title: { fontSize: 22 },
   row: { flexDirection: 'row', gap: 10 },
-  flex: { flex: 1 },
+  // 반쪽 버튼: 안쪽 여백을 줄여 긴 글자도 두 줄 안에
+  flex: { flex: 1, paddingHorizontal: 8 },
 });

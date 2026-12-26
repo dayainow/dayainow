@@ -8,7 +8,7 @@ import { findBrowser } from './lib/browser.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const BASE = (process.argv[2] ?? 'http://localhost:8081').replace(/\/$/, '');
-// 요즘 안드로이드에서 흔한 폭 412. 360에서는 버튼·캡슐 이름 일부가 "…"로 줄고 홈 아래 메뉴가 잘림
+// 요즘 안드로이드에서 흔한 폭 412. 360에서는 글자가 두 줄로 바뀌는 곳이 있고 홈 아래 메뉴가 화면 밖으로 밀림
 const VIEWPORT = { width: 412, height: 824, deviceScaleFactor: 1080 / 412 };
 const LOCALES = process.argv[3] ? [process.argv[3]] : ['ko', 'en', 'ja', 'es', 'pt', 'de', 'fr'];
 
