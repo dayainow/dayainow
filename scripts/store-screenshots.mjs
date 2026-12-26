@@ -1,5 +1,5 @@
 // 스토어용 휴대폰 스크린샷(1080x2160, 1:2 — Google Play 허용 최대 비율)을 7개 언어로 자동 촬영
-// 사용: 개발 서버(npm run web)를 켠 상태에서  node scripts/store-screenshots.mjs [주소=http://localhost:8081] [언어 하나만]
+// 사용: 개발 서버(npm run web)를 켠 상태에서  node scripts/store-screenshots.mjs [주소=http://localhost:8081] [언어 하나만] [play|iphone]
 import { mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -9,7 +9,14 @@ import { findBrowser } from './lib/browser.mjs';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const BASE = (process.argv[2] ?? 'http://localhost:8081').replace(/\/$/, '');
 // 요즘 안드로이드에서 흔한 폭 412. 360에서는 글자가 두 줄로 바뀌는 곳이 있고 홈 아래 메뉴가 화면 밖으로 밀림
-const VIEWPORT = { width: 412, height: 824, deviceScaleFactor: 1080 / 412 };
+const DEVICES = {
+  play: { viewport: { width: 412, height: 824, deviceScaleFactor: 1080 / 412 }, dir: ['screenshots'] },
+  // App Store: iPhone 6.9형 1320×2868. 원본은 git에 넣지 않고 제목을 붙인 이미지만 넣음
+  iphone: { viewport: { width: 440, height: 956, deviceScaleFactor: 3 }, dir: ['app-store', 'raw', 'iphone'] },
+};
+const DEVICE = DEVICES[process.argv[4] ?? 'play'];
+if (!DEVICE) throw new Error(`기기는 ${Object.keys(DEVICES).join(' · ')} 중 하나`);
+const outDir = locale => join(ROOT, 'assets', 'store', ...DEVICE.dir, locale);
 const LOCALES = process.argv[3] ? [process.argv[3]] : ['ko', 'en', 'ja', 'es', 'pt', 'de', 'fr'];
 
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -120,7 +127,7 @@ const SCENES = [
 const shoot = async (browser, locale, scene) => {
   const context = await browser.createBrowserContext();
   const page = await context.newPage();
-  await page.setViewport(VIEWPORT);
+  await page.setViewport(DEVICE.viewport);
   await page.evaluateOnNewDocument(
     (lang, progress, settings) => {
       Object.defineProperty(navigator, 'language', { get: () => lang });
@@ -138,7 +145,7 @@ const shoot = async (browser, locale, scene) => {
   await wait(scene.settle ?? 700);
   // 창이 열리며 첫 버튼에 생긴 키보드 포커스 테두리가 사진에 찍히지 않게
   await page.evaluate(() => document.activeElement?.blur());
-  const out = join(ROOT, 'assets', 'store', 'screenshots', locale, `${scene.name}.png`);
+  const out = join(outDir(locale), `${scene.name}.png`);
   await page.screenshot({ path: out });
   await context.close();
   console.log(`✓ ${locale}/${scene.name}.png`);
@@ -146,7 +153,7 @@ const shoot = async (browser, locale, scene) => {
 
 const main = async () => {
   for (const locale of LOCALES) {
-    mkdirSync(join(ROOT, 'assets', 'store', 'screenshots', locale), { recursive: true });
+    mkdirSync(outDir(locale), { recursive: true });
     const browser = await puppeteer.launch({
       executablePath: findBrowser(),
       headless: true,

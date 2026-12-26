@@ -18,6 +18,7 @@
 | 무엇 | 파일 | 비고 |
 |---|---|---|
 | 휴대폰 스크린샷 6장 | `assets/store/listing/<언어>/01~06.png` (1080×1920) | 제목이 들어간 홍보용. 첫 장이 "5×5 미니 체스" 배틀 화면 |
+| App Store용 iPhone 스크린샷 6장 | `assets/store/app-store/iphone/<언어>/01~06.png` (1320×2868) | 만드는 법은 [app-store.md](app-store.md#스크린샷) |
 | 대표 이미지 | `assets/store/feature-<언어>.png` (1024×500) | |
 | 미리보기 영상 | `assets/store/video/preview-<언어>.mp4` (1080×1920, 약 22초) | git에는 없음. `node scripts/store-video.mjs <주소> <언어>`로 다시 만듦. Play는 **YouTube 주소**만 받으므로 YouTube에 올린 뒤 주소 입력 (Shorts로도 그대로 사용 가능) |
 
