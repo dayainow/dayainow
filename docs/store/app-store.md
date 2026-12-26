@@ -60,7 +60,7 @@
 1. App Store Connect에 앱을 만들고 위 번들 ID를 연결한다. [앱 추가 안내](https://developer.apple.com/help/app-store-connect/create-an-app-record/add-a-new-app/)
 2. `npx eas-cli build --platform ios --profile production`으로 서명된 빌드를 만들고 TestFlight에 업로드한다. 내부 테스터로 실기기를 확인한다.
 3. 최종 빌드와 SDK를 대조하여 [App Privacy](https://developer.apple.com/help/app-store-connect/manage-app-information/manage-app-privacy/), 연령 등급, 수출 규정, 심사 연락처를 입력한다. 개인정보 라벨 후보는 ‘수집하는 데이터 없음’이다. 최종 네이티브 개인정보 매니페스트와 SDK 동작을 확인한다.
-4. 유료 앱 계약과 세금·은행 정보를 먼저 마치고 [앱 가격을 $2.99로 설정](monetization.md)한다. 앱 내 구입 상품은 만들지 않는다. [한국 스토어 등록 정보](https://developer.apple.com/help/app-store-connect/manage-compliance-information/manage-korea-compliance-information/)도 확인한다.
+4. 유료 앱 계약과 세금·은행 정보를 먼저 마치고 [앱 가격을 $1.99로 설정](monetization.md)한다. 앱 내 구입 상품은 만들지 않는다. [한국 스토어 등록 정보](https://developer.apple.com/help/app-store-connect/manage-compliance-information/manage-korea-compliance-information/)도 확인한다.
 5. 언어별 스크린샷, 소개, 지원·정책 URL 및 심사 메모를 등록한 뒤 심사에 제출한다.
 6. 출시일을 정하면 App Store Connect의 Featuring에서 [추천 후보 신청](https://developer.apple.com/help/app-store-connect/manage-featuring-nominations/nominate-your-app-for-featuring)을 낸다. 애플은 최소 2~3주, 넓게 검토받으려면 최대 3개월 전에 내라고 안내한다. 그래서 심사를 먼저 통과시키고 수동 출시로 날짜를 잡는다.
 
