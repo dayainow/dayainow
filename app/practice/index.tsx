@@ -2,8 +2,7 @@ import { router, useFocusEffect } from 'expo-router';
 import React, { useCallback, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useBilling } from '../../src/billing/BillingProvider';
-import { FREE_PUZZLES } from '../../src/billing/products';
+import { DEMO_PUZZLES, FULL_GAME } from '../../src/demo/edition';
 import { useStrings } from '../../src/i18n/LanguageProvider';
 import { PRACTICE_COUNT, PRACTICE_SECTIONS, isPracticeUnlocked, nextPracticeNumber } from '../../src/puzzles/practice';
 import { type Progress, emptyProgress, loadProgress } from '../../src/storage/progress';
@@ -15,7 +14,6 @@ import { Text } from '../../src/ui/Text';
 // 퍼즐 도장 목록: 1수 → 2수 → 3수 구간별 번호 칸. 푼 것은 ✓, 다음 문제는 노랑, 아직 잠긴 것은 회색
 export default function PracticeScreen() {
   const strings = useStrings();
-  const { owned, supported } = useBilling();
   const [progress, setProgress] = useState<Progress>(emptyProgress);
 
   useFocusEffect(
@@ -24,7 +22,7 @@ export default function PracticeScreen() {
     }, [])
   );
 
-  const availableCount = owned ? PRACTICE_COUNT : FREE_PUZZLES;
+  const availableCount = FULL_GAME ? PRACTICE_COUNT : DEMO_PUZZLES;
   const solvedCount = Object.keys(progress.practice).filter(n => Number(n) <= availableCount).length;
   const candidate = nextPracticeNumber(progress.practice);
   const next = candidate && candidate <= availableCount ? candidate : null;
@@ -33,7 +31,7 @@ export default function PracticeScreen() {
     <SafeAreaView edges={['bottom']} style={styles.container}>
       <ScrollView contentContainerStyle={styles.content}>
         <Panel color={palette.sun} style={styles.summary}>
-          <Text style={styles.summaryText}>{next ? strings.practice.tileInfo(solvedCount, availableCount) : owned ? strings.practice.allSolved : strings.billing.sampleSolved}</Text>
+          <Text style={styles.summaryText}>{next ? strings.practice.tileInfo(solvedCount, availableCount) : FULL_GAME ? strings.practice.allSolved : strings.demo.sampleSolved}</Text>
           {next ? <GameButton label={`#${next} ▶`} onPress={() => router.push(`/practice/${next}`)} variant="white" size="sm" /> : null}
         </Panel>
 
@@ -65,9 +63,6 @@ export default function PracticeScreen() {
           </Panel>
           );
         })}
-        {!owned && supported && (
-          <GameButton label={strings.billing.morePuzzles} onPress={() => router.push('/unlock')} variant="mint" />
-        )}
       </ScrollView>
     </SafeAreaView>
   );

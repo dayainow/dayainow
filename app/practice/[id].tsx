@@ -3,9 +3,8 @@ import React, { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { track } from '../../src/analytics';
-import { useBilling } from '../../src/billing/BillingProvider';
-import { FullGameGate } from '../../src/billing/FullGameOffer';
-import { FREE_PUZZLES } from '../../src/billing/products';
+import { DemoGate } from '../../src/demo/DemoGate';
+import { DEMO_PUZZLES, FULL_GAME } from '../../src/demo/edition';
 import { ChessBoard } from '../../src/components/ChessBoard';
 import { ResultModal } from '../../src/components/ResultModal';
 import { usePuzzle } from '../../src/game/usePuzzle';
@@ -27,21 +26,20 @@ export default function PracticeRoute() {
   if (!puzzle) return <Redirect href="/practice" />;
   // 다음 퍼즐로 넘어가면 상태가 새로 시작되도록 key로 다시 마운트
   const play = <PracticePlay key={puzzle.number} puzzle={puzzle} />;
-  return puzzle.number <= FREE_PUZZLES ? play : <FullGameGate backTo="/practice">{play}</FullGameGate>;
+  return puzzle.number <= DEMO_PUZZLES ? play : <DemoGate backTo="/practice">{play}</DemoGate>;
 }
 
 function PracticePlay({ puzzle }: { puzzle: PracticePuzzle }) {
   const strings = useStrings();
-  const { owned } = useBilling();
   const [showResult, setShowResult] = useState(false);
   const [alreadySolved, setAlreadySolved] = useState(false);
   const next = getPracticePuzzle(puzzle.number + 1);
-  const nextRequiresPurchase = !!next && next.number > FREE_PUZZLES && !owned;
-  const nextLabel = nextRequiresPurchase ? strings.billing.morePuzzles : `${strings.practice.next} ▶`;
+  const nextIsAppOnly = !!next && next.number > DEMO_PUZZLES && !FULL_GAME;
+  const nextLabel = nextIsAppOnly ? strings.demo.morePuzzles : `${strings.practice.next} ▶`;
   const openNext = () => {
     if (!next) return;
     const path = `/practice/${next.number}` as const;
-    if (nextRequiresPurchase) router.push(path);
+    if (nextIsAppOnly) router.push(path);
     else router.replace(path);
   };
   // 체크메이트 도장을 보고 나서 결과 창

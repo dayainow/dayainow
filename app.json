@@ -76,8 +76,7 @@
         }
       ],
       "expo-sharing",
-      "expo-font",
-      ["expo-iap", { "android": { "store": "play" } }]
+      "expo-font"
     ],
     "extra": {
       "router": {},

@@ -4,8 +4,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ACHIEVEMENTS } from '../src/achievements/list';
 import { track } from '../src/analytics';
-import { useBilling } from '../src/billing/BillingProvider';
-import { FREE_PUZZLES, FREE_STAGES } from '../src/billing/products';
+import { DEMO_PUZZLES, DEMO_STAGES, FULL_GAME } from '../src/demo/edition';
 import { CAPSULES, STAGES_PER_CAPSULE, earnedBadges, opponentFor } from '../src/campaign/league';
 import { getStage, nextStageId } from '../src/campaign/stages';
 import { RulesButton } from '../src/components/RulesButton';
@@ -30,7 +29,6 @@ import { formatCountdown, msUntilNextDay } from '../src/utils/date';
 
 export default function HomeScreen() {
   const strings = useStrings();
-  const { owned } = useBilling();
   const [progress, setProgress] = useState<Progress>(emptyProgress);
   // 저장된 기록을 읽기 전에는 환영 안내를 띄우지 않음 (이미 본 사람에게 깜빡 보이지 않게)
   const [loaded, setLoaded] = useState(false);
@@ -126,7 +124,7 @@ export default function HomeScreen() {
           )}
         </View>
         <GameButton
-          label={nextStage && nextStage.id > FREE_STAGES && !owned ? strings.billing.unlock : strings.league.battle}
+          label={nextStage && nextStage.id > DEMO_STAGES && !FULL_GAME ? strings.demo.more : strings.league.battle}
           onPress={openLeague}
           variant="blue"
           size="sm"
@@ -225,8 +223,8 @@ export default function HomeScreen() {
                 piece: 'wQ',
                 label: strings.practice.tile,
                 sub: strings.practice.tileInfo(
-                  Object.keys(progress.practice).filter(n => owned || Number(n) <= FREE_PUZZLES).length,
-                  owned ? PRACTICE_COUNT : FREE_PUZZLES
+                  Object.keys(progress.practice).filter(n => FULL_GAME || Number(n) <= DEMO_PUZZLES).length,
+                  FULL_GAME ? PRACTICE_COUNT : DEMO_PUZZLES
                 ),
                 color: palette.white,
               },

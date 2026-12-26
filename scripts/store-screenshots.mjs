@@ -1,4 +1,5 @@
 // 스토어용 휴대폰 스크린샷(1080x2160, 1:2 — Google Play 허용 최대 비율)을 7개 언어로 자동 촬영
+// 앱(유료, 전체 게임)과 같은 화면이 나오도록 개발 서버를 EXPO_PUBLIC_FULL_GAME=1 로 켜야 한다. 없으면 웹 체험판 화면이 찍힌다
 // 사용: 개발 서버(npm run web)를 켠 상태에서  node scripts/store-screenshots.mjs [주소=http://localhost:8081] [언어 하나만] [play|iphone]
 import { mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';

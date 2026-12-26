@@ -1,6 +1,6 @@
 # 캡슐체스 App Store 제출 준비
 
-첫 제출은 무료로 설치하는 광고 없는 게임이다. 전체 게임은 [비소모성 앱 내 구입](monetization.md) 한 번으로 연다.
+첫 제출은 광고와 앱 내 구입이 없는 **유료 앱**이다. 한 번 사면 전체 게임이 들어 있다. [가격과 판매 방식](monetization.md)
 
 - 앱 이름: 언어별로 다르다. [listings.md](listings.md)의 "App Store 이름"
 - 번들 ID: `com.dayainow.capsulechess`
@@ -15,7 +15,7 @@
 | App Store Connect 칸 | listings.md에서 가져올 것 |
 |---|---|
 | 이름 · 부제 · 키워드 · 프로모션 텍스트 | 언어마다 "App Store …" 항목 |
-| 설명 | 언어마다 "Play 자세한 설명" (두 스토어 공용, 무료 범위와 일회성 구매 포함) |
+| 설명 | 언어마다 "Play 자세한 설명" (두 스토어 공용) |
 
 | listings.md | App Store Connect 언어 |
 |---|---|
@@ -30,7 +30,7 @@
 ## 스크린샷
 
 - iPhone 6.9형 (1320×2868): `assets/store/app-store/iphone/<언어>/01~06.png`. 이 크기 하나만 올리면 더 작은 iPhone에는 자동으로 줄여서 보인다.
-- 다시 만들기: 개발 서버를 켜고 `node scripts/store-screenshots.mjs <주소> <언어> iphone` → `node design/store-listing.mjs <언어> iphone`
+- 다시 만들기: 개발 서버를 `EXPO_PUBLIC_FULL_GAME=1`로 켜고 `node scripts/store-screenshots.mjs <주소> <언어> iphone` → `node design/store-listing.mjs <언어> iphone`
 - 웹 화면으로 찍은 것이므로 올리기 전에 TestFlight 빌드의 실제 화면과 같은지 확인한다.
 - **iPad는 아직 준비되지 않았다.** `app.json`의 `supportsTablet`이 `true`라서 이대로 내면 iPad 13형(2064×2752) 스크린샷도 필요하다. 그런데 지금 iPad 화면은 가운데에 휴대폰 폭으로 작게 뜨고, 진화 창의 대사와 버튼이 왼쪽으로 쏠린다. 출시 전에 하나를 고른다.
   - 첫 버전은 iPhone 전용(`supportsTablet: false`)으로 내고 나중에 iPad를 추가한다. 반대로, iPad를 지원한 뒤에 빼는 것은 어렵다.
@@ -46,7 +46,7 @@
 
 심사 메모
 
-> Capsule Chess is an offline 5×5 chess game. Open the first capsule, then choose Start first battle to try the guided match. The home screen gives access to the Capsule League, Daily Puzzle, Puzzle Dojo, lessons, and AI or same-device two-player matches. No login is required. Clearing the first capsule (5 stages) unlocks Capsule Rank, a free ranked mode against AI opponents only. Settings contains seven language options and the privacy policy. The daily puzzle reminder is optional and uses local notifications. To review the non-consumable purchase, skip the first capsule animation by choosing Explore the home screen, then go to Settings → Unlock the full game. You can purchase or restore there without clearing stages.
+> Capsule Chess is an offline 5×5 chess game. Open the first capsule, then choose Start first battle to try the guided match. The home screen gives access to the Capsule League, Daily Puzzle, Puzzle Dojo, lessons, and AI or same-device two-player matches. No login is required. Clearing the first capsule (5 stages) unlocks Capsule Rank, a ranked mode against AI opponents only. Settings contains seven language options and the privacy policy. The daily puzzle reminder is optional and uses local notifications. This is a paid app with no in-app purchases, so all content is included. League stages and Dojo puzzles open in order as the player clears them.
 
 ## 서명 빌드 전
 
@@ -60,7 +60,7 @@
 1. App Store Connect에 앱을 만들고 위 번들 ID를 연결한다. [앱 추가 안내](https://developer.apple.com/help/app-store-connect/create-an-app-record/add-a-new-app/)
 2. `npx eas-cli build --platform ios --profile production`으로 서명된 빌드를 만들고 TestFlight에 업로드한다. 내부 테스터로 실기기를 확인한다.
 3. 최종 빌드와 SDK를 대조하여 [App Privacy](https://developer.apple.com/help/app-store-connect/manage-app-information/manage-app-privacy/), 연령 등급, 수출 규정, 심사 연락처를 입력한다. 개인정보 라벨 후보는 ‘수집하는 데이터 없음’이다. 최종 네이티브 개인정보 매니페스트와 SDK 동작을 확인한다.
-4. 앱 가격은 무료로 설정하고 [전체 게임 상품](monetization.md)을 등록한다. 유료 앱 계약, 세금·은행 정보와 [한국 스토어 등록 정보](https://developer.apple.com/help/app-store-connect/manage-compliance-information/manage-korea-compliance-information/)를 확인한다. 앱 버전과 최초 비소모성 앱 내 구입은 [같이 심사에 제출한다](https://developer.apple.com/help/app-store-connect/manage-submissions-to-app-review/submit-an-in-app-purchase).
+4. 유료 앱 계약과 세금·은행 정보를 먼저 마치고 [앱 가격을 $2.99로 설정](monetization.md)한다. 앱 내 구입 상품은 만들지 않는다. [한국 스토어 등록 정보](https://developer.apple.com/help/app-store-connect/manage-compliance-information/manage-korea-compliance-information/)도 확인한다.
 5. 언어별 스크린샷, 소개, 지원·정책 URL 및 심사 메모를 등록한 뒤 심사에 제출한다.
 6. 출시일을 정하면 App Store Connect의 Featuring에서 [추천 후보 신청](https://developer.apple.com/help/app-store-connect/manage-featuring-nominations/nominate-your-app-for-featuring)을 낸다. 애플은 최소 2~3주, 넓게 검토받으려면 최대 3개월 전에 내라고 안내한다. 그래서 심사를 먼저 통과시키고 수동 출시로 날짜를 잡는다.
 

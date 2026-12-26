@@ -2,7 +2,7 @@
 
 > 작성: 2026-10-05 · 갱신: 2026-12-25 · 대상: 개인 계정(2023-11-13 이후 생성) → **비공개 테스트 테스터 12명 × 14일 필수**
 
-아래 답변은 광고·외부 분석 없이 일회성 앱 내 구매를 사용하는 현재 코드 기준의 초안이다. 최종 빌드와 비교해 데이터 보안 및 정책을 확정한다.
+아래 답변은 광고·외부 분석·앱 내 구매가 없는 유료 앱인 현재 코드 기준의 초안이다. 최종 빌드와 비교해 데이터 보안 및 정책을 확정한다.
 
 ## 0. 먼저 준비할 것
 
@@ -23,7 +23,7 @@ Play Console → **앱 만들기**
 - 앱 이름: `캡슐체스: 몬스터 미니 체스`
 - 기본 언어: 한국어 – ko-KR
 - 앱 또는 게임: **게임**
-- 무료 또는 유료: **무료**. [전체 게임 상품](monetization.md)은 일회성 앱 내 구매로 설정한다.
+- 무료 또는 유료: **유료** ([$2.99 기준](monetization.md)). 한 번 무료로 공개하면 유료로 되돌릴 수 없으므로 처음부터 유료로 고른다.
 - 선언 2개 체크
 
 ## 2. 앱 콘텐츠 (대시보드 → 앱 설정)
@@ -31,7 +31,7 @@ Play Console → **앱 만들기**
 | 항목 | 답변 |
 |---|---|
 | 개인정보처리방침 | 공개 주소 입력 (4번 참고) |
-| 앱 액세스 권한 | 앱 계정이나 로그인이 없다. 첫 캡슐 등 무료 범위와 설정의 전체 게임 구매 경로를 심사 메모에 설명한다. Play Console이 유료 콘텐츠 접근 안내를 요청하면 내부 테스트에서 검증한 접근 방법을 입력한다. |
+| 앱 액세스 권한 | 앱 계정이나 로그인이 없고 앱 내 구매도 없다. **특별한 액세스 권한 없이 모든 기능 사용 가능** |
 | 광고 | **아니요, 앱에 광고가 없습니다** ← 광고 넣으면 "예"로 변경 |
 | 콘텐츠 등급 | 아래 설문 답변 → 예상 등급: 전체이용가 / PEGI 3 / ESRB Everyone |
 | 타겟층 | 의도한 연령층을 확인한 후 선택 (아래 참고) |
@@ -53,7 +53,7 @@ Play Console → **앱 만들기**
 - 도박(실제 돈·모의 도박): **아니요**
 - 사용자 간 소통·콘텐츠 교환(채팅 등): **아니요** (결과 공유는 기기 기본 공유 기능만 씀)
 - 위치 공유: **아니요**
-- 디지털 상품 구매: **예**. 전체 게임을 여는 일회성 구매가 있다.
+- 디지털 상품 구매: **아니요**. 앱 자체가 유료이고 앱 안에서 파는 것은 없다.
 
 ### 타겟층 주의
 
@@ -63,8 +63,8 @@ Play Console → **앱 만들기**
 
 ### 데이터 보안
 
-- 진행 기록과 설정은 앱이 개발자 서버로 보내지 않는다. 마지막으로 확인한 이용 권한은 기기에 저장한다.
-- 스토어 결제와 복원은 Google Play Billing으로 처리한다. 최종 번들의 SDK와 실제 결제 흐름을 [데이터 보안 양식 안내](https://support.google.com/googleplay/android-developer/answer/10787469)와 대조해 답변을 확정한다.
+- 진행 기록과 설정은 앱이 개발자 서버로 보내지 않는다.
+- 앱 구매는 Google Play가 처리하고 앱에는 결제 SDK가 없다. 최종 번들의 SDK를 [데이터 보안 양식 안내](https://support.google.com/googleplay/android-developer/answer/10787469)와 대조해 답변을 확정한다.
 
 ## 3. 스토어 등록정보
 
@@ -126,10 +126,9 @@ Play Console → **앱 만들기**
 ■ 자유 대전
 AI 난이도(쉬움·보통·어려움)를 골라 연습하거나, 기기 하나로 친구와 대결하세요.
 
-■ 무료로 시작하고, 구매는 한 번만
-• 무료: 첫 캡슐 5단계, 캡슐 랭크, 오늘의 퍼즐, 퍼즐 도장 1~10번, 레슨, 자유 대전
-• 전체 게임 열기(일회성 앱 내 구매): 캡슐 리그 15단계와 퍼즐 도장 110문제 추가
-• 한 번 결제하면 계속 플레이할 수 있어요. 구독은 없어요.
+■ 한 번 사면 게임 전체
+• 캡슐 리그 20단계, 퍼즐 도장 120문제, 캡슐 랭크까지 모두 들어 있어요
+• 추가 결제도 구독도 없어요
 
 ■ 이런 점이 좋아요
 • 광고 없이 오프라인 플레이
@@ -199,10 +198,9 @@ Earn 18 achievements to unlock new boards like Forest, Ocean, Candy and Night Sk
 ■ Free Play
 Play against the AI (Easy, Normal or Hard) or challenge a friend on one device.
 
-■ Free to start, one purchase for the rest
-• Free: the first capsule (5 stages), Capsule Rank, the Daily Puzzle, Dojo puzzles 1–10, all lessons and Free Play
-• Full game (one-time in-app purchase): 15 more League stages and 110 more Dojo puzzles
-• Pay once and keep playing. No subscription.
+■ One purchase, the whole game
+• All 20 League stages, 120 Dojo puzzles and Capsule Rank are included
+• No in-app purchases and no subscription
 
 ■ Why you'll love it
 • Play offline without ads
@@ -231,7 +229,8 @@ Play against the AI (Easy, Normal or Hard) or challenge a friend on one device.
 
 1. 테스트 및 출시 → 테스트 → **비공개 테스트** → 트랙(기본 "Closed testing") 관리
 2. **테스터** 탭: 이메일 목록 만들기 → 테스터 12명 이상 Gmail 주소 추가 → 저장
-   - 가능하면 내부 테스트에서 먼저 [라이선스 테스터](https://developer.android.com/google/play/billing/test)를 이용해 결제를 확인한다. 테스트 트랙 참여자도 라이선스 테스터가 아니면 앱 내 구매 시 실제 청구될 수 있다.
+   - **유료 앱은 비공개 테스트 참여자도 앱을 사야 한다.** 내부 테스트만 무료로 설치된다. ([테스트 안내](https://support.google.com/googleplay/android-developer/answer/9845334?hl=ko)) 테스터 12명에게는 [유료 앱 프로모션 코드](https://support.google.com/googleplay/android-developer/answer/6321495?hl=ko)(분기당 500개)를 나눠 준다. 정식 출시 전 비공개 테스트에서도 코드가 되는지는 공식 문서에서 확인하지 못했다. **테스터를 모으기 전에 코드 1개로 먼저 시험한다.**
+   - 내부 테스트로 먼저 설치와 전체 콘텐츠를 확인한다.
 3. **국가/지역**: 대한민국(필요하면 추가)
 4. **새 버전 만들기** → EAS로 만든 `.aab` 업로드
    - Play Developer API를 쓰기 전에 **첫 업로드는 Play Console에서 직접** 한다. 이후에는 `eas submit`으로 자동화 가능
@@ -252,6 +251,7 @@ Play against the AI (Easy, Normal or Hard) or challenge a friend on one device.
 ✔ 안드로이드 폰과 Google 계정이 필요해요
 ✔ 초대 링크에서 참여를 누르고 14일 동안 참여 상태를 유지해 주세요. 직접 플레이하고 불편한 점을 알려 주시면 도움이 됩니다.
 ✔ 5×5 작은 판에서 몬스터 기물로 대전하고, 캡슐 리그와 매일 퍼즐을 즐길 수 있어요
+✔ 유료 앱이지만 무료로 받을 수 있는 코드를 보내 드려요
 ✔ 체스를 몰라도 손가락 가이드와 레슨으로 바로 배울 수 있어요
 
 참여해 주실 분은 구글 계정 이메일을 알려 주세요. 초대 링크를 보내 드릴게요!

@@ -6,7 +6,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { LANGUAGE_NAMES, type Language, type LanguagePreference } from '../src/i18n';
 import { useLanguage, useStrings } from '../src/i18n/LanguageProvider';
 import { track } from '../src/analytics';
-import { useBilling } from '../src/billing/BillingProvider';
 import { feedback } from '../src/feedback/feedback';
 import { disableDailyReminder, enableDailyReminder, isReminderSupported } from '../src/notifications';
 import { resetProgress } from '../src/storage/progress';
@@ -20,7 +19,6 @@ const LANGUAGES = Object.keys(LANGUAGE_NAMES) as Language[];
 
 export default function SettingsScreen() {
   const strings = useStrings();
-  const { owned, supported } = useBilling();
   const { language, preference, setPreference } = useLanguage();
   const [savingLanguage, setSavingLanguage] = useState(false);
   const [privacyError, setPrivacyError] = useState(false);
@@ -118,15 +116,6 @@ export default function SettingsScreen() {
             </View>
           </Panel>
         </Pressable>
-
-        {supported && (
-          <Pressable style={styles.cardWidth} accessibilityRole="button" onPress={() => router.push('/unlock')}>
-            <Panel style={[styles.row, styles.rowLast]}>
-              <Text style={styles.label}>{owned ? strings.billing.owned : strings.billing.title}</Text>
-              <Text style={styles.value}>›</Text>
-            </Panel>
-          </Pressable>
-        )}
 
         <Panel style={styles.card}>
           <View style={styles.languageSection}>

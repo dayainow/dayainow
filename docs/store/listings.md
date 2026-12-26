@@ -10,7 +10,7 @@
 - 제목에 "최고", "1위", "무료" 같은 말은 쓰지 않는다 (Google 정책 위반).
 - App Store 키워드에는 이름에 이미 있는 단어를 다시 넣지 않는다. 이름은 이미 검색에 잡히고 100자는 아껴 쓴다.
 - 한 판에 걸리는 시간("3분" 등)은 약속하지 않는다. "5×5 판", "짧게"로 쓴다. 앱 안의 소개 문구(`src/i18n/*.ts`의 `subtitle`)와 같은 방향이다.
-- 자세한 설명에 무료 범위와 일회성 구매를 함께 적는다. 근거는 [monetization.md](monetization.md)와 `src/billing/products.ts`이고, 범위가 바뀌면 7개 언어를 모두 고친다. 가격은 나라마다 다르므로 적지 않는다.
+- 유료 앱이다. 자세한 설명에 한 번 사면 전부 들어 있고 추가 결제가 없다고 적는다. 근거는 [monetization.md](monetization.md)이고, 단계·퍼즐 수가 바뀌면 7개 언어를 모두 고친다. 가격은 나라마다 다르므로 적지 않는다.
 - 포켓몬을 떠올리게 하는 표현(이름, 유명 대사, 슬로건)은 쓰지 않는다.
 
 ## 올릴 그래픽 (언어마다)
@@ -22,7 +22,7 @@
 | 대표 이미지 | `assets/store/feature-<언어>.png` (1024×500) | |
 | 미리보기 영상 | `assets/store/video/preview-<언어>.mp4` (1080×1920, 약 22초) | git에는 없음. `node scripts/store-video.mjs <주소> <언어>`로 다시 만듦. Play는 **YouTube 주소**만 받으므로 YouTube에 올린 뒤 주소 입력 (Shorts로도 그대로 사용 가능) |
 
-다시 만들기: 개발 서버(`npm run web`)를 켜고 `node scripts/store-screenshots.mjs` → `node design/store-listing.mjs` → `node design/feature.mjs`
+다시 만들기: 개발 서버를 `EXPO_PUBLIC_FULL_GAME=1`로 켜고(앱과 같은 전체 게임 화면) `node scripts/store-screenshots.mjs` → `node design/store-listing.mjs` → `node design/feature.mjs`
 
 **Play Console에서 넣는 곳**: 스토어 등록정보 → 기본 언어(한국어) / **번역 관리 → 언어 추가**
 English (United States) en-US · 日本語 ja-JP · Español (Latinoamérica) es-419 · Español (España) es-ES (같은 문구) · Português (Brasil) pt-BR · Deutsch de-DE · Français (France) fr-FR · Français (Canada) fr-CA (같은 문구)
@@ -77,10 +77,9 @@ English (United States) en-US · 日本語 ja-JP · Español (Latinoamérica) es
 ■ 자유 대전
 AI 난이도(쉬움·보통·어려움)를 골라 연습하거나, 기기 하나로 친구와 대결하세요.
 
-■ 무료로 시작하고, 구매는 한 번만
-• 무료: 첫 캡슐 5단계, 캡슐 랭크, 오늘의 퍼즐, 퍼즐 도장 1~10번, 레슨, 자유 대전
-• 전체 게임 열기(일회성 앱 내 구매): 캡슐 리그 15단계와 퍼즐 도장 110문제 추가
-• 한 번 결제하면 계속 플레이할 수 있어요. 구독은 없어요.
+■ 한 번 사면 게임 전체
+• 캡슐 리그 20단계, 퍼즐 도장 120문제, 캡슐 랭크까지 모두 들어 있어요
+• 추가 결제도 구독도 없어요
 
 ■ 이런 점이 좋아요
 • 광고 없이 오프라인 플레이
@@ -164,10 +163,9 @@ Earn 18 achievements to unlock new boards like Forest, Ocean, Candy and Night Sk
 ■ Free Play
 Play against the AI (Easy, Normal or Hard) or challenge a friend on one device.
 
-■ Free to start, one purchase for the rest
-• Free: the first capsule (5 stages), Capsule Rank, the Daily Puzzle, Dojo puzzles 1–10, all lessons and Free Play
-• Full game (one-time in-app purchase): 15 more League stages and 110 more Dojo puzzles
-• Pay once and keep playing. No subscription.
+■ One purchase, the whole game
+• All 20 League stages, 120 Dojo puzzles and Capsule Rank are included
+• No in-app purchases and no subscription
 
 ■ Why you'll love it
 • Play offline without ads
@@ -251,10 +249,9 @@ Open your first capsule and meet the Blue team! Beat 20 rivals in quick 5×5 bat
 ■ フリー対戦
 AIの強さ(やさしい・ふつう・むずかしい)を選んで練習したり、1台の端末で友だちと対戦したり。
 
-■ 無料で始めて、購入は一度だけ
-• 無料: 最初のカプセル(5ステージ)、カプセルランク、今日のパズル、パズル道場1〜10番、レッスン、フリー対戦
-• 完全版(アプリ内で一度だけ購入): カプセルリーグ15ステージとパズル道場110問を追加
-• 一度の購入でずっと遊べます。サブスクはありません。
+■ 買い切りでぜんぶ遊べる
+• カプセルリーグ20ステージ、パズル道場120問、カプセルランクをすべて収録
+• アプリ内課金もサブスクもありません
 
 ■ おすすめポイント
 • 広告なし、オフラインで遊べる
@@ -338,10 +335,9 @@ Consigue 18 logros para desbloquear tableros nuevos como Bosque, Océano, Dulces
 ■ Partida libre
 Juega contra la IA (Fácil, Normal o Difícil) o reta a un amigo en el mismo dispositivo.
 
-■ Empieza gratis y paga una sola vez
-• Gratis: la primera cápsula (5 etapas), Rango Cápsula, el puzzle diario, los puzzles 1 a 10 del Dojo, las lecciones y la partida libre
-• Juego completo (compra única dentro de la app): 15 etapas más de la Liga y 110 puzzles más del Dojo
-• Pagas una sola vez y sigues jugando. Sin suscripción.
+■ Una sola compra, todo el juego
+• Incluye las 20 etapas de la Liga, los 120 puzzles del Dojo y el Rango Cápsula
+• Sin compras dentro de la app ni suscripciones
 
 ■ Por qué te va a encantar
 • Sin anuncios y sin conexión, cuando quieras
@@ -425,10 +421,9 @@ Ganhe 18 conquistas para desbloquear tabuleiros novos como Floresta, Oceano, Doc
 ■ Partida livre
 Jogue contra a IA (Fácil, Normal ou Difícil) ou desafie um amigo no mesmo aparelho.
 
-■ Comece grátis e pague uma vez só
-• Grátis: a primeira cápsula (5 fases), Ranque Cápsula, o puzzle diário, os puzzles 1 a 10 do Dojo, as lições e a partida livre
-• Jogo completo (compra única no app): mais 15 fases da Liga e mais 110 puzzles do Dojo
-• Pague uma vez só e continue jogando. Sem assinatura.
+■ Uma única compra, o jogo inteiro
+• Inclui as 20 fases da Liga, os 120 puzzles do Dojo e o Ranque Cápsula
+• Sem compras no app e sem assinatura
 
 ■ Por que você vai adorar
 • Sem anúncios e offline, quando quiser
@@ -512,10 +507,9 @@ Hol dir 18 Erfolge und schalte neue Bretter wie Wald, Ozean, Bonbon und Sternenh
 ■ Freies Spiel
 Spiel gegen die KI (Leicht, Mittel oder Schwer) oder gegen Freunde an einem Gerät.
 
-■ Kostenlos starten, nur einmal zahlen
-• Kostenlos: die erste Kapsel (5 Stufen), Kapsel-Rang, das Tagesrätsel, die Dojo-Rätsel 1–10, alle Lektionen und Freies Spiel
-• Vollversion (einmaliger In-App-Kauf): 15 weitere Liga-Stufen und 110 weitere Dojo-Rätsel
-• Einmal zahlen und immer weiterspielen. Kein Abo.
+■ Einmal kaufen, alles spielen
+• Alle 20 Liga-Stufen, 120 Dojo-Rätsel und der Kapsel-Rang sind enthalten
+• Keine In-App-Käufe, kein Abo
 
 ■ Darum wirst du es lieben
 • Offline und ohne Werbung spielbar
@@ -599,10 +593,9 @@ Débloque 18 succès et de nouveaux plateaux comme Forêt, Océan, Bonbon et Nui
 ■ Partie libre
 Joue contre l’IA (Facile, Normal ou Difficile) ou défie un ami sur le même appareil.
 
-■ Commence gratuitement, paie une seule fois
-• Gratuit : la première capsule (5 étapes), Rang Capsule, le puzzle du jour, les puzzles 1 à 10 du Dojo, les leçons et la partie libre
-• Jeu complet (achat unique dans l’appli) : 15 étapes de Ligue et 110 puzzles du Dojo en plus
-• Paie une seule fois et continue à jouer. Sans abonnement.
+■ Un seul achat, tout le jeu
+• Les 20 étapes de la Ligue, les 120 puzzles du Dojo et le Rang Capsule sont inclus
+• Aucun achat intégré, aucun abonnement
 
 ■ Pourquoi tu vas adorer
 • Sans pub et jouable hors ligne

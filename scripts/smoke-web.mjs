@@ -32,14 +32,14 @@ const TEXT = {
 };
 
 const ROUTES = ['/', '/daily', '/campaign', '/campaign/1', '/play', '/learn', '/learn/knight', '/settings', '/achievements', '/practice', '/practice/1', '/themes', '/ranked'];
-const PURCHASE_TEXT = {
-  ko: { heading: '전체 게임 열기', back: '게임으로 돌아가기' },
-  en: { heading: 'Unlock the full game', back: 'Return to the game' },
-  ja: { heading: '完全版を開放', back: 'ゲームに戻る' },
-  es: { heading: 'Desbloquea el juego completo', back: 'Volver al juego' },
-  pt: { heading: 'Desbloqueie o jogo completo', back: 'Voltar ao jogo' },
-  de: { heading: 'Vollversion freischalten', back: 'Zurück zum Spiel' },
-  fr: { heading: 'Débloque le jeu complet', back: 'Retour au jeu' },
+const DEMO_TEXT = {
+  ko: { heading: '전체 게임은 앱에서', back: '게임으로 돌아가기' },
+  en: { heading: 'Full game in the app', back: 'Return to the game' },
+  ja: { heading: '完全版はアプリで', back: 'ゲームに戻る' },
+  es: { heading: 'Juego completo en la app', back: 'Volver al juego' },
+  pt: { heading: 'Jogo completo no app', back: 'Voltar ao jogo' },
+  de: { heading: 'Vollversion in der App', back: 'Zurück zum Spiel' },
+  fr: { heading: 'Jeu complet dans l’appli', back: 'Retour au jeu' },
 };
 
 const clickText = async (page, text) => {
@@ -142,21 +142,21 @@ const run = async (browser, locale) => {
     await context.close();
   }
 
-  // 무료 체험 범위를 직접 주소로 넘겨도 구매 안내만 표시된다.
+  // 웹 체험판에 없는 단계·퍼즐은 직접 주소로 열어도 앱 안내만 표시된다. (EXPO_PUBLIC_FULL_GAME 없이 켠 서버에서 점검)
   {
     const { context, page } = await newPage({
       ...PROGRESS,
       campaign: Object.fromEntries([1, 2, 3, 4, 5].map(id => [id, 3])),
       practice: Object.fromEntries(Array.from({ length: 9 }, (_, i) => [i + 1, { attempts: 1, hints: 0 }])),
     });
-    const purchase = PURCHASE_TEXT[locale];
+    const demo = DEMO_TEXT[locale];
     await page.goto(BASE + '/practice/10', { waitUntil: 'networkidle0', timeout: 120_000 });
     await page.waitForFunction(() => !!document.querySelector('img[src*="/pieces/"]'));
     for (const [route, backTo] of [['/campaign/6', '/campaign'], ['/practice/11', '/practice']]) {
       await page.goto(BASE + route, { waitUntil: 'networkidle0', timeout: 120_000 });
-      await page.waitForFunction(label => document.body.innerText.includes(label), {}, purchase.heading);
-      if (await page.$('img[src*="/pieces/"]')) errors.push(`${locale} 잠긴 콘텐츠가 표시됨: ${route}`);
-      await clickText(page, purchase.back);
+      await page.waitForFunction(label => document.body.innerText.includes(label), {}, demo.heading);
+      if (await page.$('img[src*="/pieces/"]')) errors.push(`${locale} 체험판에 없는 콘텐츠가 표시됨: ${route}`);
+      await clickText(page, demo.back);
       await page.waitForFunction(path => location.pathname.endsWith(path), {}, backTo);
     }
     await context.close();

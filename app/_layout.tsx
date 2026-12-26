@@ -7,7 +7,6 @@ import { StatusBar } from 'expo-status-bar';
 import React, { useEffect } from 'react';
 import { Platform } from 'react-native';
 import { track } from '../src/analytics';
-import { BillingProvider } from '../src/billing/BillingProvider';
 import { AchievementToast } from '../src/components/AchievementToast';
 import { RulesButton } from '../src/components/RulesButton';
 import { initFeedback } from '../src/feedback/feedback';
@@ -26,9 +25,7 @@ const FONTS = { Jua_400Regular, Fredoka_600SemiBold, Fredoka_700Bold };
 export default function RootLayout() {
   return (
     <LanguageProvider>
-      <BillingProvider>
-        <GameLayout />
-      </BillingProvider>
+      <GameLayout />
     </LanguageProvider>
   );
 }
@@ -83,7 +80,6 @@ function GameLayout() {
         <Stack.Screen name="practice/index" options={{ title: strings.practice.title }} />
         <Stack.Screen name="themes" options={{ title: strings.themes.title }} />
         <Stack.Screen name="practice/[id]" options={{ title: '' }} />
-        <Stack.Screen name="unlock" options={{ title: strings.billing.title }} />
       </Stack>
       <AchievementToast />
     </RulesProvider>
