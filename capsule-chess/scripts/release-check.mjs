@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const out = join(root, 'release', 'candidate');
 mkdirSync(out, { recursive: true });
-const report = { createdAt: new Date().toISOString(), scope: 'local checks; not store approval or native purchase verification', checks: [], inputHashes: {} };
+const report = { createdAt: new Date().toISOString(), scope: 'local checks; not store approval or native device verification', checks: [], inputHashes: {} };
 for (const name of ['package-lock.json', 'app.json', 'eas.json']) {
   report.inputHashes[name] = createHash('sha256').update(readFileSync(join(root, name))).digest('hex');
 }
@@ -32,4 +32,4 @@ for (const [name, command, args] of checks) {
     process.exit(1);
   }
 }
-console.log(`Local checks passed: ${out}\nNative purchase tests, security review and store setup still required.`);
+console.log(`Local checks passed: ${out}\nDevice tests, security review and store setup still required.`);

@@ -51,7 +51,7 @@ export default function ThemesScreen() {
                 ) : unlocked ? (
                   <GameButton label={strings.themes.use} onPress={() => choose(theme.id)} variant="white" size="sm" />
                 ) : (
-                  <Text style={styles.locked} numberOfLines={2}>
+                  <Text style={styles.locked} numberOfLines={3}>
                     {strings.themes.locked(strings.achievements.items[theme.unlock!].title)}
                   </Text>
                 )}
@@ -68,10 +68,11 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: palette.bg },
   content: { padding: 16, gap: 12, alignSelf: 'center', width: '100%', maxWidth: 480 },
   intro: { fontSize: 16, color: palette.inkSoft, textAlign: 'center' },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, justifyContent: 'space-between' },
+  // 가로 간격은 남는 폭(3%)으로 벌어짐. 여기에 가로 gap까지 주면 폭 360에서 한 줄에 한 칸만 들어감
+  grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 10, justifyContent: 'space-between' },
   card: { width: '48.5%', alignItems: 'center', paddingTop: 12, paddingBottom: 10, paddingHorizontal: 8, gap: 6 },
   lockedPreview: { opacity: 0.35 },
-  name: { fontSize: 18 },
+  name: { fontSize: 18, textAlign: 'center' },
   inUse: { fontSize: 15, color: palette.mintDark, paddingVertical: 6 },
   locked: { fontSize: 13, color: palette.inkSoft, textAlign: 'center', paddingVertical: 4 },
 });

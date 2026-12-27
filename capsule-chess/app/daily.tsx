@@ -203,7 +203,8 @@ const styles = StyleSheet.create({
   more: { fontSize: 15, color: palette.blueDark, textAlign: 'center' },
   practiceLink: { alignSelf: 'center', justifyContent: 'center', minHeight: 44, paddingHorizontal: 12 },
   row: { flexDirection: 'row', gap: 10, justifyContent: 'center' },
-  flex: { flex: 1 },
+  // 반쪽 버튼: 안쪽 여백을 줄여 긴 글자도 두 줄 안에
+  flex: { flex: 1, paddingHorizontal: 8 },
   reminder: { alignItems: 'center', gap: 6, padding: 12 },
   reminderTitle: { fontSize: 16 },
   reminderBody: { fontSize: 13, color: palette.inkSoft, textAlign: 'center', marginBottom: 4 },

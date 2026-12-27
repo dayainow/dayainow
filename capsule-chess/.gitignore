@@ -34,3 +34,6 @@ npm-debug.*
 
 # 스토어 미리보기 영상 (용량이 커서 git에 올리지 않음, scripts/store-video.mjs로 다시 만듦)
 assets/store/video/
+
+# App Store용 원본 화면 (제목을 붙인 이미지만 올림, scripts/store-screenshots.mjs로 다시 만듦)
+assets/store/app-store/raw/

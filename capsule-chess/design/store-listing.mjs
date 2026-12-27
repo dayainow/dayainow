@@ -1,6 +1,7 @@
-// 스토어 등록용 휴대폰 스크린샷(1080x1920): 큰 제목 + 휴대폰 틀 안의 실제 앱 화면 + 몬스터 장식
-// 먼저 node scripts/store-screenshots.mjs 로 원본 화면을 찍은 뒤 실행:  node design/store-listing.mjs [언어 하나만]
-// → assets/store/listing/<언어>/01~06.png  (첫 장이 검색 결과에서 가장 많이 보이므로 "5×5 미니 체스" 배틀 화면부터)
+// 스토어 등록용 휴대폰 스크린샷: 큰 제목 + 휴대폰 틀 안의 실제 앱 화면 + 몬스터 장식
+// 먼저 node scripts/store-screenshots.mjs 로 원본 화면을 찍은 뒤 실행:  node design/store-listing.mjs [언어 하나만] [play|iphone]
+// → play: assets/store/listing/<언어>/01~06.png (1080×1920), iphone: assets/store/app-store/iphone/<언어>/01~06.png (1320×2868)
+// (첫 장이 검색 결과에서 가장 많이 보이므로 "5×5 미니 체스" 배틀 화면부터)
 import { mkdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -10,6 +11,22 @@ import { FONT_LINK, closeRenderer, renderHtml } from './render.mjs';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const LOCALES = process.argv[2] ? [process.argv[2]] : ['ko', 'en', 'ja', 'es', 'pt', 'de', 'fr'];
 const FONT = { ko: 'Jua', ja: 'Mochiy Pop One' };
+
+// 스토어별 크기. k는 글자·장식 배율, phone은 휴대폰 틀(테두리 포함), band는 뒤쪽 비스듬한 색 띠
+const LAYOUTS = {
+  play: {
+    size: { width: 1080, height: 1920 }, k: 1, raw: ['screenshots'], out: ['listing'],
+    head: { top: 64, height: 330 }, phone: { left: 190, top: 440, width: 700, height: 1400 }, band: { left: -300, top: -620, width: 1700, height: 1080 },
+  },
+  iphone: {
+    size: { width: 1320, height: 2868 }, k: 1.22, raw: ['app-store', 'raw', 'iphone'], out: ['app-store', 'iphone'],
+    head: { top: 120, height: 440 }, phone: { left: 170, top: 640, width: 980, height: 2090 }, band: { left: -370, top: -760, width: 2080, height: 1420 },
+  },
+};
+const LAYOUT = LAYOUTS[process.argv[3] ?? 'play'];
+if (!LAYOUT) throw new Error(`크기는 ${Object.keys(LAYOUTS).join(' · ')} 중 하나`);
+const { size, k, head, phone, band } = LAYOUT;
+const u = n => Math.round(n * k * 10) / 10;
 
 // 순서대로: 원본 화면, 장식 몬스터 (왼쪽 아래 · 오른쪽 위)
 const SHOTS = [
@@ -91,38 +108,38 @@ const wordBreak = locale => (locale === 'ko' ? 'keep-all' : 'normal');
 
 const html = ({ locale, font, title, sub, shot, deco, index }) => `<!doctype html><html><head><meta charset="utf-8">${FONT_LINK}<style>
   * { box-sizing: border-box; margin: 0; }
-  body { width: 1080px; height: 1920px; overflow: hidden; position: relative; font-family: '${font}', 'Jua', sans-serif; color: ${INK};
+  body { width: ${size.width}px; height: ${size.height}px; overflow: hidden; position: relative; font-family: '${font}', 'Jua', sans-serif; color: ${INK};
          background: ${index % 2 ? TEAMS.b.body : TEAMS.w.body}; }
-  .band { position: absolute; left: -300px; top: -620px; width: 1700px; height: 1080px; background: ${index % 2 ? TEAMS.w.body : TEAMS.b.body};
-          border-bottom: 12px solid ${INK}; transform: rotate(-9deg); }
-  .dots { position: absolute; inset: 0; background-image: radial-gradient(rgba(255,255,255,.16) 4px, transparent 4.5px); background-size: 34px 34px; }
-  .head { position: absolute; left: 50px; right: 50px; top: 64px; height: 330px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; text-align: center; }
-  .title { font-weight: ${font === 'Fredoka' ? 700 : 400}; font-size: ${titleSize(locale, title)}px; line-height: 1.12; color: #fff; -webkit-text-stroke: 14px ${INK}; paint-order: stroke fill;
-           text-shadow: 0 10px 0 ${INK}; word-break: ${wordBreak(locale)}; line-break: strict; text-wrap: balance; }
-  .sub { font-weight: ${font === 'Fredoka' ? 600 : 400}; background: #fff; border: 5px solid ${INK}; border-bottom-width: 10px; border-radius: 26px; padding: 10px 26px; font-size: 38px; line-height: 1.25; max-width: 980px; word-break: ${wordBreak(locale)}; line-break: strict; text-wrap: balance; }
-  .phone { position: absolute; left: 190px; top: 440px; width: 700px; height: 1400px; border: 14px solid ${INK}; border-radius: 72px; overflow: hidden;
-           background: #fff; box-shadow: 0 22px 0 rgba(46,42,58,.35); }
+  .band { position: absolute; left: ${band.left}px; top: ${band.top}px; width: ${band.width}px; height: ${band.height}px; background: ${index % 2 ? TEAMS.w.body : TEAMS.b.body};
+          border-bottom: ${u(12)}px solid ${INK}; transform: rotate(-9deg); }
+  .dots { position: absolute; inset: 0; background-image: radial-gradient(rgba(255,255,255,.16) ${u(4)}px, transparent ${u(4.5)}px); background-size: ${u(34)}px ${u(34)}px; }
+  .head { position: absolute; left: ${u(50)}px; right: ${u(50)}px; top: ${head.top}px; height: ${head.height}px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: ${u(22)}px; text-align: center; }
+  .title { font-weight: ${font === 'Fredoka' ? 700 : 400}; font-size: ${u(titleSize(locale, title))}px; line-height: 1.12; color: #fff; -webkit-text-stroke: ${u(14)}px ${INK}; paint-order: stroke fill;
+           text-shadow: 0 ${u(10)}px 0 ${INK}; word-break: ${wordBreak(locale)}; line-break: strict; text-wrap: balance; }
+  .sub { font-weight: ${font === 'Fredoka' ? 600 : 400}; background: #fff; border: ${u(5)}px solid ${INK}; border-bottom-width: ${u(10)}px; border-radius: ${u(26)}px; padding: ${u(10)}px ${u(26)}px; font-size: ${u(38)}px; line-height: 1.25; max-width: ${u(980)}px; word-break: ${wordBreak(locale)}; line-break: strict; text-wrap: balance; }
+  .phone { position: absolute; left: ${phone.left}px; top: ${phone.top}px; width: ${phone.width}px; height: ${phone.height}px; border: ${u(14)}px solid ${INK}; border-radius: ${u(72)}px; overflow: hidden;
+           background: #fff; box-shadow: 0 ${u(22)}px 0 rgba(46,42,58,.35); }
   .phone img { width: 100%; height: 100%; display: block; }
-  .p { position: absolute; filter: drop-shadow(0 10px 0 rgba(46,42,58,.3)); }
-  .spark { position: absolute; font-family: 'Fredoka'; font-weight: 700; color: ${GOLD}; -webkit-text-stroke: 4px ${INK}; paint-order: stroke fill; }
+  .p { position: absolute; filter: drop-shadow(0 ${u(10)}px 0 rgba(46,42,58,.3)); }
+  .spark { position: absolute; font-family: 'Fredoka'; font-weight: 700; color: ${GOLD}; -webkit-text-stroke: ${u(4)}px ${INK}; paint-order: stroke fill; }
 </style></head><body>
   <div class="band"></div><div class="dots"></div>
   <div class="head"><div class="title">${title}</div><div class="sub">${sub}</div></div>
   <div class="phone"><img src="data:image/png;base64,${shot}"></div>
-  <div class="p" style="left:-34px; top:1500px">${piece(deco[0][0], deco[0][1], 300)}</div>
-  <div class="p" style="right:-40px; top:470px">${piece(deco[1][0], deco[1][1], 250)}</div>
-  <div class="spark" style="left:70px; top:470px; font-size:80px">✦</div>
-  <div class="spark" style="right:90px; top:1700px; font-size:64px">✦</div>
+  <div class="p" style="left:${u(-34)}px; top:${phone.top + phone.height - u(340)}px">${piece(deco[0][0], deco[0][1], u(300))}</div>
+  <div class="p" style="right:${u(-40)}px; top:${phone.top + u(30)}px">${piece(deco[1][0], deco[1][1], u(250))}</div>
+  <div class="spark" style="left:${u(70)}px; top:${phone.top + u(30)}px; font-size:${u(80)}px">✦</div>
+  <div class="spark" style="right:${u(90)}px; top:${phone.top + phone.height - u(140)}px; font-size:${u(64)}px">✦</div>
 </body></html>`;
 
 for (const locale of LOCALES) {
-  const outDir = join(ROOT, 'assets', 'store', 'listing', locale);
+  const outDir = join(ROOT, 'assets', 'store', ...LAYOUT.out, locale);
   mkdirSync(outDir, { recursive: true });
   for (const [index, { file, deco }] of SHOTS.entries()) {
     const [title, sub] = CAPTIONS[locale][index];
-    const shot = readFileSync(join(ROOT, 'assets', 'store', 'screenshots', locale, `${file}.png`)).toString('base64');
+    const shot = readFileSync(join(ROOT, 'assets', 'store', ...LAYOUT.raw, locale, `${file}.png`)).toString('base64');
     const out = join(outDir, `${String(index + 1).padStart(2, '0')}.png`);
-    await renderHtml(html({ locale, font: FONT[locale] ?? 'Fredoka', title, sub, shot, deco, index }), out, { width: 1080, height: 1920, scale: 1 });
+    await renderHtml(html({ locale, font: FONT[locale] ?? 'Fredoka', title, sub, shot, deco, index }), out, { ...size, scale: 1 });
     console.log(`✓ ${locale}/${String(index + 1).padStart(2, '0')}.png  ${title}`);
   }
 }

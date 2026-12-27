@@ -3,9 +3,8 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { track } from '../../src/analytics';
-import { useBilling } from '../../src/billing/BillingProvider';
-import { FullGameGate } from '../../src/billing/FullGameOffer';
-import { FREE_STAGES } from '../../src/billing/products';
+import { DemoGate } from '../../src/demo/DemoGate';
+import { DEMO_STAGES, FULL_GAME } from '../../src/demo/edition';
 import { earnedBadges, newBadge, opponentFor, stageInCapsule } from '../../src/campaign/league';
 import { type Stage, buildStageBoard, getStage, starsFor } from '../../src/campaign/stages';
 import { BattleIntro } from '../../src/components/BattleIntro';
@@ -43,12 +42,11 @@ export default function StageRoute() {
   if (!stage) return <Redirect href="/campaign" />;
   // 다음 단계로 넘어가면 판 상태가 새로 시작되도록 key로 다시 마운트
   const play = <StagePlay key={stage.id} stage={stage} quickStart={stage.id === 1 && firstBattle === '1'} />;
-  return stage.id <= FREE_STAGES ? play : <FullGameGate backTo="/campaign">{play}</FullGameGate>;
+  return stage.id <= DEMO_STAGES ? play : <DemoGate backTo="/campaign">{play}</DemoGate>;
 }
 
 function StagePlay({ stage, quickStart }: { stage: Stage; quickStart: boolean }) {
   const strings = useStrings();
-  const { owned } = useBilling();
   const initialBoard = useMemo(() => buildStageBoard(stage), [stage]);
   const game = useChessGame({ initialBoard, ai: stage.ai });
   const review = useReview(game);
@@ -368,10 +366,10 @@ function StagePlay({ stage, quickStart }: { stage: Stage; quickStart: boolean })
           won
             ? nextStage
               ? {
-                  label: nextStage.id > FREE_STAGES && !owned ? strings.billing.nextCapsule : strings.campaign.next,
+                  label: nextStage.id > DEMO_STAGES && !FULL_GAME ? strings.demo.nextCapsule : strings.campaign.next,
                   onPress: () => {
                     const path = `/campaign/${nextStage.id}` as const;
-                    if (nextStage.id > FREE_STAGES && !owned) router.push(path);
+                    if (nextStage.id > DEMO_STAGES && !FULL_GAME) router.push(path);
                     else router.replace(path);
                   },
                 }

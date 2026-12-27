@@ -4,8 +4,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ACHIEVEMENTS } from '../src/achievements/list';
 import { track } from '../src/analytics';
-import { useBilling } from '../src/billing/BillingProvider';
-import { FREE_PUZZLES, FREE_STAGES } from '../src/billing/products';
+import { DEMO_PUZZLES, DEMO_STAGES, FULL_GAME } from '../src/demo/edition';
 import { CAPSULES, STAGES_PER_CAPSULE, earnedBadges, opponentFor } from '../src/campaign/league';
 import { getStage, nextStageId } from '../src/campaign/stages';
 import { RulesButton } from '../src/components/RulesButton';
@@ -30,7 +29,6 @@ import { formatCountdown, msUntilNextDay } from '../src/utils/date';
 
 export default function HomeScreen() {
   const strings = useStrings();
-  const { owned } = useBilling();
   const [progress, setProgress] = useState<Progress>(emptyProgress);
   // 저장된 기록을 읽기 전에는 환영 안내를 띄우지 않음 (이미 본 사람에게 깜빡 보이지 않게)
   const [loaded, setLoaded] = useState(false);
@@ -110,10 +108,10 @@ export default function HomeScreen() {
           </Alive>
         </View>
         <View style={styles.leagueBody}>
-          <Text style={styles.muted} numberOfLines={1}>
+          <Text style={styles.muted} numberOfLines={2}>
             {nextStage ? `${strings.league.capsule(nextStage.world)} · ${strings.league.capsuleNames[nextStage.world - 1]}` : strings.league.title}
           </Text>
-          <Text style={styles.leagueTitle} numberOfLines={2}>
+          <Text style={styles.leagueTitle}>
             {opponent ? strings.league.nextOpponent(strings.league.opponents[opponent.index]) : strings.league.allCleared}
           </Text>
           {nextStage && (
@@ -126,10 +124,11 @@ export default function HomeScreen() {
           )}
         </View>
         <GameButton
-          label={nextStage && nextStage.id > FREE_STAGES && !owned ? strings.billing.unlock : strings.league.battle}
+          label={nextStage && nextStage.id > DEMO_STAGES && !FULL_GAME ? strings.demo.more : strings.league.battle}
           onPress={openLeague}
           variant="blue"
           size="sm"
+          style={styles.leagueButton}
         />
       </Panel>
     </Pressable>
@@ -224,8 +223,8 @@ export default function HomeScreen() {
                 piece: 'wQ',
                 label: strings.practice.tile,
                 sub: strings.practice.tileInfo(
-                  Object.keys(progress.practice).filter(n => owned || Number(n) <= FREE_PUZZLES).length,
-                  owned ? PRACTICE_COUNT : FREE_PUZZLES
+                  Object.keys(progress.practice).filter(n => FULL_GAME || Number(n) <= DEMO_PUZZLES).length,
+                  FULL_GAME ? PRACTICE_COUNT : DEMO_PUZZLES
                 ),
                 color: palette.white,
               },
@@ -234,10 +233,10 @@ export default function HomeScreen() {
               <Pressable key={tile.key} style={styles.tileWrap} onPress={() => router.push(tile.href)}>
                 <Panel color={tile.color} style={styles.tile}>
                   <PieceImage piece={tile.piece} size={46} />
-                  <Text style={styles.tileLabel} numberOfLines={1}>
+                  <Text style={styles.tileLabel} numberOfLines={2}>
                     {tile.label}
                   </Text>
-                  <Text style={styles.tileSub} numberOfLines={2}>
+                  <Text style={styles.tileSub} numberOfLines={3}>
                     {tile.sub}
                   </Text>
                 </Panel>
@@ -284,9 +283,11 @@ const styles = StyleSheet.create({
   dailyTitle: { fontSize: 27 },
   dailySub: { flexShrink: 1, fontSize: 15 },
 
-  league: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12 },
+  // 글자 자리(leagueBody)가 너무 좁아지면 버튼이 아랫줄로 내려감
+  league: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10, padding: 12 },
   opponent: { width: 62, height: 62, borderRadius: 16, borderWidth: 2.5, borderColor: palette.ink, backgroundColor: palette.redLight, alignItems: 'center', justifyContent: 'center' },
-  leagueBody: { flex: 1, gap: 3 },
+  leagueBody: { flexGrow: 1, flexShrink: 1, flexBasis: 115, gap: 3 },
+  leagueButton: { marginLeft: 'auto' },
   leagueTitle: { fontSize: 18 },
   steps: { flexDirection: 'row', gap: 5, marginTop: 3 },
   step: { width: 20, height: 9, borderRadius: 5, borderWidth: 2, borderColor: palette.ink, backgroundColor: palette.white },
@@ -299,7 +300,7 @@ const styles = StyleSheet.create({
 
   tiles: { flexDirection: 'row', gap: 10 },
   tileWrap: { flex: 1 },
-  tile: { alignItems: 'center', paddingHorizontal: 6, paddingTop: 8, paddingBottom: 10, minHeight: 124 },
-  tileLabel: { fontSize: 16, marginTop: 2 },
+  tile: { alignItems: 'center', paddingHorizontal: 3, paddingTop: 8, paddingBottom: 10, minHeight: 124 },
+  tileLabel: { fontSize: 16, marginTop: 2, textAlign: 'center' },
   tileSub: { fontSize: 11, color: palette.inkSoft, textAlign: 'center' },
 });

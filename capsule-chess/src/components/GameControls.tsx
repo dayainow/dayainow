@@ -34,5 +34,6 @@ export function GameControls({ canUndo, onUndo, onRestart, hint, shuffle }: Prop
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: 10, alignSelf: 'stretch' },
-  button: { flex: 1, paddingHorizontal: 5 },
+  // 글자 길이만큼 자리를 잡고 남는 폭을 나눠 가짐 (좁은 화면에서 긴 글자가 잘리지 않게)
+  button: { flexGrow: 1, flexShrink: 1, flexBasis: 'auto', paddingHorizontal: 5 },
 });
