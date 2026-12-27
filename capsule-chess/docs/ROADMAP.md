@@ -100,7 +100,7 @@
 - [ ] 소개·지원 및 개인정보처리방침을 GitHub Pages에 공개하고 스토어 문의 이메일 확정
 - [ ] 광고·결제를 넣으면 개인정보처리방침과 Play "앱 콘텐츠" 답변 함께 갱신
 - [x] EAS 빌드 설정 (`eas.json`: preview APK / production AAB, 버전 자동 증가, 비공개 테스트 트랙 제출)
-- [ ] EAS 로그인 → `eas init` → 첫 Android 빌드
+- [x] EAS 로그인 → `eas init` → 첫 Android 빌드 (2026-10-11)
 
 ### Phase 3 — 스토어 준비
 - [x] 한국어·영어 이름과 앱 설정 내 언어 선택
