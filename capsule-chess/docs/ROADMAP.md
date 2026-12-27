@@ -112,7 +112,8 @@
 - [x] 유료 앱 선택. 미국 기본 가격 $1.99, 실제 가격은 스토어 콘솔에서 설정
 - [x] 스토어 이미지: 아이콘 512, 대표 이미지 1024×500 (한/영), 휴대폰 스크린샷 1080×2160 6장씩 (한/영, `scripts/store-screenshots.mjs`로 자동 촬영)
 - [x] 스토어 설명문, 콘솔 입력 초안 및 테스트 절차는 `docs/store/google-play.md`, `docs/store/app-store.md`에 정리
-- [ ] iPhone·iPad 한국어·영어 스크린샷 촬영
+- [x] iPhone 스토어 이미지 7개 언어 (`assets/store/app-store/iphone/`). 첫 버전은 iPhone 전용
+- [ ] iPad 배치를 고치고 iPad 지원 추가 (출시 후)
 - [x] 작은 휴대폰에서 홈 화면 로고·메뉴가 잘리던 문제 수정 (스크린샷 촬영 중 발견)
 - [ ] Google 비공개 테스트 시작 (14일). **Phase 1 핵심이 돌아가는 순간 바로 시작.** 테스트 중에도 업데이트는 계속 올릴 수 있음
 - [ ] TestFlight 베타

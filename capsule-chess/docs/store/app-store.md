@@ -6,7 +6,7 @@
 - 기기에 표시되는 이름: 한국어 **캡슐체스**, 영어 **Capsule Chess**
 - 번들 ID: `com.dayainow.capsulechess`
 - 버전: `1.0.0`
-- 플랫폼: iPhone 및 iPad
+- 플랫폼: iPhone 전용
 - 기본 카테고리 후보: 게임 → 보드
 
 ## 스토어 문구
@@ -33,9 +33,8 @@
 - iPhone 6.9형 (1320×2868): `assets/store/app-store/iphone/<언어>/01~06.png`. 이 크기 하나만 올리면 더 작은 iPhone에는 자동으로 줄여서 보인다.
 - 다시 만들기: 개발 서버를 `EXPO_PUBLIC_FULL_GAME=1`로 켜고 `node scripts/store-screenshots.mjs <주소> <언어> iphone` → `node design/store-listing.mjs <언어> iphone`
 - 웹 화면으로 찍은 것이므로 올리기 전에 TestFlight 빌드의 실제 화면과 같은지 확인한다.
-- **iPad는 아직 준비되지 않았다.** `app.json`의 `supportsTablet`이 `true`라서 이대로 내면 iPad 13형(2064×2752) 스크린샷도 필요하다. 그런데 지금 iPad 화면은 가운데에 휴대폰 폭으로 작게 뜨고, 진화 창의 대사와 버튼이 왼쪽으로 쏠린다. 출시 전에 하나를 고른다.
-  - 첫 버전은 iPhone 전용(`supportsTablet: false`)으로 내고 나중에 iPad를 추가한다. 반대로, iPad를 지원한 뒤에 빼는 것은 어렵다.
-  - iPad 배치를 먼저 고치고 함께 낸다.
+- **첫 버전은 iPhone 전용이다** (2026-12-28 결정, `app.json`의 `supportsTablet: false`). iPad용 스크린샷은 필요 없다. iPad에서 화면이 휴대폰 폭으로 작게 뜨고 진화 창이 왼쪽으로 쏠리는 문제를 고친 뒤, 업데이트에서 iPad를 지원한다.
+- iPhone 전용 앱도 iPad에서 iPhone 크기로 실행될 수 있고, 심사 지침 [2.4.1](https://developer.apple.com/app-store/review/guidelines/)은 iPad에서도 되도록 실행되게 하라고 한다. 제출 전에 iPad에서도 한 번 열어 본다.
 
 ## 제출 정보
 
@@ -54,7 +53,7 @@
 1. `npm ci`, `npm test -- --runInBand`, `npx tsc --noEmit`, `npx expo export --platform all`을 실행한다.
 2. [Google Play 가이드의 공개 절차](google-play.md#4-소개지원-및-개인정보처리방침-공개)에 따라 지원 및 정책 페이지를 게시하고 앱 설정에서 링크가 열리는지 확인한다.
 3. `npx eas-cli build --platform ios --profile ios-simulator`로 시뮬레이터 빌드를 만들 수 있다. 로컬 실행에는 Xcode와 iOS Simulator가 필요하다. 배포 바이너리의 SDK는 [Apple 제출 요건](https://developer.apple.com/news/upcoming-requirements/?id=04282026a)에 따라 Xcode 26 및 iOS 26 SDK 이상이어야 한다. 이 프로젝트의 SDK 57용 빌드 이미지를 EAS에서 사용한다.
-4. 7개 언어를 iPhone에서(iPad를 지원하면 iPad에서도) 첫 캡슐, 첫 배틀, AI 응답, 퍼즐, 공유, 언어·진행 기록 재실행 후 유지, 알림 및 정책 링크를 확인한다. 준비한 이미지가 [스크린샷 규격](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications)과 실제 앱 화면에 맞는지도 확인한다.
+4. 7개 언어를 iPhone에서 첫 캡슐, 첫 배틀, AI 응답, 퍼즐, 공유, 언어·진행 기록 재실행 후 유지, 알림 및 정책 링크를 확인한다. 준비한 이미지가 [스크린샷 규격](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications)과 실제 앱 화면에 맞는지도 확인한다.
 
 ## App Store Connect 제출
 
