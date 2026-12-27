@@ -1,30 +1,33 @@
-# 출시 후보 확인 — 2026-11-17 (판매 방식은 2026-12-27 갱신)
+# 출시 후보 확인 — 2026-12-27
 
 현재 판정: **로컬 출시 후보 검증 통과, 스토어 제출 보류**. JS 번들 생성은 네이티브 서명 빌드의 성공을 증명하지 않는다. 기존 `CapsuleChess-1.0.0-3.aab`는 옛 코드이므로 제출하지 않는다.
 
 ## 완료한 준비
 
 - 7개 언어, 광고·앱 내 구매 없는 [유료 앱](monetization.md). 앱은 처음부터 전체 게임, 웹은 체험판.
-- 테스트 162개, TypeScript 검사, Android/iOS/web JS 번들 생성 통과.
+- 테스트 195개, TypeScript 검사, Android/iOS/web JS 번들 생성 통과.
 - `npm run release:check`로 위 검사를 재실행하고 `release/candidate/verification.json`과 로그를 저장한다. 이 명령은 클라우드 빌드나 스토어 제출을 실행하지 않는다.
 - `eas submit` 설정의 Android 대상은 내부 테스트(`internal`), 상태는 초안(`draft`). 첫 업로드는 콘솔에서 진행한다.
 - 7개 언어 스토어 설명, 심사 메모, 지원·개인정보 페이지 소스 준비.
 - 스토어 이미지는 앱과 같은 전체 게임 화면(`EXPO_PUBLIC_FULL_GAME=1`)으로 찍는다. 생성한 웹 화면은 미리보기 자료이며, 최종 iPhone/iPad/Android 앱 화면을 실기기에서 다시 확인한다.
 
-## 코드 측 출시 보류 사유
+## 보안 경고 검토 — 출시를 막지 않음
 
-2026-11-16 npm audit 재검사: high 3, moderate 3, low 8. 촬영 도구 puppeteer-core의 허용 범위 업데이트로 high 3개를 제거한 뒤의 수치다.
+2026-12-27 npm audit: 앱에 쓰는 패키지 기준 high 3, moderate 3. 개발 도구까지 합치면 high 8, moderate 3. SDK 57 안의 최신 패치 버전으로 올리고 `npm audit fix`를 적용한 뒤의 수치다. `cross-spawn`(critical), `ws`, `semver`, `terser` 경고는 이때 없어졌다.
 
-- high: `expo-router → query-string → decode-uri-component`. 세 항목은 같은 디코더 의존성 경로다. 비정상 인코딩 입력에서 서비스 거부 문제가 보고됐다. 현재 SDK 57의 최신 Router는 57.0.31이며 수정판으로 제시되는 58 계열은 별도 SDK 호환성 검증이 필요하다. ESM 전용 디코더를 CJS 의존성에 강제로 덮어쓰지 않았다. SDK 업그레이드 또는 검증된 호환 패치 후 잘못된 딥링크와 정상 경로를 모두 재검증해야 한다.
-- moderate: Expo fingerprint 도구의 minimatch 경로. 네이티브 런타임과 빌드 도구의 영향을 구분하고 SDK 업그레이드 때 재검사한다.
-- low: Jest 도구의 deepmerge 경로. 신뢰하지 않는 Jest 설정을 실행하지 않으며, `audit fix --force`로 테스트 도구를 과거 버전으로 내리지 않는다.
+- high: `expo-router → query-string → decode-uri-component`. 잘못된 인코딩이 길게 이어지면 디코더가 멈춘다. 디코더를 직접 부르면 `%80` 400개에 약 8초가 걸린다. **그러나 앱은 링크를 열 때 이 디코더를 쓰지 않는다.**
+  - 코드: Expo Router는 링크를 자체 해석기(`expo-router/build/fork/getStateFromPath.js`)로 읽고, 이 파일은 `query-string`을 쓰지 않는다. `query-string`으로 링크를 읽는 기본 해석기는 Expo Router가 자체 해석기를 넘기므로 실행되지 않는다.
+  - 실행: 웹 빌드에 호출 횟수를 세는 코드를 넣고 같은 입력을 주소에 붙여 열었다. 호출 0회, 화면은 정상으로 떴다. iOS·Android에서는 코드로만 확인했으므로 기기 테스트 8번에서 다시 본다.
+  - 없애려면 SDK 58로 올려야 한다. 출시 뒤 업데이트에서 한다.
+- moderate: Expo fingerprint 도구의 minimatch 경로. 빌드 도구에서만 쓴다.
+- 개발 도구: Jest의 jsdom·parse5 경로. 앱에 들어가지 않는다. `audit fix --force`는 SDK와 맞지 않는 버전을 설치하므로 쓰지 않는다.
 
 ## 계정·기기에서 완료할 출시 조건
 
 - [ ] 공개 지원 이메일 확정 및 개인정보·지원 페이지 반영. 최신 정책 페이지를 공개한 뒤 로그인 없이 열리는지 확인.
 - [ ] Apple/Google 개발자 계정 가입, 계약·정산·세금 정보 확인. 이 파일이나 저장소에 비밀키와 은행 정보를 기록하지 않는다.
 - [ ] 양쪽 콘솔에 `com.dayainow.capsulechess` 앱 등록, **유료 앱**으로 설정. 미국 기준 $1.99, 한국 가격은 콘솔에서 확인. Google Play는 한 번 무료로 공개하면 유료로 바꿀 수 없다.
-- [ ] 보안 경고 처리 후 최신 소스의 Android AAB와 iOS 서명 빌드 생성. 실제 SDK, 권한, 개인정보 매니페스트, Android 16KB 지원 확인.
+- [ ] 최신 소스의 Android AAB와 iOS 서명 빌드 생성. 실제 SDK, 권한, 개인정보 매니페스트, Android 16KB 지원 확인.
 - [ ] Android 내부 테스트 및 iOS TestFlight에서 아래 인수 테스트 완료.
 - [ ] iPhone/iPad/Android 실제 화면을 한국어·영어로 촬영하고 잘림·키보드·뒤로가기 확인.
 - [ ] 최종 바이너리 기준 데이터 보안·App Privacy·연령 등급·수출 규정 확정. 계정에 해당하는 Google 비공개 테스트 요건 충족.
@@ -41,6 +44,7 @@
 5. 최종 빌드의 권한 목록에 결제(BILLING) 권한이 없음.
 6. 공유·음향·진동·백그라운드 복귀·알림·정책 링크. Android 시스템 뒤로가기와 iPhone 안전 영역, iPad 레이아웃.
 7. 초보 플레이어 5명 이상이 설명 없이 시작하고 첫 캡슐까지 플레이. 첫 수까지 시간, 첫 승리까지 시간, 실패 횟수를 관찰해 기록. 기존 봇 시뮬레이션을 사람의 플레이타임으로 간주하지 않는다.
+8. 잘못된 딥링크: `capsulechess://settings?x=` 뒤에 `%80`을 400번 붙여 열어도 앱이 멈추지 않음. 정상 링크 `capsulechess://settings`도 열림.
 
 유료 앱은 Google Play 내부 테스트에서만 무료로 설치된다. 비공개 테스트 참여자에게는 유료 앱 프로모션 코드를 나눠 주되, 출시 전에도 되는지 코드 1개로 먼저 시험한다. [Google Play 가이드](google-play.md#5-비공개-테스트-시작)
 

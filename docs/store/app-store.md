@@ -2,7 +2,8 @@
 
 첫 제출은 광고와 앱 내 구입이 없는 **유료 앱**이다. 한 번 사면 전체 게임이 들어 있다. [가격과 판매 방식](monetization.md)
 
-- 앱 이름: 언어별로 다르다. [listings.md](listings.md)의 "App Store 이름"
+- App Store 이름: 한국어 **캡슐체스: 몬스터 미니 체스**, 영어 **Capsule Chess: Mini Chess**. 이름·부제·키워드의 원본은 [listings.md](listings.md)이므로 고칠 때는 원본을 먼저 고치고 여기에 옮긴다.
+- 기기에 표시되는 이름: 한국어 **캡슐체스**, 영어 **Capsule Chess**
 - 번들 ID: `com.dayainow.capsulechess`
 - 버전: `1.0.0`
 - 플랫폼: iPhone 및 iPad
@@ -40,13 +41,13 @@
 
 - 지원 URL: `https://dayainow.github.io/dayainow/site/`
 - 개인정보처리방침 URL: `https://dayainow.github.io/dayainow/site/privacy/`
-- 7개 언어 등록정보를 App Store Connect에 각각 추가한다.
+- 7개 언어(한국어·영어·일본어·스페인어·포르투갈어·독일어·프랑스어) 등록정보를 App Store Connect에 각각 추가한다. 문구는 [listings.md](listings.md)에 있다.
 - 출시 노트: `캡슐체스 첫 출시. 5×5 대전, 캡슐 리그, 매일 퍼즐과 퍼즐 도장을 만나 보세요.`
 - Release notes: `First release. Play 5×5 chess, take on the Capsule League, and try the Daily Puzzle and Puzzle Dojo.`
 
 심사 메모
 
-> Capsule Chess is an offline 5×5 chess game. Open the first capsule, then choose Start first battle to try the guided match. The home screen gives access to the Capsule League, Daily Puzzle, Puzzle Dojo, lessons, and AI or same-device two-player matches. No login is required. Clearing the first capsule (5 stages) unlocks Capsule Rank, a ranked mode against AI opponents only. Settings contains seven language options and the privacy policy. The daily puzzle reminder is optional and uses local notifications. This is a paid app with no in-app purchases, so all content is included. League stages and Dojo puzzles open in order as the player clears them.
+> Capsule Chess is an offline 5×5 chess game. Open the first capsule, then choose Start first battle to try the guided match. The home screen gives access to the Capsule League, Capsule Rank, Daily Puzzle, Puzzle Dojo, lessons, and AI or same-device two-player matches. No login is required. Clearing the first capsule (5 stages) unlocks Capsule Rank, a ranked mode against AI opponents only. Settings contains the language options (English, Korean, Japanese, Spanish, Portuguese, German, and French) and the privacy policy. The daily puzzle reminder is optional and uses local notifications. This is a paid app with no in-app purchases, so all content is included. League stages and Dojo puzzles open in order as the player clears them.
 
 ## 서명 빌드 전
 
@@ -64,4 +65,4 @@
 5. 언어별 스크린샷, 소개, 지원·정책 URL 및 심사 메모를 등록한 뒤 심사에 제출한다.
 6. 출시일을 정하면 App Store Connect의 Featuring에서 [추천 후보 신청](https://developer.apple.com/help/app-store-connect/manage-featuring-nominations/nominate-your-app-for-featuring)을 낸다. 애플은 최소 2~3주, 넓게 검토받으려면 최대 3개월 전에 내라고 안내한다. 그래서 심사를 먼저 통과시키고 수동 출시로 날짜를 잡는다.
 
-최신 의존성 감사와 제출 보류 항목은 [출시 체크리스트](release-checklist.md)를 따른다. 보안 수정 후 출시 빌드의 딥링크를 검증한다.
+최신 의존성 감사와 제출 보류 항목은 [출시 체크리스트](release-checklist.md)를 따른다. 출시 빌드의 딥링크도 그 목록에서 검증한다.
