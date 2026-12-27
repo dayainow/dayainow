@@ -23,7 +23,10 @@
       },
       "android": {
         "image": "sdk-57",
-        "buildType": "app-bundle"
+        "buildType": "app-bundle",
+        "env": {
+          "EAS_BUILD_DISABLE_MAVEN_CACHE": "1"
+        }
       }
     }
   },
