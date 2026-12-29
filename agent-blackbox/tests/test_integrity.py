@@ -1140,6 +1140,42 @@ class OutputTests(unittest.TestCase):
                     self.assertEqual(self.source.read_bytes(), self.before)
                     self.assertTrue(output.samefile(self.source))
 
+    def test_demo_checks_which_page_was_missing_even_when_replay_errors_match(self):
+        fixtures = self.source.with_name("fixtures")
+        shutil.copytree(ROOT / "examples", fixtures)
+        folder = fixtures / "legacy"
+        names = ("empty-last", "duplicate-before-missing", "missing-first", "missing-last")
+        originals = {name: (folder / f"{name}.jsonl").read_bytes() for name in names}
+
+        def changes():
+            first, last = "missing-first", "missing-last"
+            yield first, 2, {first: originals[last], last: originals[first]}
+            for a, b in ((first, last), (last, first)):
+                yield a, 2, {a: originals[b]}
+            for name, data in originals.items():
+                rows = [json.loads(line) for line in data.splitlines()]
+                a, b = rows[1]["result"], rows[2]["result"]
+                a["receipts"], b["receipts"] = b["receipts"], a["receipts"]
+                yield name, 2, {name: encode(rows)}
+                if name != "empty-last":
+                    seq = 3 if name == first else 2
+                    for field, value in (("id", "G9"), ("qty", 19)):
+                        rows = [json.loads(line) for line in data.splitlines()]
+                        for receipt in rows[seq - 1]["result"]["receipts"]:
+                            receipt[field] = value
+                        yield name, seq, {name: encode(rows)}
+
+        with patch("blackbox.demo.EXAMPLES", fixtures):
+            for index, (name, seq, edits) in enumerate(changes()):
+                with self.subTest(name=name, index=index):
+                    for key, data in originals.items():
+                        (folder / f"{key}.jsonl").write_bytes(edits.get(key, data))
+                    dest = self.target.with_name(f"demo-{index}")
+                    code, out, err = cli("demo", "--out", dest)
+                    self.assertEqual((code, out), (2, ""))
+                    self.assertEqual(err.strip(), f"verification failed: {name} receipts mismatch at #{seq}")
+                    self.assertFalse(dest.exists())
+
     def test_old_recorder_stops_at_first_lost_fact_even_with_unchanged_verdict(self):
         folder = ROOT / "examples" / "legacy"
         for name, seq, field in (("duplicate-before-missing", 4, "duplicates"),

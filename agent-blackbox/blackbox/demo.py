@@ -9,7 +9,7 @@ from itertools import zip_longest
 from pathlib import Path
 
 from .compare import as_text, compare
-from .engine import (ReplayError, branch, canonical, encode, load, parse, record,
+from .engine import (ReplayError, Tape, branch, canonical, encode, load, parse, record,
                      replay, save, verify_staged)
 from .rules import safe_id
 from .view import render_html
@@ -92,15 +92,31 @@ def negative_controls(source):
 
 def check_legacy(read_example):
     """Replay unchanged outputs of the old recorder separately from today's fixtures."""
-    valid = replay(read_example("legacy/empty-last.jsonl"))[-2]["result"]
+    g1, g2 = {"id": "G1", "qty": 80}, {"id": "G2", "qty": 20}
+
+    def source(name, first, last):
+        # Missing either page produces the same error at #5. Check the observations first.
+        data = read_example(f"legacy/{name}.jsonl")
+        tape = Tape(data)
+        for seq, expected in enumerate((first, last), 2):
+            result = tape.at(seq).get("result")
+            verify(isinstance(result, dict) and "receipts" in result
+                   and canonical(result["receipts"]) == canonical(expected),
+                   f"{name} receipts mismatch at #{seq}")
+        return data
+
+    valid = replay(source("empty-last", [g1], []))[-2]["result"]
     verify((valid["decision"], valid["received"], valid["gap"], valid["evidence_ids"])
            == ("HOLD", 80, 20, ["G1"]), "legacy empty page")
     rejected = {}
-    for name, seq, field in (("duplicate-before-missing", 4, "duplicates"),
-                             ("missing-first", 5, "evidence_ids"),
-                             ("missing-last", 5, "evidence_ids")):
+    for name, first, last, seq, field in (
+        ("duplicate-before-missing", [g1, g1], None, 4, "duplicates"),
+        ("missing-first", None, [g2], 5, "evidence_ids"),
+        ("missing-last", [g1], None, 5, "evidence_ids"),
+    ):
+        data = source(name, first, last)
         try:
-            replay(read_example(f"legacy/{name}.jsonl"))
+            replay(data)
         except ReplayError as exc:
             verify((exc.seq, exc.reason) == (seq, f"result.{field} mismatch"), name)
             rejected[name] = str(exc)
