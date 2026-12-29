@@ -7,7 +7,8 @@ from concurrent.futures import ThreadPoolExecutor, wait
 from itertools import product
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from threading import Event
+from threading import Barrier, Event
+from unittest.mock import Mock, patch
 
 from booking import Room
 from demo import race
@@ -48,6 +49,21 @@ class DiskBooking(unittest.TestCase):
                     self.assertCountEqual(rows, [(h,) for h in {first, second}])
                     remaining = [h for h in hours if h not in (first, second)]
                     self.assertEqual(Room(store).available(), remaining)
+
+    def test_race_preserves_connection_failure(self):
+        for failed in (0, 1):
+            with self.subTest(failed=failed):
+                ready = Mock(wraps=Barrier(2, timeout=2))
+                error = sqlite3.OperationalError("simulated connection failure")
+                attempts = [connect(self.path)]
+                attempts.insert(failed, error)
+                with patch("demo.Barrier", return_value=ready), patch("demo.connect", side_effect=attempts):
+                    with self.assertRaises(sqlite3.OperationalError) as caught:
+                        race(self.path)
+                self.assertIs(caught.exception, error)
+                ready.abort.assert_called_once()
+                with connect(self.path) as store:
+                    self.assertEqual(store.occupied(), set())
 
     def test_two_processes_see_free_then_race(self):
         ctx = multiprocessing.get_context("spawn")

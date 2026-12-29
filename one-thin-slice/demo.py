@@ -1,5 +1,5 @@
 import argparse
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import Barrier
@@ -29,7 +29,13 @@ def race(path, first_hour="10", second_hour="10"):
             return room.book(hour)
 
     with ThreadPoolExecutor(max_workers=2) as pool:
-        return sorted(pool.map(apply, hours))
+        attempts = [pool.submit(apply, hour) for hour in hours]
+        try:
+            return sorted(task.result() for task in as_completed(attempts))
+        except BaseException:
+            # Release the other reader before shutdown waits for it.
+            ready.abort()
+            raise
 
 
 def durable(path):
