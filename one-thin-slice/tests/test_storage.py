@@ -1,3 +1,4 @@
+import multiprocessing
 import sqlite3
 import subprocess
 import sys
@@ -13,6 +14,14 @@ from storage import connect
 from test_booking import check_first_booking
 
 
+def apply_in_process(path, ready, results):
+    with connect(path) as store:
+        room = Room(store)
+        available = room.available()
+        ready.wait(timeout=10)
+        results.put((available, room.book("10")))
+
+
 class DiskBooking(unittest.TestCase):
     def setUp(self):
         folder = TemporaryDirectory()
@@ -25,6 +34,34 @@ class DiskBooking(unittest.TestCase):
 
     def test_two_connections_see_free_then_race(self):
         self.assertEqual(race(self.path), ["already booked", "booked"])
+        with connect(self.path) as store:
+            rows = store.connection.execute("SELECT hour FROM reservations").fetchall()
+            self.assertEqual(rows, [("10",)])
+
+    def test_two_processes_see_free_then_race(self):
+        ctx = multiprocessing.get_context("spawn")
+        ready = ctx.Barrier(2)
+        results = ctx.Queue()
+        self.addCleanup(results.close)
+        workers = []
+        try:
+            for _ in range(2):
+                worker = ctx.Process(target=apply_in_process, args=(self.path, ready, results))
+                worker.start()
+                workers.append(worker)
+            attempts = [results.get(timeout=20) for _ in workers]
+            for worker in workers:
+                worker.join(timeout=5)
+                self.assertEqual(worker.exitcode, 0)
+        finally:
+            for worker in workers:
+                if worker.is_alive():
+                    worker.terminate()
+                worker.join()
+
+        for available, _ in attempts:
+            self.assertEqual(available, ["09", "10", "11"])
+        self.assertCountEqual([result for _, result in attempts], ["booked", "already booked"])
         with connect(self.path) as store:
             rows = store.connection.execute("SELECT hour FROM reservations").fetchall()
             self.assertEqual(rows, [("10",)])
