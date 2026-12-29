@@ -74,6 +74,22 @@ with connect(sys.argv[1]) as store:
                     retry = "booked" if stage == "before" else "already booked"
                     self.assertEqual(Room(store).book("09"), retry)
 
+    def test_read_only_connection_cannot_decide_a_duplicate(self):
+        with connect(self.path) as store:
+            room = Room(store)
+            self.assertEqual(room.book("10"), "booked")
+            store.connection.execute("PRAGMA query_only=ON")
+            self.assertEqual(room.available(), ["09", "11"])
+            for hour in ("09", "10"):
+                with self.subTest(hour=hour):
+                    with self.assertRaisesRegex(sqlite3.OperationalError, "readonly"):
+                        room.book(hour)
+                    self.assertFalse(store.connection.in_transaction)
+            self.assertEqual(store.occupied(), {"10"})
+            store.connection.execute("PRAGMA query_only=OFF")
+            self.assertEqual(room.book("10"), "already booked")
+            self.assertEqual(room.book("09"), "booked")
+
     def test_lock_is_not_a_duplicate(self):
         with connect(self.path) as writer, connect(self.path, timeout=0) as other:
             writer.connection.execute("BEGIN IMMEDIATE")
