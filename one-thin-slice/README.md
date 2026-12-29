@@ -34,9 +34,11 @@ Maintenance off | open: 09 11
 
 | Question | Command | What to inspect |
 | --- | --- | --- |
-| Can one person book twice? | `python3 -B demo.py first` | [First run](evidence/first.txt) · Run it again. The in-memory reservation disappears. |
+| Can one person book 10 twice? | `python3 -B demo.py first` | [First run](evidence/first.txt) · Run it again. The in-memory reservation disappears. |
 | What if both people saw the same opening? | `python3 -B demo.py durable` | [Two connections](evidence/durable.txt) · Both read before either writes. One row survives reopening. |
 | Can someone bypass the list? | `python3 -B demo.py final` | [Direct request](evidence/final.txt) · A request for 11 fails even when sent directly. |
+
+The commands above run the three scenarios with the current code. The [original stage results](LAB.ko.md) record the changes and passing tests at each milestone. Each CLI invocation starts fresh. The durable and final demos reopen the same database within one run.
 
 Run the full suite, including the separate-process restart, lock contention and saved CLI output checks.
 
@@ -63,6 +65,6 @@ python3 -B -m unittest discover -s tests -k waiter -v
 ## 90-second walkthrough
 
 - **0–15 s** — Show the question at the top. Ask whether hiding a booked hour on one screen protects the other applicant.
-- **15–60 s** — Run `first` twice, then `final`. Point to the returning 10, the two competing requests and the rejected direct request for 11.
-- **60–80 s** — Read the counts aloud. One success, one duplicate, one stored row. Show the primary key and the [lock test](tests/test_storage.py).
+- **15–60 s** — Run `python3 -B demo.py first` twice. Show how [10 reappears](evidence/first.txt). Run `python3 -B demo.py final` and point to the [rejected request for 11](evidence/final.txt).
+- **60–80 s** — Read the first line of the final run. One success, one duplicate, one stored row. Show the [primary key](storage.py) and explain why both applicants could see 10 open.
 - **80–90 s** — Explain the boundary. This local experiment says nothing about distributed load, real customers or productivity gains.
