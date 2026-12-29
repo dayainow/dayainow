@@ -162,6 +162,41 @@ class OutputTests(unittest.TestCase):
         self.before = encode(record(CASE))
         self.source.write_bytes(self.before)
 
+    def test_diff_rejects_one_run_id_claiming_two_valid_histories(self):
+        original = record(CASE)
+        other_page = dict(PAGE, receipts=[dict(id="X3", qty=6)])
+        for field, seq, left, other in [
+            ("case_id", 1, original, record(dict(CASE, case_id="Q-42"))),
+            ("ordered", 1, original, record(dict(CASE, ordered=42))),
+            ("qty", 2, original, record(dict(CASE, receipts=[dict(id="X1", qty=34)]))),
+            ("complete", 2, original, record(dict(CASE, complete=True))),
+            ("receipt_id", 3, branch(self.before, PAGE), branch(self.before, other_page)),
+        ]:
+            first = encode(left)
+            second = encode([dict(row, run_id=left[0]["run_id"]) for row in other])
+            replay(first)
+            replay(second)
+            for a, b in ((first, second), (second, first)):
+                with self.subTest(field=field, reversed=a == second):
+                    self.source.write_bytes(a)
+                    self.target.write_bytes(b)
+                    code, out, err = cli("diff", self.source, self.target)
+                    self.assertEqual((code, out), (2, ""))
+                    self.assertEqual(err.strip(),
+                                     f"REPLAY_UNAVAILABLE #{seq} conflicting records for same run_id")
+                    self.assertEqual((self.source.read_bytes(), self.target.read_bytes()), (a, b))
+
+    def test_diff_accepts_copies_reformatted_json_and_fresh_replays(self):
+        for raw in (self.before, encode(branch(self.before, PAGE))):
+            self.source.write_bytes(raw)
+            reformatted = b"".join(json.dumps(dict(reversed(json.loads(line).items()))).encode() + b"\n"
+                                    for line in raw.splitlines())
+            for other in (raw, reformatted, encode(replay(raw))):
+                self.target.write_bytes(other)
+                code, out, err = cli("diff", self.source, self.target)
+                self.assertEqual((code, err), (0, ""))
+                self.assertIn("첫 관측 차이 없음\n첫 업무 영향 없음", out)
+
     def test_failed_output_does_not_leave_a_replayable_or_partial_trace(self):
         for command in ("replay", "branch"):
             for fault in ("changed", "removed", "interrupted"):

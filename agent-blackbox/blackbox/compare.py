@@ -122,6 +122,12 @@ def receipt_note(left, right):
 
 def compare(left, right):
     """Compare validated traces. Markers index aligned rows, not source events."""
+    # Fresh replays get new IDs. Copies claiming one execution must agree before alignment.
+    if left[0]["run_id"] == right[0]["run_id"]:
+        for seq, (a, b) in enumerate(zip_longest(left, right), 1):
+            if a != b:
+                raise ReplayError(seq, "conflicting records for same run_id")
+
     left_result, right_result = left[-2]["result"], right[-2]["result"]
     l_id, r_id = left_result["case_id"] or "?", right_result["case_id"] or "?"
     change = next((row["change"] for row in right if "change" in row), None)

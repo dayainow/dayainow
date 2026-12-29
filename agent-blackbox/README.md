@@ -74,7 +74,8 @@ When one receipt has different quantities, [the decision and draft](tests/test_b
 - The saved demo verified 4/4 ordinary recordings. Seven deliberately damaged inputs were rejected separately. The two saved branches and five sensitivity runs are outside that denominator. See [the measured outcomes](evidence/metrics.json). These counts describe the fixtures only.
 - [Four historical traces](examples/legacy) were generated with the earlier recorder (`104fd48`) using synthetic inputs. That version could discard valid observations when a page lacked a receipt list. The current replayer accepts the valid empty page and rejects the other three traces at the first inconsistent field. These results are counted separately. The demo needs no Git history.
 - A Python audit hook blocks and counts socket events while the CLI runs. A rejecting review adapter counts attempted sends. Both have positive controls. These measurements cover the instrumented interpreter and adapter. Native code, other processes and unrecorded system state are outside the experiment.
-- Structural checks cannot authenticate a consistently rewritten history. A future model integration would need separate modes for replaying saved output and sampling a new output. Only the former can reuse the observed response.
+- Two traces with the same run ID must describe the same execution. `diff` checks their normalized events in order and stops at the first conflict. Different run IDs alone do not count as a business change. Structural checks cannot authenticate a consistently rewritten history.
+- A future model integration would need separate modes for replaying saved output and sampling a new output. Only the former can reuse the observed response.
 
 ## 90-second walkthrough
 
