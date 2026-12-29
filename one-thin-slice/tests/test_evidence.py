@@ -1,16 +1,19 @@
+import os
 import shlex
 import subprocess
 import sys
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
 class SavedOutput(unittest.TestCase):
-    def run_demo(self, *args):
+    def run_demo(self, *args, env=None):
         return subprocess.check_output(
-            [sys.executable, "-B", "demo.py", *args], cwd=ROOT, text=True,
+            [sys.executable, "-B", "demo.py", *args], cwd=ROOT, text=True, env=env, timeout=25,
         )
 
     def test_stages_match_evidence(self):
@@ -19,8 +22,16 @@ class SavedOutput(unittest.TestCase):
                 expected = (ROOT / "evidence" / f"{stage}.txt").read_text(encoding="utf-8")
                 self.assertEqual(self.run_demo(stage), expected)
 
-    def test_default_runs_final(self):
-        self.assertEqual(self.run_demo(), self.run_demo("final"))
+    def test_default_runs_final_with_shared_temp_parent(self):
+        expected = (ROOT / "evidence/final.txt").read_text(encoding="utf-8")
+        with TemporaryDirectory() as folder:
+            env = dict(os.environ, TMPDIR=folder)
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                default = pool.submit(self.run_demo, env=env)
+                final = pool.submit(self.run_demo, "final", env=env)
+                self.assertEqual(default.result(), expected)
+                self.assertEqual(final.result(), expected)
+            self.assertEqual(list(Path(folder).iterdir()), [])
 
     def test_first_runs_without_sqlite(self):
         self.check_first_only("import sys\nsys.modules['sqlite3'] = None", "SQLite")

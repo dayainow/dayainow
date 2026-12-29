@@ -46,10 +46,12 @@ python3 -B -m unittest discover -s tests -v
 python3 -B -m unittest discover -s tests -k two_connections -v
 ```
 
-**프로그램을 두 개 띄워도 같은 결과가 나올까?** 기본 시연에서는 한 프로세스 안의 두 스레드가 신청한다. [별도 실험](tests/test_storage.py)에서는 같은 컴퓨터에서 새 Python 프로세스 두 개가 각각 SQLite 파일을 열었다. 둘 다 09·10·11시를 읽고 나서 10시를 신청했다. Python 3.9와 3.10에서 각각 10회씩 실행했고, 20회 모두 성공 1건과 중복 안내 1건이 나왔다. 두 프로세스가 끝난 뒤 다시 연 DB에는 매번 10시 한 행만 남았다.
+**터미널 두 개에서 시연하면 같은 예약을 두고 경쟁할까?** 기본 시연 한 번에 두 스레드가 10시를 신청한다. 같은 `TMPDIR`을 지정해 두 번 동시에 실행해도 각 시연은 별도의 DB를 만든다. [두 명령의 출력과 종료 후 정리](tests/test_evidence.py)를 확인했다. 임시 사본에서는 두 프로그램을 종료 직전에 멈춰 DB를 직접 열었다. 각각 10시 한 행이 있었고 한쪽을 종료해도 다른 쪽의 예약은 남았다.
+
+**두 프로세스가 실제로 경쟁하려면** [같은 DB 파일을 열어야 한다](tests/test_storage.py). 두 프로세스 모두 09·10·11시를 읽고 나서 10시를 신청했다. Python 3.9와 3.10에서 각각 10회씩 실행했고, 20회 모두 성공 1건과 중복 안내 1건이 나왔다. 두 프로세스가 끝난 뒤 다시 연 DB에는 매번 10시 한 행만 남았다.
 
 ```sh
-python3 -B -m unittest discover -s tests -k two_processes -v
+python3 -B -m unittest discover -s tests -k shared_temp_parent -k two_processes -v
 ```
 
 **한쪽 연결이 열리지 않으면?** [두 번째 연결에 오류를 주입](tests/test_storage.py)하자 먼저 도착한 쪽이 10초간 기다린 뒤 대기 오류가 원래 원인을 가렸다. 시연 코드를 바꿔 먼저 끝나는 작업부터 확인하고, 실패하면 상대의 대기를 해제했다. 이제 첫 번째와 두 번째 연결 중 어느 쪽에 오류를 넣어도 원래 연결 오류가 전달되고 예약은 0건이다. 두 신청자가 쓰기를 시작하기 전의 실험이다.
