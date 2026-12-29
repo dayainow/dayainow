@@ -61,6 +61,22 @@ class DiskBooking(unittest.TestCase):
                 Room(store).available()
         self.assertFalse(missing.exists())
 
+    def test_reopen_keeps_literal_filenames_distinct(self):
+        cases = {"": "09", "#A": "10", "%23A": "11"}
+        if sys.platform != "win32":  # Windows forbids '?' in filenames.
+            cases["?mode=ro"] = None
+        for suffix, hour in cases.items():
+            path = self.path.with_name(self.path.name + suffix)
+            if suffix:
+                initialize(path)
+            # Seed by literal path, independently of the URI used for reopening.
+            with closing(sqlite3.connect(path)) as db:
+                if hour:
+                    db.execute("INSERT INTO reservations VALUES (?)", (hour,))
+                    db.commit()
+            with self.subTest(filename=path.name), connect(path) as store:
+                self.assertEqual(store.occupied(), {hour} if hour else set())
+
     def test_reopen_requires_unique_hour_before_listing(self):
         path = self.path.with_name("no-key.sqlite")
         with closing(sqlite3.connect(path)) as db:

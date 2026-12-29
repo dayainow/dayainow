@@ -87,6 +87,8 @@ python3 -B -m unittest discover -s tests -k refresh_after -v
 
 이제 새 파일은 `initialize(path)`로 한 번만 만들고 기존 파일은 `connect(path)`로 연다. [재현 테스트](tests/test_storage.py)에서 없는 파일은 새로 생기지 않았고, 빈 파일과 잘린 파일은 내용이 바뀌지 않은 채 오류가 났다. 정상 원본에서는 09시와 11시만 비어 있었다. 이 검사는 손상된 예약을 복구하지 않는다.
 
+파일 이름도 확인했다. `room.sqlite`에는 09시, `room.sqlite#A`에는 10시를 저장했다. 경로 앞에 `file:`만 붙인 대조군은 두 파일 모두 09시로 읽었다. SQLite가 `#A`를 파일 이름에서 제외했기 때문이다. 실습 코드의 `Path.as_uri()`는 두 파일을 구분했고, 이름에 `%23A`가 붙은 세 번째 파일에서도 11시를 정확히 읽었다.
+
 ```sh
 python3 -B -m unittest discover -s tests -k test_reopen -v
 ```
