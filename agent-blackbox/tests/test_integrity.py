@@ -74,13 +74,33 @@ class IntegrityTests(unittest.TestCase):
 
     def test_success_markers_do_not_change_normalized_receipts(self):
         with offline() as guard:
-            for valid in (PAGE, dict(PAGE, status="ok", error=None)):
+            marked = dict(PAGE["receipts"][0], status="ok", error=None)
+            for valid in (PAGE, dict(PAGE, status="ok", error=None), dict(PAGE, receipts=[marked])):
                 full = dict(CASE, **valid, ordered=6, billed=6)
                 for rows in (record(full), branch(encode(self.events), valid)):
                     receipt = rows[-4]["result"]
                     self.assertNotIn("error", receipt)
                     self.assertNotIn("status", receipt)
+                    self.assertEqual(receipt["receipts"], PAGE["receipts"])
                     self.assertEqual(replay(encode(rows))[-2]["result"]["decision"], "MATCHED")
+        self.assertEqual((guard.external_calls, guard.business_writes), (0, 0))
+
+    def test_optional_receipt_fields_match_the_actual_request(self):
+        with offline() as guard:
+            first = self.events[1]["input"]
+            initial = dict(CASE, **first, next_cursor="P9",
+                           receipts=[dict(CASE["receipts"][0], **first)])
+            source = record(initial)
+            self.assertEqual(initial["case_id"], "Q-41")
+            second = dict(first, cursor="P9")
+            for data in (PAGE, dict(PAGE, **second),
+                         dict(PAGE, receipts=[dict(PAGE["receipts"][0], **second)])):
+                rows = replay(encode(branch(encode(source), data)))
+                self.assertEqual(rows[1]["result"]["receipts"], CASE["receipts"])
+                self.assertEqual(rows[2]["result"], dict(PAGE, next_cursor=None))
+                self.assertEqual(rows[-2]["result"]["decision"], "MATCHED")
+            with self.assertRaisesRegex(ReplayError, "#3 receipt cursor mismatch"):
+                branch(encode(source), dict(PAGE, cursor="P2"))
         self.assertEqual((guard.external_calls, guard.business_writes), (0, 0))
 
     def test_changed_upstream_cursor_stops_before_response_reuse(self):
@@ -273,22 +293,43 @@ class OutputTests(unittest.TestCase):
                 self.assertNotIn(b"billed_minus_ordered", raw)
                 self.assertEqual(self.source.read_bytes(), raw)
 
-    def test_error_markers_cannot_be_normalized_into_a_successful_receipt(self):
+    def assert_bad_receipt(self, seq, data, reason):
         payload = self.source.with_name("input.json")
+        args = ("record", "--input") if seq == 2 else ("branch", self.source, "--response")
+        raw = json.dumps(data).encode()
+        payload.write_bytes(raw)
+        code, out, err = cli(*args, payload, "--out", self.target)
+        self.assertEqual((code, out), (2, ""))
+        self.assertEqual(err.strip(), f"REPLAY_UNAVAILABLE #{seq} {reason}")
+        self.assertFalse(self.target.exists())
+        self.assertEqual(payload.read_bytes(), raw)
+        self.assertEqual(self.source.read_bytes(), self.before)
+
+    def test_mismatched_receipt_targets_stop_before_totals_are_confirmed(self):
+        request = json.loads(self.before.splitlines()[2])["input"]
+        case = dict(CASE, complete=True, receipts=CASE["receipts"] + PAGE["receipts"])
+        for field, value in (("case_id", "Q-42"), ("po", "PO-18"), ("invoice", "INV-18"),
+                             ("item", "B"), ("cursor", "P9"), ("item", CANARY), ("item", None)):
+            with self.subTest(field=field, value_type=type(value).__name__):
+                wrong = {field: value}
+                reason = f"receipt {field} mismatch"
+                last = dict(PAGE["receipts"][0], **wrong)
+                self.assert_bad_receipt(3, dict(PAGE, **wrong), reason)
+                self.assert_bad_receipt(3, dict(PAGE, **request, receipts=[last]), reason)
+                self.assert_bad_receipt(2, dict(case, receipts=CASE["receipts"] + [last]), reason)
+                if field != "case_id":  # The fixture itself defines the case ID.
+                    self.assert_bad_receipt(2, dict(case, **wrong), reason)
+
+    def test_error_markers_cannot_be_normalized_into_a_successful_receipt(self):
         case = dict(CASE, complete=True, receipts=CASE["receipts"] + PAGE["receipts"])
         for fields in ({"error": "TIMEOUT"}, {"status": "error"},
                        {"error": "TIMEOUT", "status": "error"}, {"status": "ok", "error": CANARY}):
-            for seq, data, args in [(2, case, ("record", "--input")),
-                                    (3, PAGE, ("branch", self.source, "--response"))]:
+            for seq, data in [(2, case), (3, PAGE)]:
                 with self.subTest(seq=seq, keys=tuple(fields)):
-                    raw = json.dumps({**data, **fields}).encode()
-                    payload.write_bytes(raw)
-                    code, out, err = cli(*args, payload, "--out", self.target)
-                    self.assertEqual((code, out), (2, ""))
-                    self.assertEqual(err.strip(), f"REPLAY_UNAVAILABLE #{seq} invalid receipt outcome")
-                    self.assertFalse(self.target.exists())
-                    self.assertEqual(payload.read_bytes(), raw)
-                    self.assertEqual(self.source.read_bytes(), self.before)
+                    self.assert_bad_receipt(seq, dict(data, **fields), "invalid receipt outcome")
+                    rows = data["receipts"]
+                    mixed = dict(data, status="ok", receipts=rows[:-1] + [dict(rows[-1], **fields)])
+                    self.assert_bad_receipt(seq, mixed, "invalid receipt outcome")
 
     def test_branch_validates_source_before_reading_replacement(self):
         broken = self.source.with_name("broken.json")

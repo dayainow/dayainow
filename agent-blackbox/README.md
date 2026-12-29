@@ -43,9 +43,11 @@ python3 -B -m blackbox diff evidence/S1.jsonl evidence/S3.jsonl
 
 For a new synthetic fixture, use `record --input` with one object in the shape of an entry in [cases.json](examples/cases.json). Quantities are nonnegative integers. Synthetic IDs must match `[A-Z][A-Z0-9-]{0,31}`. Never put production identifiers or secrets into these fields. Unknown input fields are dropped.
 
-For `complete: false`, the recorder uses the supplied synthetic `next_cursor` ID and simulates a timeout on the next request. Omitting the field defaults to `P2`. An explicit `null` means there is no next page, so it conflicts with `complete: false`. A completed page must omit the cursor or set it to `null`. Replay always checks the recorded cursor against the next request.
+For `complete: false`, the recorder uses the supplied synthetic `next_cursor` ID and simulates a timeout on the next request. Omitting the field defaults to `P2`. An explicit `null` means there is no next page, so it conflicts with `complete: false`. A completed page must omit `next_cursor` or set it to `null`. Replay always checks the recorded cursor against the next request.
 
-Receipt inputs and replacement pages reserve two optional fields. If supplied, `status` must be `"ok"` and `error` must be `null`. A saved JSONL event may contain only one of `result` and `error`. Replay cannot recover error markers discarded by an older recorder.
+The fixture sets the case ID. A receipt page or an individual receipt can repeat any of the request fields (`case_id`, `po`, `invoice`, `item`, `cursor`). Each supplied value must match the request, including the cursor for the **current** page. For instance, adding `"item": "B"` to G2 in [the replacement](examples/page-2.json) stops the branch at #3 before counting its 20 units toward item A. Omitted fields remain valid and provide no independent evidence of origin.
+
+On both pages and individual receipts, an optional `status` must be `"ok"` and an optional `error` must be `null`. A saved JSONL event may contain only one of `result` and `error`. Replay cannot recover fields discarded by an older recorder.
 
 | Case | Observations | Confirmed units | Billed − confirmed | Decision |
 | --- | --- | ---: | ---: | --- |

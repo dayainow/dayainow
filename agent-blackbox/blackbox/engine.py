@@ -44,20 +44,30 @@ def quantity(value):
     return value if is_quantity(value) else None
 
 
-def clean_receipts(entries):
-    if not isinstance(entries, list):
-        return None
-    return [
-        {"id": safe_id(row.get("id")), "qty": quantity(row.get("qty"))}
-        if isinstance(row, dict) else None
-        for row in entries
-    ]
-
-
-def page(raw, seq, *, default_cursor=None):
-    # Check the outcome before normalization drops unrelated input fields.
+def check_receipt(raw, request, seq):
+    # Check both the page and each row before normalization drops optional fields.
     if raw.get("error") is not None or raw.get("status", "ok") != "ok":
         raise ReplayError(seq, "invalid receipt outcome")
+    for field, expected in request.items():
+        if field in raw and raw[field] != expected:
+            raise ReplayError(seq, f"receipt {field} mismatch")
+
+
+def clean_receipts(entries, request, seq):
+    if not isinstance(entries, list):
+        return None
+    rows = []
+    for row in entries:
+        if not isinstance(row, dict):
+            rows.append(None)
+            continue
+        check_receipt(row, request, seq)
+        rows.append({"id": safe_id(row.get("id")), "qty": quantity(row.get("qty"))})
+    return rows
+
+
+def page(raw, request, seq, *, default_cursor=None):
+    check_receipt(raw, request, seq)
     complete = raw.get("complete")
     # An explicit null ends pagination. Only a fixture can supply an omitted cursor.
     cursor = raw.get("next_cursor", default_cursor if complete is False else None)
@@ -65,7 +75,7 @@ def page(raw, seq, *, default_cursor=None):
         raise ReplayError(seq, "inconsistent page boundary")
     if cursor is not None and safe_id(cursor) is None:
         raise ReplayError(seq, "invalid next_cursor")
-    return {"receipts": clean_receipts(raw.get("receipts")),
+    return {"receipts": clean_receipts(raw.get("receipts"), request, seq),
             "next_cursor": cursor,
             "complete": complete if type(complete) is bool else None}
 
@@ -78,14 +88,15 @@ class Fixture:
     """The only recording adapter. Incomplete input simulates a page-two timeout."""
 
     def __init__(self, case):
-        self.case = case
-        self.case_id = safe_id(case.get("case_id"))
+        # The fixture's own case ID defines the request for both pages.
+        self.case = case.copy()
+        self.case_id = safe_id(self.case.pop("case_id", None))
 
     def read(self, step, request, seq):
         if step == "invoice":
             return {"result": invoice(self.case)}
         if request["cursor"] is None:
-            return {"result": page(self.case, seq, default_cursor="P2")}
+            return {"result": page(self.case, request, seq, default_cursor="P2")}
         raise TimeoutError
 
 
@@ -142,7 +153,7 @@ class Tape:
         # response to that request can only have come from a substitution.
         if request["cursor"] is not None and "change" not in event:
             raise ReplayError(seq, "missing branch metadata")
-        return {"result": page(data, seq)}
+        return {"result": page(data, request, seq)}
 
 
 def valid_run(value):
@@ -286,7 +297,7 @@ def branch(raw, response):
             raise ReplayError(3, "cannot read replacement") from None
     if not isinstance(response, dict):
         raise ReplayError(3, "invalid replacement")
-    change = page(response, 3)
+    change = page(response, original[2]["input"], 3)
     if change["complete"] is not True:
         raise ReplayError(3, "expected a complete replacement page")
     return run(Tape(raw), replacement=change)
