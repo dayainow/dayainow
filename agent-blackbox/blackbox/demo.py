@@ -1,7 +1,10 @@
 """Single-command experiment with independent labels and explicit negative controls."""
 
 import json
+import os
+import tempfile
 import uuid
+from contextlib import suppress
 from pathlib import Path
 
 from .compare import as_text, compare
@@ -93,9 +96,35 @@ def sensitivity(source):
     return "\n".join(lines) + "\n"
 
 
+def _publish(pending, target):
+    # Windows rename refuses existing destinations. POSIX can replace an empty
+    # directory, so reserve the name exclusively before the final rename.
+    if os.name == "nt":
+        pending.rename(target)
+        return
+    target.mkdir()
+    try:
+        pending.rename(target)
+    except BaseException:
+        with suppress(OSError):
+            target.rmdir()  # Never recursively remove another writer's files.
+        raise
+
+
 def demo(out, guard):
     target = out or Path("runs") / uuid.uuid4().hex[:12]
-    target.mkdir(parents=True, exist_ok=False)
+    if target.exists() or target.is_symlink():
+        raise FileExistsError(target)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=target.parent, prefix=".blackbox-") as folder:
+        pending = Path(folder) / "run"
+        pending.mkdir()
+        report = _build_demo(pending, guard)
+        _publish(pending, target)
+    return f"{report}\n{target / 'compare.html'}"
+
+
+def _build_demo(target, guard):
     cases = parse((EXAMPLES / "cases.json").read_bytes())
     expected = parse((EXAMPLES / "expected.json").read_bytes())
     verify(len(cases) == len(expected) == 4, "fixture count")
@@ -163,4 +192,4 @@ def demo(out, guard):
     save(target / "report.txt", (report + "\n").encode())
     save(target / "sensitivity.md", study.encode())
     save(target / "compare.html", render_html(comparisons, metrics).encode())
-    return f"{report}\n{target / 'compare.html'}"
+    return report

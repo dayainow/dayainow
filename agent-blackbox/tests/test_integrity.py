@@ -182,6 +182,58 @@ class OutputTests(unittest.TestCase):
         self.before = encode(record(CASE))
         self.source.write_bytes(self.before)
 
+    def test_demo_interrupted_writes_never_publish_partial_evidence(self):
+        dest = self.source.with_name("demo")
+        code, out, err = cli("demo", "--out", dest)
+        self.assertEqual((code, err), (0, ""))
+        self.assertIn(str(dest / "compare.html"), out.splitlines())
+        original = {path: path.read_bytes() for path in dest.iterdir()}
+        self.assertEqual(len(original), 14)
+        for artifact in original:
+            with self.subTest(name=artifact.name):
+                def interrupt(path, data):
+                    if path.name == artifact.name:
+                        save(path, data[:15])
+                        raise OSError("simulated partial write")
+                    save(path, data)
+
+                with patch("blackbox.demo.save", side_effect=interrupt):
+                    code, out, err = cli("demo", "--out", dest.with_name("retry"))
+                self.assertEqual((code, out), (2, ""))
+                self.assertIn("Cannot read or write", err)
+                self.assertEqual(set(dest.parent.iterdir()), {self.source, dest})
+        self.assertEqual({path: path.read_bytes() for path in dest.iterdir()}, original)
+
+    def test_demo_preserves_another_writers_directory_even_if_empty(self):
+        for empty in (True, False):
+            dest = self.source.with_name("empty" if empty else "occupied")
+            marker = dest / "report.txt"
+
+            def claim_during_write(path, data):
+                save(path, data)
+                if path.name == "compare.html":
+                    dest.mkdir()
+                    if not empty:
+                        save(marker, b"other writer")
+
+            with patch("blackbox.demo.save", side_effect=claim_during_write):
+                code, out, err = cli("demo", "--out", dest)
+            self.assertEqual((code, out), (2, ""))
+            self.assertIn("exists", err)
+            self.assertEqual(list(dest.iterdir()), [] if empty else [marker])
+            if not empty:
+                self.assertEqual(marker.read_bytes(), b"other writer")
+
+    def test_demo_publish_failure_allows_retry_at_the_same_destination(self):
+        dest = self.source.with_name("run")
+        with patch.object(Path, "rename", side_effect=OSError("simulated rename failure")):
+            code, out, err = cli("demo", "--out", dest)
+        self.assertEqual((code, out), (2, ""))
+        self.assertIn("Cannot read or write", err)
+        self.assertEqual(set(dest.parent.iterdir()), {self.source})
+        self.assertEqual(cli("demo", "--out", dest)[0], 0)
+        self.assertTrue((dest / "compare.html").is_file())
+
     def test_diff_rejects_one_run_id_claiming_two_valid_histories(self):
         original = record(CASE)
         other_page = dict(PAGE, receipts=[dict(id="X3", qty=6)])

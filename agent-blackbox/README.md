@@ -24,6 +24,8 @@ Python 3.9+ with the standard library. Run from this directory. No installation,
 
 ## Reproduce and inspect
 
+The demo builds its 14 files in a temporary directory next to the chosen output. It renames the directory into place after the last write. [Failure tests](tests/test_integrity.py) interrupt each write and check that no partial run appears at the requested path. A forced process termination or power loss can leave temporary files or an empty reserved directory.
+
 Run all tests, including the saved evidence checks.
 
 ```sh
