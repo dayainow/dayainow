@@ -185,7 +185,10 @@ class EvidenceTests(unittest.TestCase):
                 verify_events(original, record(case), f"{key} fixture")
                 verify_events(original, replayed, f"{key} replay")
                 self.assertEqual(canonical(original[-2]["result"]), canonical(expected[key]))
-        self.assertEqual(len(identities), 8)
+        for suffix in ("", "-g3"):
+            fork = load(read(f"S4.branch{suffix}.jsonl"))
+            identities.add(fork[0]["run_id"])
+        self.assertEqual(len(identities), 10)
 
     def test_equal_decisions_can_hide_stale_fixture_observations(self):
         first, last = dict(id="G1", qty=80), dict(id="G2", qty=20)

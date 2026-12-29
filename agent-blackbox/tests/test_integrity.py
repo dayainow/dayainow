@@ -324,6 +324,27 @@ class OutputTests(unittest.TestCase):
             self.assertEqual(set(catalog.parent.iterdir()), {catalog, expected, self.source})
             write.assert_not_called()
 
+    def test_demo_rejects_a_branch_reusing_an_unrelated_replay_id(self):
+        replay_ids = []
+
+        def collect(raw):
+            rows = replay(raw)
+            replay_ids.append(rows[0]["run_id"])
+            return rows
+
+        def reuse(raw, page):
+            rows = branch(raw, page)
+            if page["receipts"] == [dict(id="G2", qty=20)]:
+                return [dict(row, run_id=replay_ids[0]) for row in rows]
+            return rows
+
+        with patch("blackbox.demo.replay", collect), patch("blackbox.demo.branch", reuse):
+            code, out, err = cli("demo", "--out", self.target)
+        self.assertEqual(code, 2)
+        self.assertEqual(out, "")
+        self.assertEqual(err.strip(), "verification failed: duplicate run_id at S4.branch.jsonl")
+        self.assertEqual(set(self.source.parent.iterdir()), {self.source})
+
     def test_demo_rechecks_inputs_after_writing_the_report(self):
         fixtures = self.source.with_name("fixtures")
         shutil.copytree(ROOT / "examples", fixtures)
@@ -621,6 +642,31 @@ class OutputTests(unittest.TestCase):
                                              f"REPLAY_UNAVAILABLE #{seq} conflicting records for same run_id")
                         self.assertEqual(self.source.read_bytes(), original)
                         self.assertEqual(self.target.read_bytes(), edited)
+
+    def test_new_run_must_differ_from_source_and_branch_parent(self):
+        fork = branch(self.before, PAGE)
+        page = self.source.with_name("page.json")
+        page.write_text(json.dumps(PAGE))
+        parent_id = fork[2]["change"]["parent_run_id"]
+        cases = [
+            (self.before, ("replay", self.source), parent_id),
+            (self.before, ("branch", self.source, "--response", page), parent_id),
+            (encode(fork), ("replay", self.source), fork[0]["run_id"]),
+            (encode(fork), ("replay", self.source), parent_id),
+        ]
+        for index, (raw, command, duplicate) in enumerate(cases):
+            with self.subTest(command=command[0], duplicate_parent=duplicate == parent_id):
+                output = self.target.with_name(f"new-{index}.jsonl")
+                self.source.write_bytes(raw)
+                with patch("blackbox.engine.uuid") as generator:
+                    generator.uuid4.return_value.hex = duplicate
+                    self.assertEqual(cli("diff", self.source, self.source)[0], 0)
+                    generator.uuid4.assert_not_called()
+                    code, out, err = cli(*command, "--out", output)
+                self.assertEqual(code, 2)
+                self.assertEqual((out, err.strip()), ("", "REPLAY_UNAVAILABLE #1 reused run_id"))
+                self.assertFalse(output.exists())
+                self.assertEqual(self.source.read_bytes(), raw)
 
     def test_diff_accepts_copies_reformatted_json_and_fresh_replays(self):
         for raw in (self.before, encode(branch(self.before, PAGE))):

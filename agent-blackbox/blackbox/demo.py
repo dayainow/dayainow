@@ -175,12 +175,19 @@ def demo(out, guard):
 
 def _build_demo(target, guard, read_example):
     artifacts = {}
+    run_ids = set()
 
     def write(name, data):
         path = target / name
         save(path, data)
         artifacts[path] = data
         return path
+
+    def write_trace(name, rows):
+        run_id = rows[0]["run_id"]
+        verify(run_id not in run_ids, f"duplicate run_id at {name}")
+        run_ids.add(run_id)
+        return write(name, encode(rows))
 
     cases = named_cases(read_example("cases.json"))
     expected = parse(read_example("expected.json"))
@@ -191,10 +198,10 @@ def _build_demo(target, guard, read_example):
         rows = record(case)
         result = rows[-2]["result"]
         verify(canonical(result) == canonical(expected[key]), "case oracle")
-        path = write(f"{key}.jsonl", encode(rows))
+        path = write_trace(f"{key}.jsonl", rows)
         played = replay(path.read_bytes())
         verify_events(rows, played, f"{key} replay")
-        write(f"{key}.replay.jsonl", encode(played))
+        write_trace(f"{key}.replay.jsonl", played)
         originals[key] = rows
         checked.append(key)
 
@@ -203,7 +210,7 @@ def _build_demo(target, guard, read_example):
 
     def checked_branch(suffix, evidence_ids):
         response = parse(read_example(f"page-2{suffix}.json"))
-        branch_path = write(f"S4.branch{suffix}.jsonl", encode(branch(before, response)))
+        branch_path = write_trace(f"S4.branch{suffix}.jsonl", branch(before, response))
         verified = load(branch_path.read_bytes())
         oracle = dict(expected["S2"], case_id="S4", evidence_ids=evidence_ids)
         verify(canonical(verified[-2]["result"]) == canonical(oracle), "branch oracle")

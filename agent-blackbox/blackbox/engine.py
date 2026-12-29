@@ -205,9 +205,20 @@ def provenance(parent_id):
 
 
 def run(source, replacement=None):
+    """Assign an identity distinct from the input recording and its branch parent."""
+    run_id = uuid.uuid4().hex
+    events = _build_events(source, run_id, replacement)
+    if isinstance(source, Tape):
+        previous_ids = {source.run_id}
+        previous_ids.update(row["change"]["parent_run_id"] for row in events if "change" in row)
+        if run_id in previous_ids:
+            raise ReplayError(1, "reused run_id")
+    return events
+
+
+def _build_events(source, run_id, replacement=None):
     """Rebuild all derived steps even when a saved decision is present."""
     events = []
-    run_id = uuid.uuid4().hex
     tape = source if isinstance(source, Tape) else None
 
     def emit(step, tool, request, computed=None):
@@ -291,7 +302,7 @@ def replay(raw):
 def load(raw):
     """Validate all rows before using the original run identity in a comparison."""
     tape = Tape(raw)
-    return [dict(row, run_id=tape.run_id) for row in run(tape)]
+    return _build_events(tape, tape.run_id)
 
 
 def branch(raw, response, *, read_file=None):
