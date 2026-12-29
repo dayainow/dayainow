@@ -66,7 +66,7 @@ An empty final list (`"receipts": []`) confirms there were no more receipts. A m
 
 If the case ID, ordered quantity or billed quantity is missing, the unsent draft [names the affected fields](tests/test_record.py). It includes receipts only when receipt evidence also needs attention. Older traces that requested only receipts in these cases stop at the draft input check.
 
-When one receipt has different quantities, [the decision and draft](tests/test_branch.py) identify the affected receipts in `conflict_ids`. Completing a timed-out query clears the retry request but leaves unresolved conflicts for review. Replaying an older conflict trace without these IDs stops at the decision check.
+The [decision and unsent draft](tests/test_branch.py) name receipts with conflicting quantities in `conflict_ids` and those with missing or invalid quantities in `invalid_qty_ids`. An unusable receipt ID triggers a general receipt check. Completing a timed-out query clears the retry request only if no other reason for it remains. Replaying an older trace that lacks required receipt IDs stops at the decision check.
 
 ## Where trust ends
 

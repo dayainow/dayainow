@@ -21,6 +21,7 @@ def evaluate(case: dict) -> dict:
     issues = set()
     evidence = set()
     conflicts = set()
+    invalid_qty_ids = set()
     seen = set()
     quantities = {}
     duplicates = 0
@@ -41,6 +42,8 @@ def evaluate(case: dict) -> dict:
             evidence.add(receipt_id)
         if not is_quantity(qty):
             issues.add("INVALID_RECEIPT_QTY")
+            if receipt_id is not None:
+                invalid_qty_ids.add(receipt_id)
             continue
         if receipt_id is None:
             continue
@@ -78,6 +81,7 @@ def evaluate(case: dict) -> dict:
         "gap": gap,
         "evidence_ids": sorted(evidence),
         **({"conflict_ids": sorted(conflicts)} if conflicts else {}),
+        **({"invalid_qty_ids": sorted(invalid_qty_ids)} if invalid_qty_ids else {}),
         "observed": observed,
         "duplicates": duplicates,
         "complete": not issues,

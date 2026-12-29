@@ -10,6 +10,7 @@ from .rules import evaluate, is_quantity, safe_id
 
 VERSION = 1
 DOCUMENT = {"po": "PO-17", "invoice": "INV-17", "item": "A"}
+RECEIPT_CHECKS = ("conflict_ids", "invalid_qty_ids")
 
 
 class ReplayError(ValueError):
@@ -167,21 +168,21 @@ def review_request(result):
             "case_id": {"INVALID_CASE_ID"},
             "ordered": {"INVALID_ORDERED"},
             "billed": {"INVALID_BILLED"},
-            "receipts": {"INVALID_RECEIPTS", "INVALID_RECEIPT_ID", "INVALID_RECEIPT_QTY",
-                         "INCOMPLETE_QUERY", "INVALID_COMPLETE"},
+            "receipts": {"INVALID_RECEIPTS", "INVALID_RECEIPT_ID", "INCOMPLETE_QUERY", "INVALID_COMPLETE"},
         }
         issues = set(result["issues"])
         targets = [name for name, codes in sources.items() if codes & issues]
-        # Finishing a query cannot resolve two different quantities for one ID.
-        if result.get("conflict_ids"):
-            request["conflict_ids"] = list(result["conflict_ids"])
-        if targets and (targets != ["receipts"] or "conflict_ids" in request):
+        # A bad quantity either has a known receipt to check or an invalid ID
+        # that still requires looking up the receipts. Both can occur together.
+        checks = {key: list(result[key]) for key in RECEIPT_CHECKS if result.get(key)}
+        request.update(checks)
+        if targets and (targets != ["receipts"] or checks):
             request["targets"] = targets
     return request
 
 
 def draft(request):
-    details = {key: list(request[key]) for key in ("targets", "conflict_ids") if key in request}
+    details = {key: list(request[key]) for key in ("targets", *RECEIPT_CHECKS) if key in request}
     if details:
         action = "REVIEW_CONFLICTS" if "conflict_ids" in details else "VERIFY_FIELDS"
         return dict(prepare_review(action), **details)

@@ -4,7 +4,7 @@ import json
 from collections import Counter
 from itertools import zip_longest
 
-from .engine import ReplayError, canonical
+from .engine import RECEIPT_CHECKS, ReplayError, canonical
 
 LABELS = {"invoice": "발주·청구", "receipts": "입고", "completeness": "완전성",
           "decision": "판정", "draft": "검토 초안"}
@@ -67,6 +67,8 @@ def summary(row, *, show_evidence=False):
             line += " · 근거 " + (", ".join(result["evidence_ids"]) or "없음")
         if result.get("conflict_ids"):
             line += " · 수량 충돌 " + ", ".join(result["conflict_ids"])
+        if result.get("invalid_qty_ids"):
+            line += " · 수량 확인 " + ", ".join(result["invalid_qty_ids"])
         return line
     requests = []
     if result.get("targets") == ["receipts"]:
@@ -75,6 +77,8 @@ def summary(row, *, show_evidence=False):
         requests.append("·".join(SOURCES[key] for key in result["targets"]) + " 확인 요청")
     if result.get("conflict_ids"):
         requests.append(", ".join(result["conflict_ids"]) + " 수량 대조 요청")
+    if result.get("invalid_qty_ids"):
+        requests.append(", ".join(result["invalid_qty_ids"]) + " 수량 확인 요청")
     return (" · ".join(requests) or ACTIONS[result["action"]]) + " · 미발송"
 
 
@@ -88,7 +92,7 @@ def signature(row):
     result = row.get("result")
     if row["step"] == "decision":
         report = decision_report(row)
-        fields = ("decision", "gap", "received", "evidence_ids", "conflict_ids", "billed_minus_ordered")
+        fields = ("decision", "gap", "received", "evidence_ids", *RECEIPT_CHECKS, "billed_minus_ordered")
         result = {k: report.get(k) for k in fields}
     return canonical([row["status"], row.get("error"), result])
 

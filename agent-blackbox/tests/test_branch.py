@@ -177,6 +177,63 @@ class BranchTests(unittest.TestCase):
         with self.assertRaisesRegex(ReplayError, r"#6 result\.conflict_ids mismatch"):
             replay(encode(fork))
 
+    def test_missing_quantity_targets_only_a_known_receipt_across_pages(self):
+        good = [dict(id="G1", qty=80), dict(id="H2", qty=5)]
+        with offline() as guard:
+            for row, expected in [
+                (dict(id="G2"), dict(action="VERIFY_FIELDS", invalid_qty_ids=["G2"])),
+                ({}, dict(action="VERIFY_RECEIPTS")),
+                (dict(id="<G2>"), dict(action="VERIFY_RECEIPTS")),
+                (dict(id="G2", qty=15), dict(action="NO_REVIEW")),
+            ]:
+                for order, cut in product(permutations(good + [row]), (1, 2, 3)):
+                    with self.subTest(row=row, cut=cut):
+                        source = record(dict(case_id="T100", ordered=100, billed=100,
+                                             receipts=list(order[:cut]), complete=cut == 3))
+                        raw = encode(source)
+                        page = dict(complete=True, receipts=list(order[cut:]))
+                        events = source if cut == 3 else branch(raw, page)
+                        played = replay(encode(events))
+                        self.assertEqual(played[-1]["result"], dict(expected, sent=False))
+                        self.assertNotIn(b"<G2>", encode(events))
+                        self.assertEqual(encode(source), raw)
+                        result = played[-2]["result"]
+                        self.assertEqual(result.get("invalid_qty_ids"), expected.get("invalid_qty_ids"))
+                        self.assertEqual((result["decision"], result["received"], result["gap"]),
+                                         ("MATCHED", 100, 0) if "qty" in row else ("NEEDS_DATA", None, None))
+        self.assertEqual((guard.external_calls, guard.business_writes), (0, 0))
+
+    def test_same_evidence_can_move_a_quantity_check_to_another_receipt(self):
+        def fork(missing):
+            rows = [dict(id=k) if k == missing else dict(id=k, qty=20) for k in ("G1", "G2")]
+            return replay(encode(branch(self.raw, dict(complete=True, receipts=rows))))
+
+        left, right = fork("G1"), fork("G2")
+        diff = compare(left, right)
+        self.assertEqual((diff["left_only"], diff["right_only"]), ([], []))
+        self.assertEqual((diff["first_observation"], diff["first_impact"]), (3, 5))
+        self.assertIn("수량 확인 G1", diff["rows"][4]["left"])
+        self.assertIn("수량 확인 G2", diff["rows"][4]["right"])
+        self.assertIn("G1 수량 확인 요청 · 미발송  →  G2 수량 확인 요청 · 미발송", as_text(diff))
+        del left[-2]["result"]["invalid_qty_ids"]
+        with self.assertRaisesRegex(ReplayError, r"#5 result\.invalid_qty_ids mismatch"):
+            replay(encode(left))
+        right[-1]["result"]["invalid_qty_ids"] = ["G1"]
+        with self.assertRaisesRegex(ReplayError, r"#6 result\.invalid_qty_ids mismatch"):
+            replay(encode(right))
+
+    def test_invalid_quantities_keep_other_review_reasons(self):
+        rows = [dict(id="G1", qty=80), dict(id="G1", qty=20), dict(id="Z7", qty=False)]
+        source = record(dict(case_id="T", ordered=100, receipts=rows, complete=False))
+        expected = dict(action="REVIEW_CONFLICTS", sent=False, conflict_ids=["G1"],
+                        invalid_qty_ids=["Z7"], targets=["billed", "receipts"])
+        self.assertEqual(source[-1]["result"], expected)
+        for extra, targets in [([], ["billed"]), ([{}], ["billed", "receipts"])]:
+            page = dict(complete=True, receipts=[dict(id="Z7"), dict(id="A3", qty=-1)] + extra)
+            played = replay(encode(branch(encode(source), page)))
+            self.assertEqual(played[-1]["result"], dict(expected, targets=targets,
+                                                        invalid_qty_ids=["A3", "Z7"]))
+
     def test_duplicate_and_conflicting_receipts_across_page_boundaries(self):
         # Only the ID on the 8-unit pair changes between control and conflict.
         orders = sorted(set(permutations((7, 7, 8, 8, 11))))
