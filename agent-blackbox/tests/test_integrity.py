@@ -317,14 +317,16 @@ class OutputTests(unittest.TestCase):
     def test_demo_excludes_unexpected_files_and_linked_copies(self):
         self.assert_demo_rejects_staged_change(lambda folder: save(folder / "synthetic-canary", b"extra"))
         other = self.source.with_name("other.txt")
-        expected = (ROOT / "evidence" / "report.txt").read_bytes()
-        other.write_bytes(expected)
+        other.touch()
         for link in ("symbolic", "hard"):
             with self.subTest(link=link):
+                expected = None
+
                 def link_report(folder):
+                    nonlocal expected
                     report = folder / "report.txt"
-                    self.assertEqual(report.read_bytes(), expected)
-                    report.unlink()
+                    expected = report.read_bytes()
+                    report.replace(other)
                     if link == "symbolic":
                         report.symlink_to(other)
                     else:

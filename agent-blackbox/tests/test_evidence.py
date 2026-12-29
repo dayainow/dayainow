@@ -1,12 +1,13 @@
 """Verify the checked-in evidence against the current rules and renderer."""
 
 import json
+import tempfile
 import unittest
-from itertools import combinations, product
+from itertools import combinations, product, zip_longest
 from pathlib import Path
 
 from blackbox.compare import as_text, compare
-from blackbox.demo import EXAMPLES, named_cases, negative_controls, sensitivity, verify_events
+from blackbox.demo import EXAMPLES, demo, named_cases, negative_controls, sensitivity, verify_events
 from blackbox.engine import branch, canonical, encode, load, record, replay
 from blackbox.offline import offline
 from blackbox.view import render_html
@@ -212,6 +213,25 @@ class EvidenceTests(unittest.TestCase):
             verify_events(saved, [dict(reversed(row.items())) for row in fresh], "replay")
         self.assertEqual((guard.external_calls, guard.business_writes), (0, 0))
 
+    def test_saved_report_and_metrics_match_a_fresh_demo(self):
+        # These two outputs contain no generated run IDs. Compare every line,
+        # including line endings, without printing untrusted file contents.
+        with tempfile.TemporaryDirectory(dir=ROOT.parent) as tmp, offline() as guard:
+            out = Path(tmp) / "run"
+            demo(out, guard)
+            report = (out / "report.txt").read_text(encoding="utf-8").splitlines()
+            for line in ("최종 NEEDS_DATA → MATCHED", "최종 HOLD → HOLD", "최종 MATCHED → MATCHED",
+                         "정상 재생 4/4 · 손상 기록 7건 별도 차단 · 원본 바이트 동일"):
+                self.assertIn(line, report)
+            for name in ("report.txt", "metrics.json"):
+                with self.subTest(artifact=name):
+                    saved = read(name).splitlines(keepends=True)
+                    fresh = (out / name).read_bytes().splitlines(keepends=True)
+                    for line, (actual, expected) in enumerate(zip_longest(saved, fresh), 1):
+                        if actual != expected:
+                            self.fail(f"{name} differs from fresh demo at line {line}")
+        self.assertEqual((guard.external_calls, guard.business_writes), (0, 0))
+
     def test_snapshot_branch_and_rendered_evidence(self):
         source = read("S4.jsonl")
         saved, other = [load(read(f"S4.branch{suffix}.jsonl")) for suffix in ("", "-g3")]
@@ -227,5 +247,4 @@ class EvidenceTests(unittest.TestCase):
         self.assertEqual(metrics["evidence_comparison"], {
             "first_observation": 3, "first_impact": 5, "left_only": ["G2"], "right_only": ["G3"],
             "left_decision": "MATCHED", "right_decision": "MATCHED"})
-        self.assertIn(as_text(comparisons[-1]), read("report.txt").decode())
         self.assertEqual(read("compare.html"), render_html(comparisons, metrics).encode())

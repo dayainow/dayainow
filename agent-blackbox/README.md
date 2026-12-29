@@ -28,6 +28,8 @@ The demo builds 14 files in a temporary directory next to the chosen output. Bef
 
 Run all tests, including the [saved evidence checks](tests/test_evidence.py). The tests record each current fixture again and compare every event with the saved original and replay. They ignore generated run IDs and JSON key order. A message such as `S2 fixture mismatch at #2` identifies the first event that differs, even when the final totals match.
 
+The tests also run a fresh offline demo and compare the saved `report.txt` and `metrics.json` line by line, including line endings. These files have no generated run IDs. A mismatch identifies the file and the first differing line.
+
 ```sh
 python3 -B -m unittest discover -s tests -v
 ```
