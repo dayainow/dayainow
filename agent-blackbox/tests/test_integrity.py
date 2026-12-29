@@ -53,6 +53,9 @@ class IntegrityTests(unittest.TestCase):
         self.assert_rejected(encode(rows[:2] + rows[1:]), 3, "seq")
         self.assert_rejected(encode(rows[:-1]), 6, "missing event")
         self.assert_rejected(encode(rows + rows[-1:]), 7, "trailing event")
+        self.assert_rejected(encode(rows).replace(b"\n", b"\n\n", 1), 2, "invalid JSON")
+        self.assert_rejected(encode(rows)[:-2], 6, "invalid JSON")
+        self.assert_rejected(encode(rows) + b"\n", 7, "trailing event")
 
     def test_invalid_header_and_mixed_runs(self):
         for field, value in [("version", 99), ("version", True), ("seq", 2.0),
@@ -667,6 +670,33 @@ class OutputTests(unittest.TestCase):
                 self.assertEqual((out, err.strip()), ("", "REPLAY_UNAVAILABLE #1 reused run_id"))
                 self.assertFalse(output.exists())
                 self.assertEqual(self.source.read_bytes(), raw)
+
+    def test_jsonl_requires_lf_between_events_but_not_after_the_last(self):
+        rows = self.before.splitlines()
+        crlf = b"\r\n".join(rows)
+        self.target.write_bytes(self.before)
+        for raw in (crlf + b"\r\n", crlf, self.before[:-1]):
+            self.source.write_bytes(raw)
+            code, out, err = cli("diff", self.source, self.target)
+            self.assertEqual((code, err), (0, ""))
+            self.assertIn("첫 관측 차이 없음\n첫 업무 영향 없음", out)
+            self.assertEqual(replay(raw)[-2]["result"]["decision"], "NEEDS_DATA")
+            self.assertEqual(branch(raw, PAGE)[-2]["result"]["decision"], "MATCHED")
+            self.assertEqual(self.source.read_bytes(), raw)
+
+        for seq in range(1, len(rows)):
+            # Dropping just the LF leaves two JSON objects on one line.
+            raw = b"\r\n".join(rows[:seq]) + b"\r" + b"\r\n".join(rows[seq:])
+            self.source.write_bytes(raw)
+            for command in ("replay", "branch", "diff"):
+                with self.subTest(seq=seq, command=command):
+                    output = self.target.with_name(f"{command}-{seq}.jsonl")
+                    args = (self.target, self.source) if command == "diff" else (self.source, "--out", output)
+                    code, out, err = cli(command, *args)
+                    self.assertEqual((code, out), (2, ""))
+                    self.assertEqual(err.strip(), f"REPLAY_UNAVAILABLE #{seq} invalid JSON")
+                    self.assertFalse(output.exists())
+                    self.assertEqual(self.source.read_bytes(), raw)
 
     def test_diff_accepts_copies_reformatted_json_and_fresh_replays(self):
         for raw in (self.before, encode(branch(self.before, PAGE))):

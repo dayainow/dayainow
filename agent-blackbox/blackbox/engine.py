@@ -126,7 +126,10 @@ class Tape:
     """Consume events in order, verifying each request before returning any bytes."""
 
     def __init__(self, raw):
-        self.lines = raw.splitlines()
+        # A bare CR is JSON whitespace. Only LF separates events, including in CRLF.
+        self.lines = raw.split("\n" if isinstance(raw, str) else b"\n")
+        if not self.lines[-1]:
+            self.lines.pop()  # Permit one final newline without hiding blank rows.
         first = self.at(1)
         self.run_id = first.get("run_id")
         self.case_id = safe_id(first.get("input", {}).get("case_id"))
