@@ -113,11 +113,12 @@ def _matches(seq, actual, required):
         if key not in actual or canonical(actual[key]) != canonical(value):
             # Name only fields from the local schema. Stored keys and values
             # may contain untrusted text and must never appear in diagnostics.
-            if key == "result" and isinstance(value, dict) and isinstance(actual.get(key), dict):
-                stored = actual[key]
+            draft_input = key == "input" and required.get("step") == "draft"
+            stored = actual.get(key)
+            if (key == "result" or draft_input) and isinstance(value, dict) and isinstance(stored, dict):
                 for field, expected in value.items():
                     if field not in stored or canonical(stored[field]) != canonical(expected):
-                        raise ReplayError(seq, f"result.{field} mismatch")
+                        raise ReplayError(seq, f"{key}.{field} mismatch")
             raise ReplayError(seq, f"{key} mismatch")
 
 

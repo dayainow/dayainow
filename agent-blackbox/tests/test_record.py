@@ -126,7 +126,7 @@ class RecordTests(unittest.TestCase):
                 replay(encode(fork))
             source[-1]["input"] = {"decision": "NEEDS_DATA"}
             source[-1]["result"] = {"action": "VERIFY_RECEIPTS", "sent": False}
-            with self.assertRaisesRegex(ReplayError, "#6 input mismatch"):
+            with self.assertRaisesRegex(ReplayError, r"#6 input\.targets mismatch"):
                 replay(encode(source))
         self.assertEqual((guard.external_calls, guard.business_writes), (0, 0))
 

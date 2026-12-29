@@ -11,7 +11,7 @@ import unittest
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import redirect_stderr, redirect_stdout, suppress
 from functools import partial
-from itertools import permutations
+from itertools import permutations, product
 from pathlib import Path
 from unittest.mock import patch
 
@@ -1021,6 +1021,29 @@ class OutputTests(unittest.TestCase):
             self.source.write_bytes(encode(events))
             code, out, err = cli("replay", self.source)
             self.assertEqual((code, out, err.strip()), (2, "", f"REPLAY_UNAVAILABLE #5 {reason}"))
+
+    def test_draft_diagnostic_names_only_the_first_changed_review_field(self):
+        page = dict(complete=True, receipts=[dict(id="X1", qty=34), dict(id="X2"), dict(qty=3)])
+        raw = encode(branch(self.before, page))
+        fields = ("targets", "conflict_ids", "invalid_qty_ids")
+        changes = list(product(fields, ("delete", "replace"))) + [(CANARY, "extra")]
+        for parts in [("input",), ("result",), ("input", "result")]:
+            for field, mode in changes:
+                label = parts[0] if mode == "extra" else f"{parts[0]}.{field}"
+                with self.subTest(parts=parts, label=label, mode=mode):
+                    rows = [json.loads(line) for line in raw.splitlines()]
+                    for part in parts:
+                        if mode == "delete":
+                            del rows[-1][part][field]
+                        else:
+                            rows[-1][part][field] = [CANARY]
+                    damaged = encode(rows)
+                    self.source.write_bytes(damaged)
+                    code, out, err = cli("replay", self.source, "--out", self.target)
+                    self.assertEqual((code, out), (2, ""))
+                    self.assertEqual(err.strip(), f"REPLAY_UNAVAILABLE #6 {label} mismatch")
+                    self.assertEqual(self.source.read_bytes(), damaged)
+                    self.assertFalse(self.target.exists())
 
     def test_malformed_recording_does_not_echo_private_data_or_create_output(self):
         rows = record(CASE)
