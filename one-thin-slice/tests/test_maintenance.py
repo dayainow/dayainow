@@ -1,5 +1,7 @@
 import sqlite3
 import unittest
+from contextlib import nullcontext
+from itertools import product
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -8,6 +10,38 @@ from storage import connect
 
 
 class Maintenance(unittest.TestCase):
+    def test_all_slot_states(self):
+        hours = ("09", "10", "11")
+        responses = {
+            "free": "booked",
+            "reserved": "already booked",
+            "maintenance": "maintenance",
+        }
+        folder = TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        for index, states in enumerate(product(responses, repeat=len(hours))):
+            schedule = dict(zip(hours, states))
+            free = [h for h in hours if schedule[h] == "free"]
+            taken = {h for h in hours if schedule[h] == "reserved"}
+            closed = {h for h in hours if schedule[h] == "maintenance"}
+            for target in hours:
+                path = Path(folder.name) / f"{index}-{target}.sqlite"
+                expected = taken | ({target} if target in free else set())
+                remaining = [h for h in free if h != target]
+                after_maintenance = [h for h in hours if h not in expected]
+                for source in (nullcontext(Memory()), connect(path)):
+                    with source as store, self.subTest(
+                        backend=type(store).__name__, states=states, target=target
+                    ):
+                        for hour in taken:
+                            self.assertTrue(store.claim(hour))
+                        room = Room(store, maintenance=closed)
+                        self.assertEqual(room.available(), free)
+                        self.assertEqual(room.book(target), responses[schedule[target]])
+                        self.assertEqual(room.available(), remaining)
+                        self.assertEqual(store.occupied(), expected)
+                        self.assertEqual(Room(store).available(), after_maintenance)
+
     def test_direct_request_and_existing_booking(self):
         with TemporaryDirectory() as folder:
             path = Path(folder) / "room.sqlite"
