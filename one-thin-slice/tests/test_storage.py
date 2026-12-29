@@ -84,6 +84,28 @@ with connect(sys.argv[1]) as store:
                 writer.connection.rollback()
             self.assertEqual(Room(other).book("10"), "booked")
 
+    def test_failed_commit_allows_retry_on_same_connection(self):
+        with connect(self.path, timeout=0) as reader:
+            # In rollback journal mode a reader can block COMMIT after INSERT.
+            reader.connection.execute("PRAGMA journal_mode=DELETE").fetchone()
+            self.assertEqual(Room(reader).book("10"), "booked")
+            with connect(self.path, timeout=0) as writer:
+                reader.connection.execute("BEGIN")
+                self.assertEqual(reader.occupied(), {"10"})
+                statements = []
+                writer.connection.set_trace_callback(statements.append)
+                room = Room(writer)
+                with self.assertRaisesRegex(sqlite3.OperationalError, "locked"):
+                    room.book("09")
+                self.assertIn("COMMIT", statements)
+                self.assertFalse(writer.connection.in_transaction)
+                reader.connection.rollback()
+                self.assertEqual(reader.occupied(), {"10"})
+                self.assertEqual(room.book("09"), "booked")
+
+        with connect(self.path) as reopened:
+            self.assertEqual(reopened.occupied(), {"09", "10"})
+
     def test_duplicate_cannot_commit_another_hour(self):
         with connect(self.path) as writer, connect(self.path) as observer:
             room = Room(writer)

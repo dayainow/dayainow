@@ -1,7 +1,7 @@
 """Disk-backed reservations in a single-room, single-day database."""
 
 import sqlite3
-from contextlib import closing, contextmanager, nullcontext
+from contextlib import closing, contextmanager
 
 
 class SQLite:
@@ -12,14 +12,23 @@ class SQLite:
         return {hour for hour, in self.connection.execute("SELECT hour FROM reservations")}
 
     def claim(self, hour):
-        # Only finish transactions we start. The caller owns any open transaction.
-        scope = nullcontext() if self.connection.in_transaction else self.connection
-        with scope:
-            result = self.connection.execute(
-                "INSERT INTO reservations(hour) VALUES (?) ON CONFLICT(hour) DO NOTHING",
-                (hour,),
-            )
-            return result.rowcount == 1
+        if self.connection.in_transaction:
+            return self._insert(hour)  # The caller decides whether to commit.
+        try:
+            inserted = self._insert(hour)
+            self.connection.commit()
+            return inserted
+        finally:
+            # A failed COMMIT can leave the transaction and its lock active.
+            if self.connection.in_transaction:
+                self.connection.rollback()
+
+    def _insert(self, hour):
+        result = self.connection.execute(
+            "INSERT INTO reservations(hour) VALUES (?) ON CONFLICT(hour) DO NOTHING",
+            (hour,),
+        )
+        return result.rowcount == 1
 
 
 @contextmanager
