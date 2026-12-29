@@ -110,6 +110,53 @@ class IntegrityTests(unittest.TestCase):
                 branch(encode(source), dict(PAGE, cursor="P2"))
         self.assertEqual((guard.external_calls, guard.business_writes), (0, 0))
 
+    def test_discarding_repeats_before_validation_can_hide_a_bad_receipt(self):
+        base = [dict(id="G1", qty=80), dict(id="G2", qty=20)]
+        variants = [(dict(item="B"), "receipt item mismatch"),
+                    (dict(status="error"), "invalid receipt outcome"),
+                    (dict(status="ok", error="TIMEOUT"), "invalid receipt outcome"),
+                    (dict(item="A", status="ok", error=None), None)]
+
+        def play(rows, cut, scope):
+            # Simulate discarding repeats upstream, keeping the original page boundaries.
+            pages = [[], []]
+            seen = set()
+            for index, row in enumerate(rows):
+                if scope == "page" and index == cut:
+                    seen.clear()
+                pair = (row["id"], row["qty"])
+                if scope != "keep" and pair in seen:
+                    continue
+                seen.add(pair)
+                pages[0 if index < cut else 1].append(row)
+            events = record(dict(case_id="R100", ordered=100, billed=100,
+                                 receipts=pages[0], complete=cut == len(rows)))
+            if cut < len(rows):
+                events = branch(encode(events), dict(complete=True, receipts=pages[1]))
+            return replay(encode(events))[-2]["result"]
+
+        with offline() as guard:
+            for scope, missed, preserved in (("keep", 0, 36), ("page", 30, 16), ("run", 54, 0)):
+                false_matches = valid = retained = 0
+                for repeated, (fields, reason) in product(base, variants):
+                    marked = dict(repeated, **fields)
+                    for rows, cut in product(permutations([*base, marked]), (1, 2, 3)):
+                        with self.subTest(scope=scope, rows=rows, cut=cut):
+                            try:
+                                result = play(rows, cut, scope)
+                            except ReplayError as exc:
+                                seq = 2 if rows.index(marked) < cut else 3
+                                self.assertEqual((exc.seq, exc.reason), (seq, reason))
+                                continue
+                            self.assertEqual((result["decision"], result["received"]), ("MATCHED", 100))
+                            if reason:
+                                false_matches += 1
+                            else:
+                                valid += 1
+                                retained += result["duplicates"] == 1
+                self.assertEqual((false_matches, valid, retained), (missed, 36, preserved))
+        self.assertEqual((guard.external_calls, guard.business_writes), (0, 0))
+
     def test_changed_upstream_cursor_stops_before_response_reuse(self):
         self.events[1]["result"]["next_cursor"] = "P9"
         with offline() as guard, patch.object(Fixture, "read", side_effect=guard.external):
