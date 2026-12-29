@@ -54,25 +54,40 @@ def staged_output(target, events):
 
 
 def execute(args):
+    if args.cmd == "diff":
+        return as_text(compare(load(args.source.read_bytes()), load(args.other.read_bytes())))
+
+    inputs = []
+
+    def read_input(path, seq, label):
+        data = path.read_bytes()
+        inputs.append((path, data, seq, label))
+        return data
+
     if args.cmd == "record":
         if args.input:
-            case = parse(args.input.read_bytes())
+            case = parse(read_input(args.input, 1, "case"))
         else:
-            cases = parse((EXAMPLES / "cases.json").read_bytes())
+            cases = parse(read_input(EXAMPLES / "cases.json", 1, "case"))
             case = next((c for c in cases if c["case_id"] == args.case), None)
         events = record(case)
     else:
-        before = args.source.read_bytes()
-        if args.cmd == "diff":
-            return as_text(compare(load(before), load(args.other.read_bytes())))
+        before = read_input(args.source, 1, "source")
         if args.cmd == "branch":
-            events = branch(before, args.response)
+            # Delay the first read until branch has verified the entire source.
+            events = branch(before, args.response,
+                            read_file=lambda path: read_input(path, 3, "replacement"))
         else:
             events = replay(before)
     report = canonical(run_report(events))
     with staged_output(args.out, events):
-        if args.cmd != "record" and args.source.read_bytes() != before:
-            raise ReplayError(1, "source bytes changed")
+        for path, original, seq, label in inputs:
+            try:
+                current = path.read_bytes()
+            except OSError:
+                raise ReplayError(seq, f"cannot reread {label}") from None
+            if current != original:
+                raise ReplayError(seq, f"{label} bytes changed")
     return report
 
 

@@ -418,6 +418,58 @@ class OutputTests(unittest.TestCase):
                     self.assertEqual(set(self.target.parent.iterdir()), set(inputs))
                     self.assertEqual({p: p.read_bytes() for p in inputs}, inputs)
 
+    def test_record_and_branch_recheck_the_inputs_used_for_the_decision(self):
+        folder = self.source.parent
+        case = folder / "cases.json"
+        page = folder / "page-2.json"
+        full = dict(CASE, complete=True, receipts=CASE["receipts"] + PAGE["receipts"])
+        for args, path, payload, seq, label in (
+            (("record", "--input", case), case, full, 1, "case"),
+            (("record", CASE["case_id"]), case, [full], 1, "case"),
+            (("branch", self.source, "--response", page), page, PAGE, 3, "replacement"),
+            (("branch", self.source), page, PAGE, 3, "replacement"),
+        ):
+            original = json.dumps(payload).encode()
+            changed = original.replace(b'"qty": 6', b'"qty": 5')
+            self.assertNotEqual(changed, original)
+            for fault, after in (("quantity", changed), ("space", original + b" "),
+                                 ("missing", None), ("same", original)):
+                with self.subTest(command=args[0], explicit=len(args) > 2, fault=fault):
+                    path.write_bytes(original)
+
+                    def update_input(pending, data):
+                        save(pending, data)
+                        if after is None:
+                            path.unlink()
+                        else:
+                            path.write_bytes(after)
+
+                    with patch("blackbox.__main__.EXAMPLES", folder), \
+                            patch("blackbox.__main__.save", side_effect=update_input):
+                        code, out, err = cli(*args, "--out", self.target)
+                    if fault == "same":
+                        self.assertEqual((code, err), (0, ""))
+                        self.assertEqual(json.loads(out.splitlines()[0])["decision"], "MATCHED")
+                        self.assertEqual(replay(self.target.read_bytes())[-2]["result"]["received"], 41)
+                        self.target.unlink()
+                    else:
+                        reason = f"cannot reread {label}" if after is None else f"{label} bytes changed"
+                        self.assertEqual((code, out), (2, ""))
+                        self.assertEqual(err.strip(), f"REPLAY_UNAVAILABLE #{seq} {reason}")
+                    if fault == "quantity":
+                        self.assertFalse(self.target.exists())
+                        with patch("blackbox.__main__.EXAMPLES", folder):
+                            code, out, err = cli(*args, "--out", self.target)
+                        self.assertEqual((code, err), (0, ""))
+                        result = json.loads(out.splitlines()[0])
+                        self.assertEqual((result["decision"], result["received"]), ("HOLD", 40))
+                        self.target.unlink()
+                    self.assertEqual(self.source.read_bytes(), self.before)
+                    if after is not None:
+                        self.assertEqual(path.read_bytes(), after)
+                        path.unlink()
+                    self.assertEqual(set(folder.iterdir()), {self.source})
+
     def test_failed_output_does_not_leave_a_replayable_or_partial_trace(self):
         for command in ("replay", "branch"):
             for fault in ("changed", "removed", "interrupted"):
