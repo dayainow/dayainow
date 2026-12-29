@@ -1,0 +1,4 @@
+Room A | open: 09 10 11
+10 | booked
+10 | already booked
+Room A | open: 09 11
