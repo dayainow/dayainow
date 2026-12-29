@@ -8,7 +8,7 @@ from pathlib import Path
 
 from blackbox.compare import as_text, compare
 from blackbox.demo import EXAMPLES, demo, named_cases, negative_controls, sensitivity, verify_events
-from blackbox.engine import branch, canonical, encode, load, record, replay
+from blackbox.engine import branch, canonical, encode, load, parse, record, replay
 from blackbox.offline import offline
 from blackbox.view import render_html
 
@@ -211,6 +211,37 @@ class EvidenceTests(unittest.TestCase):
             fresh = replay(encode(saved))
             self.assertNotEqual(saved[0]["run_id"], fresh[0]["run_id"])
             verify_events(saved, [dict(reversed(row.items())) for row in fresh], "replay")
+        self.assertEqual((guard.external_calls, guard.business_writes), (0, 0))
+
+    def test_lab_conflict_changes_the_review_target_without_changing_the_verdict(self):
+        source = read("S4.jsonl")
+        page = dict(complete=True, receipts=[dict(id="G1", qty=20)])
+        with offline() as guard:
+            fork = branch(source, EXAMPLES / "conflict.json")
+            verify_events(branch(source, page), fork, "conflict.json")
+            played = replay(encode(fork))
+            diff = compare(load(source), played)
+            self.assertEqual((diff["first_observation"], diff["first_impact"]), (3, 4))
+            self.assertEqual((diff["left_decision"], diff["right_decision"]), ("NEEDS_DATA", "NEEDS_DATA"))
+            self.assertEqual((diff["left_issues"], diff["right_issues"]),
+                             (["INCOMPLETE_QUERY"], ["CONFLICTING_RECEIPT"]))
+            self.assertEqual(played[-1]["result"],
+                             dict(action="REVIEW_CONFLICTS", conflict_ids=["G1"], sent=False))
+            self.assertIn("입고 자료 재조회 요청 · 미발송  →  G1 수량 대조 요청 · 미발송", as_text(diff))
+        self.assertEqual((guard.external_calls, guard.business_writes), (0, 0))
+
+    def test_lab_redistribution_preserves_the_reversed_order_and_per_id_changes(self):
+        case = dict(case_id="R100", ordered=100, billed=100, complete=True,
+                    receipts=[dict(id="G2", qty=30), dict(id="G1", qty=70)])
+        with offline() as guard:
+            current = record(parse((EXAMPLES / "redistributed.json").read_bytes()))
+            verify_events(record(case), current, "redistributed.json")
+            played = replay(encode(current))
+            diff = compare(load(read("S2.jsonl")), played)
+            self.assertEqual((diff["first_observation"], diff["first_impact"]), (2, None))
+            self.assertEqual((diff["left_decision"], diff["right_decision"]), ("MATCHED", "MATCHED"))
+            self.assertEqual(diff["receipt_note"], "전표별 수량 변화 · G1 80→70개 · G2 20→30개")
+            self.assertIn("G1 80개, G2 20개 · 조회 완료  →  G2 30개, G1 70개 · 조회 완료", as_text(diff))
         self.assertEqual((guard.external_calls, guard.business_writes), (0, 0))
 
     def test_saved_report_and_metrics_match_a_fresh_demo(self):
