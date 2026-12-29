@@ -1,4 +1,5 @@
 import argparse
+import errno
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -77,7 +78,15 @@ if __name__ == "__main__":
 
         with TemporaryDirectory() as folder:
             database = Path(folder) / "room.sqlite"
-            initialize(database)
+            try:
+                initialize(database)
+            except OSError as error:
+                if errno.errorcode.get(error.errno) not in {"ENOTSUP", "EOPNOTSUPP"}:
+                    raise
+                parser.error(
+                    "This stage requires hard links. Set TMPDIR to a local folder "
+                    "that supports them or run 'python3 -B demo.py first'."
+                )
             durable(database)
             if args.stage == "final":
                 maintenance(database)

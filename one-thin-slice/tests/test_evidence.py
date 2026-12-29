@@ -23,23 +23,31 @@ class SavedOutput(unittest.TestCase):
         self.assertEqual(self.run_demo(), self.run_demo("final"))
 
     def test_first_runs_without_sqlite(self):
-        script = (
-            "import runpy, sys\n"
-            "sys.modules['sqlite3'] = None\n"
-            "runpy.run_path('demo.py', run_name='__main__')"
+        self.check_first_only("import sys\nsys.modules['sqlite3'] = None", "SQLite")
+
+    def test_first_runs_without_hard_links(self):
+        self.check_first_only(
+            "import errno\n"
+            "from unittest.mock import patch\n"
+            "patch('os.link', side_effect=OSError(errno.ENOTSUP, 'unsupported')).start()",
+            "hard links",
         )
-        for stage in ("first", "durable", "final"):
-            with self.subTest(stage=stage):
+
+    def check_first_only(self, setup, requirement):
+        script = setup + "\nimport runpy\nrunpy.run_path('demo.py', run_name='__main__')"
+        for args in (["first"], ["durable"], ["final"], []):
+            with self.subTest(args=args):
                 result = subprocess.run(
-                    [sys.executable, "-B", "-c", script, stage], cwd=ROOT,
+                    [sys.executable, "-B", "-c", script, *args], cwd=ROOT,
                     capture_output=True, text=True, timeout=10,
                 )
-                if stage == "first":
+                if args == ["first"]:
                     self.assertEqual(result.returncode, 0, result.stderr)
                     self.assertEqual(result.stdout, (ROOT / "evidence/first.txt").read_text(encoding="utf-8"))
                 else:
                     self.assertNotEqual(result.returncode, 0)
-                    self.assertIn("SQLite", result.stderr)
+                    self.assertNotIn("Traceback", result.stderr)
+                    self.assertIn(requirement, result.stderr)
                     self.assertIn("demo.py first", result.stderr)
                     self.assertEqual(result.stdout, "")
 
