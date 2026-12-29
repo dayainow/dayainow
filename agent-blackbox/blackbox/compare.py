@@ -1,6 +1,7 @@
 """Compare observations and derived outcomes without comparing run identifiers."""
 
 import json
+from collections import Counter
 from itertools import zip_longest
 
 from .engine import ReplayError, canonical
@@ -93,11 +94,30 @@ def receipt_note(left, right):
         return ""
     if [sorted(page) for page in a] == [sorted(page) for page in b]:
         return "페이지 내 전표 순서만 변경"
-    before = dict(pair for page in a for pair in page)
-    after = dict(pair for page in b for pair in page)
+
+    def inventory(pages):
+        quantities = {}
+        excluded = Counter()
+        for page in pages:
+            for key, qty in page:
+                if key in quantities:
+                    excluded[key] += 1
+                quantities[key] = qty
+        return quantities, excluded
+
+    before, old_excluded = inventory(a)
+    after, new_excluded = inventory(b)
     changes = [f"{key} {before[key]}→{after[key]}개" for key in sorted(before.keys() & after.keys())
                if before[key] != after[key]]
-    return "전표별 수량 변화 · " + " · ".join(changes) if changes else ""
+    repeats = [f"{key} {old_excluded[key]}→{new_excluded[key]}건"
+               for key in sorted(old_excluded.keys() | new_excluded.keys())
+               if old_excluded[key] != new_excluded[key]]
+    notes = []
+    if changes:
+        notes.append("전표별 수량 변화 · " + " · ".join(changes))
+    if repeats:
+        notes.append("전표별 중복 제외 · " + " · ".join(repeats))
+    return " | ".join(notes)
 
 
 def compare(left, right):

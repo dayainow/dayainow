@@ -90,6 +90,23 @@ class BranchTests(unittest.TestCase):
         self.assertEqual(diff["title"], "근거 전표 비교")
         self.assertIn("왼쪽에만 A, B · 오른쪽에만 C, F", as_text(diff))
 
+    def test_repeated_id_can_move_across_pages_without_changing_the_verdict(self):
+        def fork(key, qty):
+            page = dict(complete=True, receipts=[dict(id="Z2", qty=20), dict(id=key, qty=qty)])
+            return replay(encode(branch(self.raw, page)))
+
+        left, right = fork("Z1", 81), fork("Z2", 20)
+        diff = compare(left, right)
+        self.assertEqual((diff["first_observation"], diff["first_impact"]), (3, None))
+        self.assertEqual((diff["left_decision"], diff["right_decision"]), ("MATCHED", "MATCHED"))
+        note = "전표별 중복 제외 · Z1 1→0건 · Z2 0→1건"
+        self.assertIn(note, as_text(diff))
+        html = render_html([diff], dict(passed=1, attempted=1, external_calls=0, business_writes=0))
+        self.assertIn(note, html)
+        for incomplete in (self.original, fork("Z1", 20)):
+            self.assertEqual(compare(incomplete, right)["receipt_note"], "")
+        self.assertEqual(encode(self.original), self.raw)
+
     def test_counterfactual_sensitivity(self):
         for qty, receipt, decision, gap, duplicates in [
             (19, "Z2", "HOLD", 1, 0), (20, "Z2", "MATCHED", 0, 0),

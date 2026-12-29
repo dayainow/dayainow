@@ -100,6 +100,32 @@ class RecordTests(unittest.TestCase):
             self.assertNotIn("전표별 수량 변화", text)
             self.assertNotIn("순서만 변경", text)
 
+    def test_equal_duplicate_totals_distinguish_repeated_ids_from_reordering(self):
+        quantities = {"G1": 80, "G2": 20}
+        runs = {}
+        with offline() as guard:
+            for extra in range(3):
+                ids = ["G1"] * (1 + extra) + ["G2"] * (3 - extra)
+                for order in sorted(set(permutations(ids))):
+                    rows = [dict(id=key, qty=quantities[key]) for key in order]
+                    case = dict(case_id="Q100", ordered=100, billed=100, receipts=rows, complete=True)
+                    runs[order] = (extra, replay(encode(record(case))))
+            self.assertEqual(len(runs), 14)
+            for left, (a, first) in runs.items():
+                for right, (b, second) in runs.items():
+                    with self.subTest(left=left, right=right):
+                        diff = compare(first, second)
+                        self.assertEqual(diff["first_observation"], None if left == right else 2)
+                        self.assertIsNone(diff["first_impact"])
+                        self.assertEqual(first[-2]["result"], second[-2]["result"])
+                        self.assertEqual(first[-2]["result"]["duplicates"], 2)
+                        if a != b:
+                            note = f"전표별 중복 제외 · G1 {a}→{b}건 · G2 {2 - a}→{2 - b}건"
+                        else:
+                            note = "페이지 내 전표 순서만 변경" if left != right else ""
+                        self.assertEqual(diff["receipt_note"], note)
+        self.assertEqual((guard.external_calls, guard.business_writes), (0, 0))
+
     def test_order_and_duplicate_counts_survive_replay(self):
         quantities = {"A7": 7, "B2": 11, "C4": 13}
         scenarios = [(31, True, "MATCHED", 31, 0), (32, True, "HOLD", 31, 1),

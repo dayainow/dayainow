@@ -56,6 +56,8 @@ Receipt inputs and replacement pages reserve two optional fields. If supplied, `
 
 A missing field, incomplete query or conflicting quantities for one ID takes precedence. Equal duplicates count once. A match requires ordered, billed and received quantities all to agree. [Expected results](examples/expected.json) live outside the decision function.
 
+For two complete runs, the [comparison](evidence/report.txt) counts excluded copies per receipt ID across all pages. This shows which receipt repeated even when the total number of exclusions and the verdict stay the same.
+
 A zero `gap` means the invoice and confirmed receipts agree. If the invoice differs from the order, the CLI also reports `billed_minus_ordered` on a complete `HOLD`. A positive value means the invoice lists more units than the order. The comparison derives this difference from verified inputs, so existing recordings need no changes.
 
 An empty final list (`"receipts": []`) confirms there were no more receipts. A missing list leaves the total unknown. In either case, [the replay tests](tests/test_branch.py) verify that the other page's receipt IDs and duplicate counts survive.
