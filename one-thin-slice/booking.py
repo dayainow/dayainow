@@ -18,14 +18,25 @@ class Memory:
 
 
 class Room:
-    def __init__(self, store):
+    def __init__(self, store, maintenance=()):
         self.store = store
+        self.maintenance = frozenset(maintenance)
+        if not self.maintenance.issubset(SLOTS):
+            raise ValueError("unknown maintenance hour")
+
+    def restriction(self, hour):
+        if hour not in SLOTS:
+            return "invalid"
+        if hour in self.maintenance:
+            return "maintenance"
+        return None
 
     def available(self):
         taken = self.store.occupied()
-        return [hour for hour in SLOTS if hour not in taken]
+        return [hour for hour in SLOTS if hour not in taken and not self.restriction(hour)]
 
     def book(self, hour):
-        if hour not in SLOTS:
-            return "invalid"
+        reason = self.restriction(hour)
+        if reason:
+            return reason
         return "booked" if self.store.claim(hour) else "already booked"
