@@ -15,7 +15,7 @@ from unittest.mock import patch
 
 from blackbox.__main__ import main
 from blackbox.compare import as_text, compare
-from blackbox.engine import Fixture, ReplayError, branch, encode, record, replay, save
+from blackbox.engine import Fixture, ReplayError, branch, canonical, encode, record, replay, save
 from blackbox.offline import offline, prepare_review
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -812,6 +812,31 @@ class OutputTests(unittest.TestCase):
                     self.assertNotIn(b"hypothetical", path.read_bytes())
                 self.assertEqual(fork.read_bytes(), before)
                 self.assertEqual(self.source.read_bytes(), source)
+
+    def test_duplicate_quantity_keys_stop_before_a_value_can_be_selected(self):
+        payload = self.source.with_name("input.json")
+        full = dict(CASE, complete=True, receipts=CASE["receipts"] + PAGE["receipts"])
+        for args, seq, template in (
+            (("record", "--input"), 1, canonical(full).encode()),
+            (("branch", self.source, "--response"), 3, canonical(PAGE).encode()),
+            (("replay",), 2, encode(record(full))),
+            (("replay",), 3, encode(branch(self.before, PAGE))),
+        ):
+            for fields in (b'"qty":5,"qty":6', br'"qty":6,"\u0071ty":5', br'"\u0071ty":6,"qty":6'):
+                with self.subTest(command=args[0], seq=seq, fields=fields):
+                    raw = template.replace(b'"qty":6', fields)
+                    payload.write_bytes(raw)
+                    code, out, err = cli(*args, payload, "--out", self.target)
+                    self.assertEqual((code, out), (2, ""))
+                    self.assertEqual(err.strip(), f"REPLAY_UNAVAILABLE #{seq} invalid JSON (duplicate key)")
+                    self.assertFalse(self.target.exists())
+                    self.assertEqual(payload.read_bytes(), raw)
+        payload.write_bytes(br'{"complete":true,"receipts":[{"id":"X2","\u0071ty":6}]}')
+        self.assertEqual(branch(self.before, payload)[-2]["result"]["decision"], "MATCHED")
+        separate = dict(PAGE, receipts=[dict(id="X2", qty=5), dict(id="X2", qty=6)])
+        result = branch(self.before, separate)[-2]["result"]
+        self.assertEqual((result["decision"], result["conflict_ids"]), ("NEEDS_DATA", ["X2"]))
+        self.assertEqual(self.source.read_bytes(), self.before)
 
     def assert_bad_receipt(self, seq, data, reason):
         payload = self.source.with_name("input.json")

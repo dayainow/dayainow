@@ -6,11 +6,10 @@ from pathlib import Path
 from unittest.mock import patch
 
 from blackbox.compare import as_text, compare
-from blackbox.engine import Fixture, ReplayError, branch, canonical, encode, record, replay
+from blackbox.engine import Fixture, ReplayError, branch, canonical, encode, parse, record, replay
 from blackbox.offline import offline, prepare_review
 
 BASE = Path(__file__).resolve().parents[1] / "examples"
-CASES = json.loads((BASE / "cases.json").read_text())
 
 
 class RecordTests(unittest.TestCase):
@@ -217,7 +216,8 @@ class RecordTests(unittest.TestCase):
 
     def test_s4_offline(self):
         with offline() as guard:
-            events = record(next(c for c in CASES if c["case_id"] == "S4"))
+            cases = parse((BASE / "cases.json").read_bytes())
+            events = record(next(c for c in cases if c["case_id"] == "S4"))
             self.assertEqual(events[1]["result"]["next_cursor"], "P2")
             self.assertEqual(events[2]["error"], "TIMEOUT")
             self.assertEqual(events[3]["result"]["observed"], 80)

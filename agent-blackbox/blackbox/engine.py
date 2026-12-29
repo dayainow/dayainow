@@ -26,10 +26,14 @@ def canonical(value):
                       separators=(",", ":"))
 
 
+class _DuplicateKey(ValueError):
+    """Distinguish repeated fields without including untrusted keys in diagnostics."""
+
+
 def _unique(pairs):
     data = dict(pairs)
     if len(data) != len(pairs):
-        raise ValueError("duplicate key")
+        raise _DuplicateKey
     return data
 
 
@@ -38,6 +42,8 @@ def parse(raw, seq=1):
         data = json.loads(raw, object_pairs_hook=_unique)
         canonical(data)  # Also reject non-finite numbers.
         return data
+    except _DuplicateKey:
+        raise ReplayError(seq, "invalid JSON (duplicate key)") from None
     except (ValueError, RecursionError, TypeError):
         raise ReplayError(seq, "invalid JSON") from None
 

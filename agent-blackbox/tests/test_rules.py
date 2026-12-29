@@ -1,9 +1,8 @@
-import json
 import unittest
 from itertools import permutations
 from pathlib import Path
 
-from blackbox.engine import canonical
+from blackbox.engine import canonical, parse
 from blackbox.rules import evaluate, safe_id
 
 
@@ -30,8 +29,8 @@ class RuleTests(unittest.TestCase):
         self.assertTrue(result["issues"])
 
     def test_synthetic_cases_against_independent_expectations(self):
-        cases = json.loads((EXAMPLES / "cases.json").read_text(encoding="utf-8"))
-        expected = json.loads((EXAMPLES / "expected.json").read_text(encoding="utf-8"))
+        cases = parse((EXAMPLES / "cases.json").read_bytes())
+        expected = parse((EXAMPLES / "expected.json").read_bytes())
         self.assertCountEqual([case["case_id"] for case in cases], ["S1", "S2", "S3", "S4"])
         for case in cases:
             with self.subTest(case=case["case_id"]):

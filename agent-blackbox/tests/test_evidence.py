@@ -174,7 +174,7 @@ class EvidenceTests(unittest.TestCase):
 
     def test_recorded_snapshot_and_replays(self):
         cases = named_cases((EXAMPLES / "cases.json").read_bytes())
-        expected = json.loads((EXAMPLES / "expected.json").read_bytes())
+        expected = parse((EXAMPLES / "expected.json").read_bytes())
         self.assertEqual(cases.keys(), expected.keys())
         identities = set()
         for key, case in cases.items():
@@ -267,7 +267,7 @@ class EvidenceTests(unittest.TestCase):
         source = read("S4.jsonl")
         saved, other = [load(read(f"S4.branch{suffix}.jsonl")) for suffix in ("", "-g3")]
         for suffix, rows in (("", saved), ("-g3", other)):
-            response = json.loads((EXAMPLES / f"page-2{suffix}.json").read_bytes())
+            response = EXAMPLES / f"page-2{suffix}.json"
             verify_events(rows, branch(source, response), f"S4 branch{suffix}")
         metrics = json.loads(read("metrics.json"))
         self.assertEqual(metrics["negative_controls"], negative_controls(source))

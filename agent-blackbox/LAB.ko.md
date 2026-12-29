@@ -14,6 +14,8 @@ python3 -B -m blackbox replay evidence/S4.jsonl
 
 **입고 수량이 `false`면 0개로 봐도 될까?** Python은 `False == 0`을 참으로 계산한다. [기록·분기 실험](tests/test_record.py)에서 발주와 청구가 0개일 때 입고가 숫자 `0`이면 `MATCHED`, `false`면 `NEEDS_DATA`였다. 저장된 기록에서 0을 `false`로 바꾸면 재생은 그 행에서 멈춘다. [기대값 대조](tests/test_evidence.py)에서도 JSON 자료형까지 비교해야 차이 0개를 `false`로 잘못 적은 오류를 잡을 수 있다.
 
+**한 전표에 수량이 두 번 적혀 있으면?** 41개 중 35개를 확인한 뒤 `{"id":"X2","qty":5,"qty":6}`을 받았다. Python의 기본 JSON 읽기는 마지막 값만 남겨 5와 6의 순서에 따라 `MATCHED`와 `HOLD`로 갈렸다. [실습 검사](tests/test_integrity.py)에서는 중복 키를 발견하면 계산 전에 멈춘다. X2가 별개 전표 두 장에 5개와 6개로 적혀 있다면 두 값 모두 보존하고 `NEEDS_DATA`로 수량 대조를 요청한다.
+
 **두 기록 중 어느 쪽에서 확인을 멈췄을까?** [비교 화면](evidence/compare.html)의 4번 완전성 행에서 왼쪽에만 ‘조회 미완료’가 보인다. [터미널](evidence/report.txt)에서도 `INCOMPLETE_QUERY → 없음`으로 같은 변화를 읽을 수 있다. [양방향 실험](tests/test_evidence.py)에서는 한쪽만 미확정인 40쌍 모두 해당 칸에 사유가 표시됐다.
 
 **차이가 0개인데 왜 보류할까?** 청구와 입고가 각각 100개면 `gap`은 0이다. 발주가 99개면 청구가 1개 많고, 101개면 1개 적다. 둘 다 `HOLD`지만 확인할 방향이 반대다. [발주량 비교 실험](tests/test_record.py)에서는 1번에서 발주량이 달라지고 4번 판정에서 보류 이유가 갈린다. 재생할 때 검증한 청구량에서 발주량을 빼서 `billed_minus_ordered`로 보여 주므로 원본 기록은 그대로 쓸 수 있다.
