@@ -137,6 +137,38 @@ with connect(sys.argv[1]) as store:
                 writer.connection.rollback()
             self.assertEqual(Room(other).book("10"), "booked")
 
+    def test_refresh_after_another_connection_commits(self):
+        with connect(self.path) as writer, connect(self.path) as reader:
+            self.assertEqual(Room(writer).book("10"), "booked")
+            room = Room(reader)
+            self.assertEqual(room.available(), ["09", "11"])
+            writer.connection.execute("BEGIN")
+            self.assertEqual(Room(writer).book("09"), "booked")
+            self.assertEqual(room.available(), ["09", "11"])
+            writer.connection.commit()
+            self.assertEqual(room.available(), ["11"])
+            self.assertEqual(room.book("09"), "already booked")
+
+    def test_refresh_after_ending_a_wal_snapshot(self):
+        with connect(self.path) as writer:
+            mode = writer.connection.execute("PRAGMA journal_mode=WAL").fetchone()[0]
+            if mode != "wal":
+                self.skipTest("SQLite WAL mode unavailable")
+            self.assertEqual(Room(writer).book("10"), "booked")
+            with connect(self.path, timeout=0) as reader:
+                room = Room(reader)
+                reader.connection.execute("BEGIN")
+                self.assertEqual(room.available(), ["09", "11"])
+                self.assertEqual(Room(writer).book("09"), "booked")
+                self.assertEqual(room.available(), ["09", "11"])
+                with self.assertRaisesRegex(sqlite3.OperationalError, "locked"):
+                    room.book("09")
+                self.assertTrue(reader.connection.in_transaction)
+                reader.connection.rollback()
+                self.assertEqual(room.available(), ["11"])
+                self.assertEqual(room.book("09"), "already booked")
+                self.assertEqual(reader.connection.total_changes, 0)
+
     def test_failed_commit_allows_retry_on_same_connection(self):
         with connect(self.path, timeout=0) as reader:
             # In rollback journal mode a reader can block COMMIT after INSERT.

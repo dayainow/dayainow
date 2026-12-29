@@ -39,6 +39,16 @@ python3 -B -m unittest discover -s tests -k two_processes -v
 python3 -B -m unittest discover -s tests -k waiter -v
 ```
 
+### 새로 조회해도 방금 예약된 시간이 보인다면
+
+10시만 예약된 상태에서 한 연결이 목록을 읽고 다른 연결이 09시를 확정했다. [같은 연결로 다시 조회](tests/test_storage.py)하니 11시만 남았고 09시 재신청은 중복으로 처리됐다.
+
+SQLite의 WAL 모드에서 읽기 트랜잭션을 열어 둔 경우에는 처음 읽은 목록이 유지됐다. 09시가 계속 보였지만 신청하면 잠금 오류가 났다. 호출자가 읽기 트랜잭션을 끝내자 연결을 다시 열지 않아도 11시만 보였고 09시 재신청은 중복으로 처리됐다. WAL 모드는 이 실험에서만 켰다.
+
+```sh
+python3 -B -m unittest discover -s tests -k refresh_after -v
+```
+
 ### 조회는 되는데 신청할 수 없다면
 
 [신청 연결을 읽기 전용으로 바꿨다](tests/test_storage.py). 빈 09시와 이미 예약된 10시 모두 쓰기 오류가 났고 기존 10시만 남았다. 쓰기를 다시 허용하자 10시는 중복, 09시는 성공으로 갈렸다. 쓰기 오류를 중복으로 안내하면 빈 09시까지 예약된 것처럼 보인다.
