@@ -12,38 +12,53 @@ class Guard:
     business_writes: int = 0
 
     def external(self, *_args, **_kwargs):
-        self.external_calls += 1
-        raise RuntimeError("external call blocked")
+        _block_external(self)
 
     def write(self, *_args, **_kwargs):
-        self.business_writes += 1
-        raise RuntimeError("business write blocked")
+        _block_write(self)
 
     def verify(self):
         """An adapter may have caught a blocked attempt and returned a normal result."""
-        if self.external_calls or self.business_writes:
+        with _lock:
+            calls, writes = self.external_calls, self.business_writes
+        if calls or writes:
             raise RuntimeError("verification failed: offline execution "
-                               f"external_calls={self.external_calls} business_writes={self.business_writes}")
+                               f"external_calls={calls} business_writes={writes}")
 
 
-# A context variable would miss worker threads. This CLI owns its Python process.
-_active = []
+# Each scope observes the whole CLI process, including work in nested scopes and threads.
+_active = set()
 _lock = RLock()
+
+
+def _block_external(source=None):
+    with _lock:
+        observers = _active if source is None else _active | {source}
+        if not observers:
+            return
+        for guard in observers:
+            guard.external_calls += 1
+    raise RuntimeError("external call blocked")
+
+
+def _block_write(source=None):
+    with _lock:
+        observers = _active if source is None else _active | {source}
+        for guard in observers:
+            guard.business_writes += 1
+    raise RuntimeError("business write blocked")
 
 
 def prepare_review(action, *, send=False):
     """An accidental send is counted and blocked even if no guard is active."""
     if send:
-        with _lock:
-            (_active[-1] if _active else Guard()).write(action)
+        _block_write()
     return {"action": action, "sent": False}
 
 
 def _audit(event, args):
     if event.startswith("socket."):
-        with _lock:
-            if _active:
-                _active[-1].external()
+        _block_external()
 
 
 sys.addaudithook(_audit)
@@ -53,7 +68,7 @@ sys.addaudithook(_audit)
 def offline():
     guard = Guard()
     with _lock:
-        _active.append(guard)
+        _active.add(guard)
     try:
         yield guard
     finally:

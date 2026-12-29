@@ -8,6 +8,7 @@ import socket
 import sys
 import tempfile
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import redirect_stderr, redirect_stdout, suppress
 from functools import partial
 from itertools import permutations
@@ -205,6 +206,41 @@ class OutputTests(unittest.TestCase):
                     self.assertEqual(list(Path(tmp).iterdir()), [])
         self.assertEqual(self.source.read_bytes(), self.before)
         self.assertEqual(cli("replay", self.source, "--out", self.target)[0], 0)
+
+    def test_nested_offline_scopes_cannot_hide_attempts_from_replay(self):
+        def adapter(action):
+            with offline() as inner:
+                with suppress(RuntimeError):
+                    sys.audit("socket.synthetic_probe")
+                with suppress(RuntimeError):
+                    prepare_review(action, send=True)
+            self.assertEqual((inner.external_calls, inner.business_writes), (1, 1))
+            return prepare_review(action)
+
+        with patch("blackbox.engine.prepare_review", adapter):
+            code, out, err = cli("replay", self.source, "--out", self.target)
+        self.assertEqual(code, 2)
+        self.assertEqual(out, "")
+        self.assertIn("external_calls=1 business_writes=1", err)
+        self.assertFalse(self.target.exists())
+        self.assertEqual(self.source.read_bytes(), self.before)
+        code, out, err = cli("replay", self.source)
+        self.assertEqual((code, err), (0, ""))
+        self.assertIn("external_calls=0 business_writes=0", out)
+
+    def test_worker_attempts_count_once_in_each_active_scope(self):
+        with ThreadPoolExecutor(max_workers=1) as pool, offline() as outer:
+            with self.assertRaisesRegex(RuntimeError, "external call blocked"):
+                pool.submit(sys.audit, "socket.synthetic_probe").result()
+            with offline() as inner:
+                with self.assertRaisesRegex(RuntimeError, "external call blocked"):
+                    pool.submit(sys.audit, "socket.synthetic_probe").result()
+                with self.assertRaisesRegex(RuntimeError, "business write blocked"):
+                    pool.submit(prepare_review, "TEST", send=True).result()
+            with self.assertRaisesRegex(RuntimeError, "business write blocked"):
+                pool.submit(prepare_review, "TEST", send=True).result()
+        self.assertEqual((inner.external_calls, inner.business_writes), (1, 1))
+        self.assertEqual((outer.external_calls, outer.business_writes), (2, 2))
 
     def test_caught_socket_event_after_staging_prevents_publication(self):
         def checked(folder, artifacts):
