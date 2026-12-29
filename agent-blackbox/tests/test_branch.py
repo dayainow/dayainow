@@ -271,6 +271,63 @@ class BranchTests(unittest.TestCase):
             self.assertEqual(played[-1]["result"], dict(expected, targets=targets,
                                                         invalid_qty_ids=["A3", "Z7"]))
 
+    def test_quantity_conflict_and_missing_value_can_target_the_same_receipt(self):
+        with offline() as guard:
+            for missing in ("G1", "H2"):
+                rows = [dict(id="G1", qty=79), dict(id="G1", qty=80),
+                        dict(id="H2", qty=20), dict(id=missing)]
+                checks = dict(conflict_ids=["G1"], invalid_qty_ids=[missing])
+                for order, cut in product(permutations(rows), range(1, 5)):
+                    with self.subTest(order=order, cut=cut):
+                        events = record(dict(case_id="Q100", ordered=100, billed=100,
+                                             receipts=list(order[:cut]), complete=cut == 4))
+                        if cut < 4:
+                            page = dict(receipts=list(order[cut:]), complete=True)
+                            events = branch(encode(events), page)
+                        played = replay(encode(events))
+                        result = played[-2]["result"]
+                        self.assertEqual(result["issues"],
+                                         ["CONFLICTING_RECEIPT", "INVALID_RECEIPT_QTY"])
+                        self.assertEqual(result["evidence_ids"], ["G1", "H2"])
+                        self.assertEqual((result["decision"], result["received"], result["gap"],
+                                          result["observed"]), ("NEEDS_DATA", None, None, None))
+                        for key, ids in checks.items():
+                            self.assertEqual(result[key], ids)
+                        self.assertEqual(played[-1]["input"], dict(checks, decision="NEEDS_DATA"))
+                        self.assertEqual(played[-1]["result"],
+                                         dict(checks, action="REVIEW_CONFLICTS", sent=False))
+        self.assertEqual((guard.external_calls, guard.business_writes), (0, 0))
+
+    def test_correcting_one_quantity_problem_leaves_the_other_for_review(self):
+        source = record(dict(case_id="Q100", ordered=100, billed=100,
+                             receipts=[dict(id="H2", qty=20)], complete=False))
+        before = encode(source)
+
+        def substitute(*quantities):
+            rows = [dict(id="G1") if q is None else dict(id="G1", qty=q) for q in quantities]
+            return replay(encode(branch(before, dict(complete=True, receipts=rows))))
+
+        with offline() as guard:
+            for played, review in (
+                (substitute(79, 80, 80), dict(action="REVIEW_CONFLICTS", conflict_ids=["G1"])),
+                (substitute(80, 80, None), dict(action="VERIFY_FIELDS", invalid_qty_ids=["G1"])),
+            ):
+                result = played[-2]["result"]
+                self.assertEqual((result["decision"], result["received"], result["gap"]),
+                                 ("NEEDS_DATA", None, None))
+                self.assertEqual(played[-1]["result"], dict(review, sent=False))
+
+            low, high = substitute(79, 79, 79), substitute(80, 80, 80)
+            for played, expected in ((low, ("HOLD", 99, 1)), (high, ("MATCHED", 100, 0))):
+                result = played[-2]["result"]
+                self.assertEqual(result["duplicates"], 2)
+                self.assertEqual((result["decision"], result["received"], result["gap"]), expected)
+            diff = compare(low, high)
+            self.assertEqual((diff["first_observation"], diff["first_impact"]), (3, 4))
+            self.assertEqual(diff["receipt_note"], "전표별 수량 변화 · G1 79→80개")
+            self.assertEqual(encode(source), before)
+        self.assertEqual((guard.external_calls, guard.business_writes), (0, 0))
+
     def test_duplicate_and_conflicting_receipts_across_page_boundaries(self):
         # Only the ID on the 8-unit pair changes between control and conflict.
         orders = sorted(set(permutations((7, 7, 8, 8, 11))))
