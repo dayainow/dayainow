@@ -12,6 +12,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from blackbox.__main__ import main
+from blackbox.compare import compare
 from blackbox.engine import Fixture, ReplayError, branch, encode, record, replay
 from blackbox.offline import offline, prepare_review
 
@@ -88,6 +89,29 @@ class IntegrityTests(unittest.TestCase):
             self.assert_rejected(encode(self.events), 3, "input")
         self.assertEqual((guard.external_calls, guard.business_writes), (0, 0))
 
+    def test_only_an_omitted_fixture_cursor_defaults_to_p2(self):
+        with offline() as guard:
+            for extra, expected in [({}, "P2"), ({"next_cursor": "P9"}, "P9")]:
+                source = record(dict(CASE, **extra))
+                raw = encode(source)
+                played = replay(raw)
+                fork = replay(encode(branch(raw, PAGE)))
+                for rows in (source, played, fork):
+                    self.assertEqual(rows[1]["result"]["next_cursor"], expected)
+                    self.assertEqual(rows[2]["input"]["cursor"], expected)
+                self.assertEqual(played[-2]["result"]["decision"], "NEEDS_DATA")
+                self.assertEqual(fork[-2]["result"]["decision"], "MATCHED")
+                self.assertEqual(encode(source), raw)
+                diff = compare(self.events, played)
+                self.assertEqual(diff["first_observation"], 2 if extra else None)
+                self.assertIsNone(diff["first_impact"])
+                self.assertIn("다음 페이지 P2", diff["rows"][1]["left"])
+                self.assertIn(f"다음 페이지 {expected}", diff["rows"][1]["right"])
+            for cursor in (None, "", False, CANARY):
+                with self.assertRaisesRegex(ReplayError, "#2 "):
+                    record(dict(CASE, next_cursor=cursor))
+        self.assertEqual((guard.external_calls, guard.business_writes), (0, 0))
+
     def test_normalization_ignores_object_order_only(self):
         row = self.events[2]
         row["input"] = dict(reversed(list(row["input"].items())))
@@ -137,6 +161,26 @@ class OutputTests(unittest.TestCase):
         self.target = self.source.with_name("new.jsonl")
         self.before = encode(record(CASE))
         self.source.write_bytes(self.before)
+
+    def test_completed_page_with_a_cursor_fails_before_quantities_are_confirmed(self):
+        full = dict(CASE, complete=True, receipts=CASE["receipts"] + PAGE["receipts"])
+        payload = self.source.with_name("input.json")
+        for cursor in ("P9", "", 0, False, {}, CANARY):
+            rows = record(full)
+            rows[1]["result"]["next_cursor"] = cursor
+            for seq, args, raw in [
+                (2, ("record", "--input"), json.dumps(dict(full, next_cursor=cursor)).encode()),
+                (2, ("replay",), encode(rows)),
+                (3, ("branch", self.source, "--response"), json.dumps(dict(PAGE, next_cursor=cursor)).encode()),
+            ]:
+                with self.subTest(command=args[0], cursor_type=type(cursor).__name__):
+                    payload.write_bytes(raw)
+                    code, out, err = cli(*args, payload, "--out", self.target)
+                    self.assertEqual((code, out), (2, ""))
+                    self.assertEqual(err.strip(), f"REPLAY_UNAVAILABLE #{seq} inconsistent page boundary")
+                    self.assertFalse(self.target.exists())
+                    self.assertEqual(payload.read_bytes(), raw)
+                    self.assertEqual(self.source.read_bytes(), self.before)
 
     def test_replay_explains_order_mismatch_without_changing_saved_decision(self):
         for ordered, complete, decision, delta in [(34, True, "HOLD", 1), (36, True, "HOLD", -1),

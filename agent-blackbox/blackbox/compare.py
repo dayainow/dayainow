@@ -36,7 +36,7 @@ def summary(row, *, show_evidence=False):
         entries = result["receipts"] or []
         items = [f'{r["id"] or "ID 누락"} {value(r["qty"])}' if r else "전표 오류"
                  for r in entries]
-        status = "다음 페이지" if result["next_cursor"] else (
+        status = f'다음 페이지 {result["next_cursor"]}' if result["next_cursor"] else (
             "조회 완료" if result["complete"] else "완료 여부 미상")
         return (", ".join(items) or ("전표 없음" if result["receipts"] == [] else "자료 누락")) + " · " + status
     if step == "completeness":

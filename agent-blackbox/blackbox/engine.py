@@ -54,13 +54,19 @@ def clean_receipts(entries):
     ]
 
 
-def page(raw, seq):
+def page(raw, seq, *, default_cursor=None):
     # Check the outcome before normalization drops unrelated input fields.
     if raw.get("error") is not None or raw.get("status", "ok") != "ok":
         raise ReplayError(seq, "invalid receipt outcome")
     complete = raw.get("complete")
+    # An explicit null ends pagination. Only a fixture can supply an omitted cursor.
+    cursor = raw.get("next_cursor", default_cursor if complete is False else None)
+    if (cursor is not None) != (complete is False):
+        raise ReplayError(seq, "inconsistent page boundary")
+    if cursor is not None and safe_id(cursor) is None:
+        raise ReplayError(seq, "invalid next_cursor")
     return {"receipts": clean_receipts(raw.get("receipts")),
-            "next_cursor": safe_id(raw.get("next_cursor")),
+            "next_cursor": cursor,
             "complete": complete if type(complete) is bool else None}
 
 
@@ -79,9 +85,7 @@ class Fixture:
         if step == "invoice":
             return {"result": invoice(self.case)}
         if request["cursor"] is None:
-            result = page(self.case, seq)
-            result["next_cursor"] = "P2" if result["complete"] is False else None
-            return {"result": result}
+            return {"result": page(self.case, seq, default_cursor="P2")}
         raise TimeoutError
 
 
@@ -138,11 +142,7 @@ class Tape:
         # response to that request can only have come from a substitution.
         if request["cursor"] is not None and "change" not in event:
             raise ReplayError(seq, "missing branch metadata")
-        model = page(data, seq)
-        cursor = model["next_cursor"]
-        if (cursor and model["complete"] is not False) or (not cursor and model["complete"] is False):
-            raise ReplayError(seq, "inconsistent page boundary")
-        return {"result": model}
+        return {"result": page(data, seq)}
 
 
 def valid_run(value):
@@ -287,7 +287,7 @@ def branch(raw, response):
     if not isinstance(response, dict):
         raise ReplayError(3, "invalid replacement")
     change = page(response, 3)
-    if change["complete"] is not True or response.get("next_cursor") is not None:
+    if change["complete"] is not True:
         raise ReplayError(3, "expected a complete replacement page")
     return run(Tape(raw), replacement=change)
 
