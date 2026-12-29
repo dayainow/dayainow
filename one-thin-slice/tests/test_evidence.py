@@ -67,6 +67,20 @@ class SavedOutput(unittest.TestCase):
         self.assertIn("```sh\npython3 -B demo.py\n```", readme)
         self.assertIn(f"```text\n{self.run_demo()}```", readme)
 
+    def test_walkthrough_matches_saved_runs(self):
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        section = readme.partition("## 90-second walkthrough\n")[2].split("\n## ", 1)[0]
+        commands, _, notes = section.partition("```sh\n")[2].partition("```")
+        self.assertEqual(commands.splitlines(), [
+            "python3 -B demo.py first",
+            "python3 -B demo.py first",
+            "python3 -B demo.py final",
+        ])
+        # The Markdown table escapes the pipe characters in the CLI output.
+        final = (ROOT / "evidence/final.txt").read_text(encoding="utf-8").splitlines()
+        for cue in (final[0].split(" | ")[1], final[1], final[3]):
+            self.assertIn(f"`{cue}`", notes.replace(r"\|", "|"))
+
     def test_documented_filters_each_select_tests(self):
         # Multiple -k options are combined with OR, so check them separately.
         for doc in ("README.md", "LAB.ko.md"):

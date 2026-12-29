@@ -72,7 +72,17 @@ python3 -B -m unittest discover -s tests -k waiter -v
 
 ## 90-second walkthrough
 
-- **0–15 s** — Show the question at the top. Ask whether hiding a booked hour on one screen protects the other applicant.
-- **15–60 s** — Run `python3 -B demo.py first` twice. Show how [10 reappears](evidence/first.txt). Run `python3 -B demo.py final` and point to the [rejected request for 11](evidence/final.txt).
-- **60–80 s** — Read the first line of the final run. One success, one duplicate, one stored row. Show the [primary key](storage.py) and explain why both applicants could see 10 open.
-- **80–90 s** — Explain the boundary. This local experiment says nothing about distributed load, real customers or productivity gains.
+Run these commands in order during the demo. The first command repeats to show what happens after a restart.
+
+```sh
+python3 -B demo.py first
+python3 -B demo.py first
+python3 -B demo.py final
+```
+
+| Time | What to show |
+| --- | --- |
+| 0–15 s | Two people see 10:00 open. If one books it, what stops the other? |
+| 15–60 s | Compare the last line of the [first run](evidence/first.txt) with the first line of the second. The 10:00 slot reappears. In the [final run](evidence/final.txt), point to `Reopened \| open: 09 11` and `11 \| direct request: maintenance`. |
+| 60–80 s | Read `booked=1 duplicate=1 rows=1`. Both callers checked before either wrote. The [primary key](storage.py) lets only one insert succeed. |
+| 80–90 s | This is one local room. Distributed load, customer outcomes and productivity gains remain untested. |
