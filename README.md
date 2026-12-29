@@ -68,6 +68,18 @@ AI Workflow  Cursor · MCP · Figma MCP · 역할 분리 에이전트 · Skill/R
 
 ---
 
+<!-- one-thin-slice:start -->
+## 역량 개발
+
+### [One Thin Slice](./one-thin-slice/README.md) · 요구사항이 바뀌어도 지켜야 할 동작
+
+두 사람이 같은 회의실의 10시를 빈 시간으로 보고 동시에 신청하면 어떻게 될까요? 첫 예약에서 출발해 재시작, 동시 신청, 시설 점검을 차례로 실험했습니다. 두 연결에서 **성공 1건, 중복 안내 1건, 저장 1행**을 확인하고, 점검 중인 11시를 직접 신청해도 차단되는지 검증했습니다.
+
+[90초 시연](./one-thin-slice/README.md#90-second-walkthrough) · [설계와 실측](./one-thin-slice/LAB.ko.md) · [실행 결과](./one-thin-slice/evidence/final.txt) · [업무에 쓰는 한 장 양식](./one-thin-slice/ONE_DEPTH.md)
+<!-- one-thin-slice:end -->
+
+---
+
 ## 오픈소스 — 개발 자동화 & 워크플로
 
 제품 개발 중 만들어 검증한 도구입니다. 팀에 **이식 가능한 패키지·템플릿** 형태로 공개합니다.

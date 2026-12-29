@@ -1,0 +1,56 @@
+# One Thin Slice
+
+Two people see 10:00 open. Both book it. Who gets the room?
+
+Run one small workflow from the first in-memory booking to two competing SQLite connections and a maintenance window. Each step answers a new question while keeping the first booking test.
+
+```sh
+python3 -B demo.py
+```
+
+Run inside `one-thin-slice/` with Python 3.9+ and SQLite 3.24+ using the standard library. No install, credentials or server. Each run starts in a fresh temporary directory.
+
+```text
+10 | booked=1 duplicate=1 rows=1
+Reopened | open: 09 11
+Maintenance at 11 | open: 09
+11 | direct request: maintenance
+10 | retry: already booked
+Stored: 10
+Maintenance off | open: 09 11
+```
+
+**Scope** — One synthetic room, one day, three fixed hours. Both connections run locally. Maintenance is a rule supplied to the booking application. An existing reservation that overlaps maintenance is out of scope.
+
+[한국어 실습](LAB.ko.md) · [한 장짜리 업무 양식](ONE_DEPTH.md) · [Saved output](evidence/final.txt) · [90-second walkthrough](#90-second-walkthrough)
+
+## 한국어 빠른 시작
+
+`one-thin-slice` 폴더에서 `python3 -B demo.py`를 실행하세요. 두 신청자가 10시를 빈 시간으로 확인한 뒤 한 명만 성공합니다. 11시 점검을 켜면 직접 신청도 막힙니다. 마지막 두 줄에서 10시 예약이 유지되고 점검 해제 후 11시가 다시 열리는지 확인하세요.
+
+## Reproduce the changes
+
+| Question | Command | What to inspect |
+| --- | --- | --- |
+| Can one person book twice? | `python3 -B demo.py first` | [First run](evidence/first.txt) · Run it again. The in-memory reservation disappears. |
+| What if both people saw the same opening? | `python3 -B demo.py durable` | [Two connections](evidence/durable.txt) · Both read before either writes. One row survives reopening. |
+| Can someone bypass the list? | `python3 -B demo.py final` | [Direct request](evidence/final.txt) · A request for 11 fails even when sent directly. |
+
+Run the full suite, including the separate-process restart, lock contention and saved CLI output checks.
+
+```sh
+python3 -B -m unittest discover -s tests -v
+```
+
+## Where the guarantee lives
+
+[The demo](demo.py) waits at a barrier after both readers see 10 open. A second availability lookup could still return the same answer to both. [SQLite](storage.py) enforces a primary key on the hour at insertion. Only a conflict on that key produces the duplicate result. A locked database raises an error.
+
+[The room](booking.py) checks maintenance when listing and booking. The rule can change without rewriting reservations. Every caller must use the same policy. The [restart test](tests/test_storage.py) opens a database written by another process. The demo deletes its temporary database on exit.
+
+## 90-second walkthrough
+
+- **0–15 s** — Show the question at the top. Ask whether hiding a booked hour on one screen protects the other applicant.
+- **15–60 s** — Run `first` twice, then `final`. Point to the returning 10, the two competing requests and the rejected direct request for 11.
+- **60–80 s** — Read the counts aloud. One success, one duplicate, one stored row. Show the primary key and the [lock test](tests/test_storage.py).
+- **80–90 s** — Explain the boundary. This local experiment says nothing about distributed load, real customers or productivity gains.
