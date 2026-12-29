@@ -118,6 +118,43 @@ class BranchTests(unittest.TestCase):
                 self.assertEqual((result["decision"], result["gap"], result["duplicates"]),
                                  (decision, gap, duplicates))
 
+    def test_stopping_at_the_billed_quantity_can_change_the_review(self):
+        # Simulate stopping early by marking the first page complete in a separate run.
+        changes = {"decision": 0, "gap": 0, "draft": 0}
+        with offline() as guard:
+            hold = dict(action="REVIEW_QUANTITIES", sent=False)
+            conflict = dict(action="REVIEW_CONFLICTS", conflict_ids=["G1"], sent=False)
+            for subtotal, verdict, review in [(100, "MATCHED", dict(action="NO_REVIEW", sent=False)),
+                                              (101, "HOLD", hold)]:
+                first = [dict(id="G1", qty=subtotal)]
+                case = dict(case_id="T100", ordered=100, billed=100, receipts=first)
+                early = record(dict(case, complete=True))
+                source = record(dict(case, complete=False))
+                raw = encode(source)
+                result = replay(raw)[-2]["result"]
+                self.assertEqual((result["decision"], result["observed"], result["received"], result["gap"]),
+                                 ("NEEDS_DATA", subtotal, None, None))
+                self.assertEqual(source[-1]["result"], dict(action="VERIFY_RECEIPTS", sent=False))
+                for last, expected, expected_draft in [
+                    ([], (verdict, subtotal, 100 - subtotal, 0), review),
+                    (first, (verdict, subtotal, 100 - subtotal, 1), review),
+                    ([dict(id="G2", qty=1)], ("HOLD", subtotal + 1, 100 - (subtotal + 1), 0), hold),
+                    ([dict(id="G1", qty=99)], ("NEEDS_DATA", None, None, 0), conflict),
+                ]:
+                    with self.subTest(subtotal=subtotal, last=last):
+                        fork = branch(raw, dict(complete=True, receipts=last))
+                        played = replay(encode(fork))
+                        result, draft = played[-2]["result"], played[-1]["result"]
+                        self.assertEqual((result["decision"], result["received"], result["gap"],
+                                          result["duplicates"]), expected)
+                        self.assertEqual(draft, expected_draft)
+                        for key in ("decision", "gap"):
+                            changes[key] += result[key] != early[-2]["result"][key]
+                        changes["draft"] += draft != early[-1]["result"]
+                self.assertEqual(encode(source), raw)
+        self.assertEqual(changes, {"decision": 3, "gap": 4, "draft": 3})
+        self.assertEqual((guard.external_calls, guard.business_writes), (0, 0))
+
     def test_timeout_resolution_keeps_only_the_conflicting_receipt_for_review(self):
         pairs = [("G1", 80), ("G1", 20), ("H2", 50)]
         with offline() as guard:
