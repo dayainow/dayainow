@@ -2,6 +2,7 @@
 
 import sqlite3
 from contextlib import closing, contextmanager
+from pathlib import Path
 
 
 class SQLite:
@@ -31,8 +32,18 @@ class SQLite:
         return result.rowcount == 1
 
 
+def initialize(path):
+    """Create a fresh booking database without adopting an existing file."""
+    path = Path(path).absolute()
+    path.touch(exist_ok=False)
+    with closing(sqlite3.connect(path)) as db:
+        db.execute("CREATE TABLE reservations (hour TEXT PRIMARY KEY NOT NULL)")
+
+
 @contextmanager
 def connect(path, timeout=5.0):
-    with closing(sqlite3.connect(path, timeout=timeout)) as db:
-        db.execute("CREATE TABLE IF NOT EXISTS reservations (hour TEXT PRIMARY KEY NOT NULL)")
+    """Open an existing database without recreating missing booking data."""
+    uri = Path(path).absolute().as_uri() + "?mode=rw"
+    with closing(sqlite3.connect(uri, uri=True, timeout=timeout)) as db:
+        db.execute("SELECT hour FROM reservations LIMIT 0")
         yield SQLite(db)

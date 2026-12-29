@@ -6,7 +6,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from booking import Memory, Room
-from storage import connect
+from storage import connect, initialize
 
 
 class Maintenance(unittest.TestCase):
@@ -26,6 +26,7 @@ class Maintenance(unittest.TestCase):
             closed = {h for h in hours if schedule[h] == "maintenance"}
             for target in hours:
                 path = Path(folder.name) / f"{index}-{target}.sqlite"
+                initialize(path)
                 expected = taken | ({target} if target in free else set())
                 remaining = [h for h in free if h != target]
                 after_maintenance = [h for h in hours if h not in expected]
@@ -45,6 +46,7 @@ class Maintenance(unittest.TestCase):
     def test_direct_request_and_existing_booking(self):
         with TemporaryDirectory() as folder:
             path = Path(folder) / "room.sqlite"
+            initialize(path)
             with connect(path) as store:
                 self.assertEqual(Room(store).book("10"), "booked")
             with connect(path) as store:
@@ -60,6 +62,7 @@ class Maintenance(unittest.TestCase):
     def test_maintenance_precedes_write_lock(self):
         with TemporaryDirectory() as folder:
             path = Path(folder) / "room.sqlite"
+            initialize(path)
             with connect(path) as writer, connect(path, timeout=0) as other:
                 self.assertEqual(Room(writer).book("10"), "booked")
                 writer.connection.execute("BEGIN IMMEDIATE")

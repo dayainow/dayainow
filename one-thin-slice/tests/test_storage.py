@@ -14,7 +14,7 @@ from unittest.mock import Mock, patch
 
 from booking import Room
 from demo import durable, race
-from storage import connect
+from storage import connect, initialize
 from test_booking import check_first_booking
 
 
@@ -31,16 +31,42 @@ class DiskBooking(unittest.TestCase):
         folder = TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.path = Path(folder.name) / "room.sqlite"
+        initialize(self.path)
 
     def test_first_booking_still_works(self):
         with connect(self.path) as store:
             check_first_booking(self, Room(store))
+
+    def test_reopen_rejects_damaged_copies_without_replacing_them(self):
+        with connect(self.path) as store:
+            self.assertEqual(Room(store).book("10"), "booked")
+        with self.assertRaises(FileExistsError):
+            initialize(self.path)
+        original = self.path.read_bytes()
+        copy = self.path.with_name("damaged.sqlite")
+        for data in (b"", original[:120], b"not a database"):
+            with self.subTest(size=len(data)):
+                copy.write_bytes(data)
+                with self.assertRaises(sqlite3.DatabaseError):
+                    with connect(copy) as store:
+                        Room(store).available()
+                self.assertEqual(copy.read_bytes(), data)
+        with connect(self.path) as store:
+            self.assertEqual(Room(store).available(), ["09", "11"])
+
+    def test_reopen_missing_database_does_not_create_it(self):
+        missing = self.path.with_name("missing.sqlite")
+        with self.assertRaises(sqlite3.OperationalError):
+            with connect(missing) as store:
+                Room(store).available()
+        self.assertFalse(missing.exists())
 
     def test_two_connections_see_free_then_race(self):
         hours = ("09", "10", "11")
         for first, second in product(hours, repeat=2):
             with self.subTest(first=first, second=second):
                 path = self.path.with_name(f"{first}-{second}.sqlite")
+                initialize(path)
                 results = race(path, first, second)
                 if first == second:
                     self.assertEqual(results, ["already booked", "booked"])
@@ -147,6 +173,7 @@ with connect(sys.argv[1]) as store:
         for stage, expected in (("before", {"10"}), ("after", {"09", "10"})):
             with self.subTest(exit_stage=stage):
                 path = self.path.with_name(stage + ".sqlite")
+                initialize(path)
                 result = subprocess.run(
                     [sys.executable, "-B", "-c", child, str(path), stage],
                     cwd=Path(__file__).resolve().parents[1], timeout=15,

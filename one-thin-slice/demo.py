@@ -5,7 +5,7 @@ from tempfile import TemporaryDirectory
 from threading import Barrier
 
 from booking import Memory, Room
-from storage import connect
+from storage import connect, initialize
 
 
 def first():
@@ -65,6 +65,7 @@ if __name__ == "__main__":
     else:
         with TemporaryDirectory() as folder:
             database = Path(folder) / "room.sqlite"
+            initialize(database)
             durable(database)
             if args.stage == "final":
                 maintenance(database)
