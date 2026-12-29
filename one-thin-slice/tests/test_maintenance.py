@@ -80,6 +80,25 @@ class Maintenance(unittest.TestCase):
             self.assertEqual(Room(store).available(), ["09", "11"])
             self.assertEqual(Room(store).book("11"), "booked")
 
+    def test_shared_database_does_not_share_maintenance(self):
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / "room.sqlite"
+            initialize(path)
+            with connect(path) as first, connect(path) as second:
+                self.assertEqual(Room(first).book("10"), "booked")
+                closed = {"11"}
+                for store in (first, second):
+                    room = Room(store, maintenance=closed)
+                    self.assertEqual(room.available(), ["09"])
+                    self.assertEqual(room.book("11"), "maintenance")
+                self.assertEqual(first.occupied(), {"10"})
+
+                # Same second connection, now with the application rule omitted.
+                unchecked = Room(second)
+                self.assertEqual(unchecked.available(), ["09", "11"])
+                self.assertEqual(unchecked.book("11"), "booked")
+                self.assertEqual(first.occupied(), {"10", "11"})
+
     def test_maintenance_precedes_write_lock(self):
         with TemporaryDirectory() as folder:
             path = Path(folder) / "room.sqlite"

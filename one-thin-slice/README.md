@@ -50,7 +50,9 @@ python3 -B -m unittest discover -s tests -v
 
 [The demo](demo.py) waits at a barrier after both readers see 10 open. A second availability lookup could still return the same answer to both. [SQLite](storage.py) enforces a primary key on the hour at insertion. Only a conflict on that key produces the duplicate result. A locked database raises an error.
 
-[The room](booking.py) checks maintenance when listing and booking. The rule can change without rewriting reservations. Every caller must use the same policy. The [restart tests](tests/test_storage.py) cover a normal exit and abrupt child process exits just before and after commit. Power loss is untested. The demo deletes its temporary database on exit.
+[The room](booking.py) checks maintenance when listing and booking. The rule can change without rewriting reservations. Every caller must use the same policy. A [second caller](tests/test_maintenance.py) that omits the rule can still see and book 11 in the same database.
+
+The [restart tests](tests/test_storage.py) cover a normal exit and abrupt child process exits just before and after commit. Power loss is untested. The demo deletes its temporary database on exit.
 
 For a new file, call `initialize(path)` once before opening connections. It builds the table in a temporary database, closes it, then creates a hard link at the requested path. If two callers race to create the same file, one gets `FileExistsError` and both can open the finished database.
 
