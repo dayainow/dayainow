@@ -9,7 +9,8 @@ from pathlib import Path
 
 from .compare import as_text, compare, run_report
 from .demo import EXAMPLES, demo
-from .engine import ReplayError, branch, canonical, encode, load, parse, record, replay, save
+from .engine import (ReplayError, branch, canonical, encode, load, parse, record,
+                     replay, save, verify_staged)
 from .offline import offline
 
 
@@ -37,14 +38,17 @@ def args_for(argv):
 
 
 @contextmanager
-def staged_output(target):
+def staged_output(target, events):
     """Expose a complete trace only after all checks pass, without overwriting a competing file."""
     if target is None:
-        yield None
+        yield
         return
     with tempfile.TemporaryDirectory(dir=target.parent, prefix=".blackbox-") as folder:
         pending = Path(folder) / "trace.jsonl"
-        yield pending
+        data = encode(events)
+        save(pending, data)
+        yield
+        verify_staged(pending.parent, {pending: data})
         # Same filesystem as target. link() fails if the destination already exists.
         os.link(pending, target)
 
@@ -66,9 +70,7 @@ def execute(args):
         else:
             events = replay(before)
     report = canonical(run_report(events))
-    with staged_output(args.out) as pending:
-        if pending is not None:
-            save(pending, encode(events))
+    with staged_output(args.out, events):
         if args.cmd != "record" and args.source.read_bytes() != before:
             raise ReplayError(1, "source bytes changed")
     return report

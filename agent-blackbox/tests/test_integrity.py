@@ -376,6 +376,48 @@ class OutputTests(unittest.TestCase):
         self.assertEqual((code, out), (2, ""))
         self.assertIn("#3 compare the original on the left", err)
 
+    def test_cli_rechecks_staged_trace_even_when_the_write_succeeds(self):
+        case = self.source.with_name("case.json")
+        page = self.source.with_name("page.json")
+        case.write_text(json.dumps(CASE))
+        page.write_text(json.dumps(PAGE))
+        inputs = {p: p.read_bytes() for p in (case, page, self.source)}
+        other = self.source.with_name("other.jsonl")
+        for args in (("record", "--input", case), ("replay", self.source),
+                     ("branch", self.source, "--response", page)):
+            for fault in ("substitute", "truncate", "missing", "symlink", "hardlink"):
+                with self.subTest(command=args[0], fault=fault):
+                    def alter(path, data):
+                        save(path, data)
+                        if fault == "substitute":
+                            receipt = b'"X2"' if args[0] == "branch" else b'"X1"'
+                            changed = data.replace(receipt, b'"X9"')
+                            original = replay(data)[-2]["result"]
+                            swapped = replay(changed)[-2]["result"]
+                            self.assertEqual(original["decision"], swapped["decision"])
+                            self.assertNotEqual(original["evidence_ids"], swapped["evidence_ids"])
+                            path.write_bytes(changed)
+                        elif fault == "truncate":
+                            path.write_bytes(data[:25])
+                        elif fault == "missing":
+                            path.unlink()
+                        else:
+                            path.rename(other)
+                            if fault == "symlink":
+                                path.symlink_to(other)
+                            else:
+                                os.link(other, path)
+
+                    with patch("blackbox.__main__.save", side_effect=alter) as writer:
+                        code, out, err = cli(*args, "--out", self.target)
+                    self.assertEqual((code, out), (2, ""))
+                    self.assertIn("verification failed: staged", err)
+                    if fault in ("symlink", "hardlink"):
+                        self.assertEqual(other.read_bytes(), writer.call_args.args[1])
+                        other.unlink()
+                    self.assertEqual(set(self.target.parent.iterdir()), set(inputs))
+                    self.assertEqual({p: p.read_bytes() for p in inputs}, inputs)
+
     def test_failed_output_does_not_leave_a_replayable_or_partial_trace(self):
         for command in ("replay", "branch"):
             for fault in ("changed", "removed", "interrupted"):

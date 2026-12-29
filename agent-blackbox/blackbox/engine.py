@@ -2,6 +2,7 @@
 
 import json
 import re
+import stat
 import uuid
 from pathlib import Path
 
@@ -312,3 +313,14 @@ def save(path, data):
     """Never open an existing trace for writing, including hard links and symlinks."""
     with Path(path).open("xb") as stream:
         stream.write(data)
+
+
+def verify_staged(folder, artifacts):
+    """Check the complete set of independent files against the bytes we intended to save."""
+    if folder.is_symlink() or set(folder.iterdir()) != set(artifacts):
+        raise RuntimeError("verification failed: staged file list")
+    for path, data in artifacts.items():
+        info = path.lstat()
+        if (not stat.S_ISREG(info.st_mode) or info.st_nlink != 1
+                or info.st_size != len(data) or path.read_bytes() != data):
+            raise RuntimeError(f"verification failed: staged file {path.name}")

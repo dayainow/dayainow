@@ -2,14 +2,14 @@
 
 import json
 import os
-import stat
 import tempfile
 import uuid
 from contextlib import suppress
 from pathlib import Path
 
 from .compare import as_text, compare
-from .engine import ReplayError, branch, canonical, encode, load, parse, record, replay, save
+from .engine import (ReplayError, branch, canonical, encode, load, parse, record,
+                     replay, save, verify_staged)
 from .view import render_html
 
 EXAMPLES = Path(__file__).resolve().parents[1] / "examples"
@@ -97,16 +97,6 @@ def sensitivity(source):
     return "\n".join(lines) + "\n"
 
 
-def _verify_staged(folder, artifacts):
-    """Check the whole run after rendering, including files already replayed."""
-    verify(not folder.is_symlink() and set(folder.iterdir()) == set(artifacts), "staged file list")
-    for path, data in artifacts.items():
-        info = path.lstat()
-        verify(stat.S_ISREG(info.st_mode) and info.st_nlink == 1
-               and info.st_size == len(data) and path.read_bytes() == data,
-               f"staged file {path.name}")
-
-
 def _publish(pending, target):
     # Windows rename refuses existing destinations. POSIX can replace an empty
     # directory, so reserve the name exclusively before the final rename.
@@ -131,7 +121,7 @@ def demo(out, guard):
         pending = Path(folder) / "run"
         pending.mkdir()
         report, artifacts = _build_demo(pending, guard)
-        _verify_staged(pending, artifacts)
+        verify_staged(pending, artifacts)
         _publish(pending, target)
     return f"{report}\n{target / 'compare.html'}"
 

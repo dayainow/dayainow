@@ -32,7 +32,7 @@ Run all tests, including the saved evidence checks.
 python3 -B -m unittest discover -s tests -v
 ```
 
-For the individual commands, use fresh output filenames. `record`, `replay` and `branch` stage JSONL in the output directory. After the final checks, a hard link gives the complete file its requested name without replacing an existing file. The output filesystem must support hard links.
+For the individual commands, use fresh output filenames. `record`, `replay` and `branch` stage JSONL in the output directory. Each command checks that the temporary file is a regular file with a single link and exactly matches the bytes it generated. A hard link then gives the file its requested name without replacing an existing file. The output filesystem must support hard links.
 
 ```sh
 python3 -B -m blackbox record S4 --out original.jsonl
