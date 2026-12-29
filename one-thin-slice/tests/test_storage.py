@@ -37,6 +37,22 @@ class DiskBooking(unittest.TestCase):
         with connect(self.path) as store:
             check_first_booking(self, Room(store))
 
+    def test_retry_after_link_failure(self):
+        path = self.path.with_name("retry.sqlite")
+        before = set(path.parent.iterdir())
+        denied = PermissionError("simulated hard link denial")
+        with patch("storage.os.link", side_effect=denied):
+            with self.assertRaises(PermissionError) as caught:
+                initialize(path)
+        self.assertIs(caught.exception, denied)
+        self.assertEqual(set(path.parent.iterdir()), before)
+
+        initialize(path)
+        with connect(path) as store:
+            self.assertEqual(Room(store).book("10"), "booked")
+        with connect(path) as store:
+            self.assertEqual(store.occupied(), {"10"})
+
     def test_concurrent_initializers_can_both_open_the_winning_file(self):
         path = self.path.with_name("new.sqlite")
         ready = Barrier(2, timeout=10)

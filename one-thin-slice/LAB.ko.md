@@ -88,8 +88,10 @@ python3 -B -m unittest discover -s tests -k refresh_after -v
 이제 임시 DB에 표를 만들고 연결을 닫은 뒤 하드 링크로 최종 파일 이름을 붙인다. 먼저 만든 파일은 덮어쓸 수 없다. 하드 링크를 지원하는 로컬 파일 시스템에서 [두 작업이 곧바로 10시를 신청하는 실험](tests/test_storage.py)을 100번 반복했다. 매번 파일 생성은 한 번만 성공했고, 두 신청 중 하나는 성공하고 하나는 중복으로 처리됐다.
 
 ```sh
-python3 -B -m unittest discover -s tests -k concurrent_initializers -v
+python3 -B -m unittest discover -s tests -k concurrent_initializers -k retry_after_link_failure -v
 ```
+
+하드 링크를 만드는 순간에만 권한 오류를 일으켜 봤다. 호출자는 원래 오류를 받았고, 임시 폴더와 대상 파일은 남지 않았다. 오류를 해제하고 같은 경로에서 다시 시작하자 10시 예약이 저장됐고 DB를 다시 열어도 유지됐다.
 
 ### DB가 사라지면 모든 시간이 비어 있을까?
 
