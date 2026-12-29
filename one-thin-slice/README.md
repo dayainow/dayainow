@@ -48,6 +48,14 @@ python3 -B -m unittest discover -s tests -v
 
 [The room](booking.py) checks maintenance when listing and booking. The rule can change without rewriting reservations. Every caller must use the same policy. The [restart test](tests/test_storage.py) opens a database written by another process. The demo deletes its temporary database on exit.
 
+### Which request actually succeeded?
+
+A single row at 10 looks identical after two different outcomes. If the first writer commits, the waiting caller gets `already booked` and writes zero rows. If the first writer rolls back, the same caller gets `booked` and writes one row. [Two tests](tests/test_storage.py) check the caller’s result, its write count and the reopened database.
+
+```sh
+python3 -B -m unittest discover -s tests -k waiter -v
+```
+
 ## 90-second walkthrough
 
 - **0–15 s** — Show the question at the top. Ask whether hiding a booked hour on one screen protects the other applicant.

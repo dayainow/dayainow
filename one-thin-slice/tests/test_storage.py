@@ -2,8 +2,10 @@ import sqlite3
 import subprocess
 import sys
 import unittest
+from concurrent.futures import ThreadPoolExecutor, wait
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from threading import Event
 
 from booking import Room
 from demo import race
@@ -48,3 +50,47 @@ class DiskBooking(unittest.TestCase):
             finally:
                 writer.connection.rollback()
             self.assertEqual(Room(other).book("10"), "booked")
+
+    def check_waiting_booking(self, *, commit, expected):
+        inserting = Event()
+
+        def signal_insert(statement):
+            if statement.lstrip().upper().startswith("INSERT"):
+                inserting.set()
+
+        def apply():
+            with connect(self.path) as other:
+                room = Room(other)
+                self.assertIn("10", room.available())
+                other.connection.set_trace_callback(signal_insert)
+                result = room.book("10")
+                return result, other.connection.total_changes
+
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            with connect(self.path) as writer:
+                db = writer.connection
+                db.execute("BEGIN IMMEDIATE")
+                db.execute("INSERT INTO reservations(hour) VALUES ('10')")
+                pending = pool.submit(apply)
+                if not inserting.wait(timeout=3):
+                    if pending.done():
+                        pending.result()  # Surface any worker exception.
+                    self.fail("second INSERT never started")
+                done, _ = wait([pending], timeout=0.05)
+                if done:
+                    self.fail(f"Request finished before release: {pending.result()}")
+                if commit:
+                    db.commit()
+                else:
+                    db.rollback()
+            self.assertEqual(pending.result(timeout=5), expected)
+
+        with connect(self.path) as reopened:
+            rows = reopened.connection.execute("SELECT hour FROM reservations").fetchall()
+            self.assertEqual(rows, [("10",)])
+
+    def test_waiter_after_commit(self):
+        self.check_waiting_booking(commit=True, expected=("already booked", 0))
+
+    def test_waiter_after_rollback(self):
+        self.check_waiting_booking(commit=False, expected=("booked", 1))
