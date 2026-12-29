@@ -233,6 +233,39 @@ class EvidenceTests(unittest.TestCase):
             self.assertIn("입고 자료 재조회 요청 · 미발송  →  G1 수량 대조 요청 · 미발송", as_text(diff))
         self.assertEqual((guard.external_calls, guard.business_writes), (0, 0))
 
+    def test_conflicting_second_quantity_can_change_without_a_new_business_impact(self):
+        source = read("S4.jsonl")
+        conflicts = {}
+        with offline() as guard:
+            for key, qty in product(("G1", "G2"), range(101)):
+                with self.subTest(key=key, qty=qty):
+                    page = dict(complete=True, receipts=[dict(id=key, qty=qty)])
+                    played = replay(encode(branch(source, page)))
+                    result = played[-2]["result"]
+                    if key == "G2" or qty == 80:
+                        total = 80 + qty if key == "G2" else 80
+                        self.assertEqual(result["decision"], "MATCHED" if total == 100 else "HOLD")
+                        self.assertEqual((result["received"], result["gap"]), (total, 100 - total))
+                        self.assertEqual(result["duplicates"], int(key == "G1"))
+                        continue
+                    # Adding both pages would match at 20. Taking the last value would match at 100.
+                    self.assertEqual(result["decision"], "NEEDS_DATA")
+                    self.assertEqual((result["observed"], result["received"], result["gap"]), (None,) * 3)
+                    self.assertEqual(played[-1]["result"],
+                                     dict(action="REVIEW_CONFLICTS", conflict_ids=["G1"], sent=False))
+                    conflicts[qty] = played
+
+            self.assertEqual(len(conflicts), 100)
+            for qty in sorted(conflicts.keys() - {20}):
+                for a, b in ((20, qty), (qty, 20)):
+                    with self.subTest(left=a, right=b):
+                        diff = compare(conflicts[a], conflicts[b])
+                        self.assertEqual((diff["first_observation"], diff["first_impact"]), (3, None))
+                        self.assertEqual(diff["receipt_note"], "")
+                        self.assertIn(f"G1 {a}개 · 조회 완료  →  G1 {b}개 · 조회 완료", as_text(diff))
+        self.assertEqual(read("S4.jsonl"), source)
+        self.assertEqual((guard.external_calls, guard.business_writes), (0, 0))
+
     def test_lab_redistribution_preserves_the_reversed_order_and_per_id_changes(self):
         case = dict(case_id="R100", ordered=100, billed=100, complete=True,
                     receipts=[dict(id="G2", qty=30), dict(id="G1", qty=70)])
