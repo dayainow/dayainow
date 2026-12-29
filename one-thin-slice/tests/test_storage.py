@@ -4,6 +4,8 @@ import subprocess
 import sys
 import unittest
 from concurrent.futures import ThreadPoolExecutor, wait
+from contextlib import redirect_stdout
+from io import StringIO
 from itertools import product
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -11,7 +13,7 @@ from threading import Barrier, Event
 from unittest.mock import Mock, patch
 
 from booking import Room
-from demo import race
+from demo import durable, race
 from storage import connect
 from test_booking import check_first_booking
 
@@ -64,6 +66,26 @@ class DiskBooking(unittest.TestCase):
                 ready.abort.assert_called_once()
                 with connect(self.path) as store:
                     self.assertEqual(store.occupied(), set())
+
+    def test_second_write_failure_keeps_first_booking_without_summary(self):
+        with connect(self.path) as store:
+            store.connection.execute("""
+                CREATE TRIGGER fail_repeat BEFORE INSERT ON reservations
+                WHEN EXISTS (SELECT 1 FROM reservations WHERE hour = NEW.hour)
+                BEGIN SELECT RAISE(ABORT, 'simulated second write failure'); END
+            """)
+
+        output = StringIO()
+        with redirect_stdout(output):
+            with self.assertRaisesRegex(sqlite3.IntegrityError, "simulated second write failure"):
+                durable(self.path)
+        self.assertEqual(output.getvalue(), "")
+
+        with connect(self.path) as store:
+            rows = store.connection.execute("SELECT hour FROM reservations").fetchall()
+            self.assertEqual(rows, [("10",)])
+            store.connection.execute("DROP TRIGGER fail_repeat")
+            self.assertEqual(Room(store).book("10"), "already booked")
 
     def test_two_processes_see_free_then_race(self):
         ctx = multiprocessing.get_context("spawn")
