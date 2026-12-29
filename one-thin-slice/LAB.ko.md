@@ -32,6 +32,8 @@
 python3 -B -m unittest discover -s tests -v
 ```
 
+개별 실험을 실행할 때는 `OK` 위에 표시되는 테스트 수도 확인한다. Python 3.9와 3.10에서는 `-k`로 지정한 이름이 틀려도 `Ran 0 tests`와 `OK`가 함께 나왔다. 위 전체 검사는 [두 문서의 필터를 하나씩 확인해](tests/test_evidence.py) 한 명령에서 두 필터 중 하나만 잘못된 경우도 찾아낸다.
+
 [업무에 쓸 한 장 양식](ONE_DEPTH.md) · [90초 시연 순서](README.md#90-second-walkthrough)
 
 ## 추가 실험 · 두 사람이 같은 목록을 봤을 때

@@ -1,3 +1,4 @@
+import shlex
 import subprocess
 import sys
 import unittest
@@ -25,3 +26,21 @@ class SavedOutput(unittest.TestCase):
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         self.assertIn("```sh\npython3 -B demo.py\n```", readme)
         self.assertIn(f"```text\n{self.run_demo()}```", readme)
+
+    def test_documented_filters_each_select_tests(self):
+        # Multiple -k options are combined with OR, so check them separately.
+        for doc in ("README.md", "LAB.ko.md"):
+            lines = (ROOT / doc).read_text(encoding="utf-8").splitlines()
+            names = []
+            for line in lines:
+                if line.startswith("python3 -B -m unittest "):
+                    args = shlex.split(line)
+                    names.extend(args[i + 1] for i, arg in enumerate(args) if arg == "-k")
+            self.assertTrue(names, doc)
+            for name in names:
+                with self.subTest(doc=doc, pattern=name):
+                    loader = unittest.TestLoader()
+                    loader.testNamePatterns = [name if "*" in name else f"*{name}*"]
+                    suite = loader.discover(str(ROOT / "tests"))
+                    self.assertFalse(loader.errors)
+                    self.assertGreater(suite.countTestCases(), 0)
