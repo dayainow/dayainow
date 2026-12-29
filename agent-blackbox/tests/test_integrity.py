@@ -8,6 +8,7 @@ import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from functools import partial
+from itertools import permutations
 from pathlib import Path
 from unittest.mock import patch
 
@@ -181,6 +182,71 @@ class OutputTests(unittest.TestCase):
         self.target = self.source.with_name("new.jsonl")
         self.before = encode(record(CASE))
         self.source.write_bytes(self.before)
+
+    def test_named_record_never_chooses_between_duplicate_cases_by_order(self):
+        catalog = self.source.with_name("cases.json")
+        full = dict(CASE, complete=True, receipts=[dict(id="X1", qty=41)])
+        short = dict(full, receipts=[dict(id="X1", qty=40)])
+        other = dict(short, case_id="Q-42")
+        with patch("blackbox.__main__.EXAMPLES", catalog.parent):
+            for order in permutations((full, short, other)):
+                with self.subTest(order=order):
+                    before = json.dumps(order).encode()
+                    catalog.write_bytes(before)
+                    code, out, err = cli("record", "Q-41", "--out", self.target)
+                    self.assertEqual((code, out), (2, ""))
+                    self.assertEqual(err.strip(), "REPLAY_UNAVAILABLE #1 duplicate case ID")
+                    self.assertEqual(set(catalog.parent.iterdir()), {catalog, self.source})
+                    # An unrelated, unique case still identifies one input.
+                    code, out, err = cli("record", "Q-42", "--out", self.target)
+                    self.assertEqual((code, err), (0, ""))
+                    result = replay(self.target.read_bytes())[-2]["result"]
+                    self.assertEqual((result["case_id"], result["decision"], result["received"]),
+                                     ("Q-42", "HOLD", 40))
+                    self.assertEqual(catalog.read_bytes(), before)
+                    self.target.unlink()
+
+    def test_named_record_rejects_unknown_and_malformed_entries_without_echoing_them(self):
+        catalog = self.source.with_name("cases.json")
+        with patch("blackbox.__main__.EXAMPLES", catalog.parent):
+            for key, rows, reason in (
+                ("Q-99", [CASE], "unknown case ID"),
+                (CANARY, [CASE], "unknown case ID"),
+                ("Q-41", [CASE, CASE], "duplicate case ID"),
+                ("Q-41", None, "invalid case list"),
+                ("Q-41", {}, "invalid case list"),
+                ("Q-41", [None, CASE], "invalid case list"),
+                ("Q-41", [{}, CASE], "invalid case list"),
+                ("Q-41", [dict(CASE, case_id=CANARY)], "invalid case list"),
+            ):
+                with self.subTest(reason=reason, rows=rows):
+                    catalog.write_text(json.dumps(rows))
+                    code, out, err = cli("record", key, "--out", self.target)
+                    self.assertEqual((code, out), (2, ""))
+                    self.assertEqual(err.strip(), f"REPLAY_UNAVAILABLE #1 {reason}")
+                    self.assertEqual(set(catalog.parent.iterdir()), {catalog, self.source})
+
+    def test_demo_checks_case_ids_before_writing_any_evidence(self):
+        catalog = self.source.with_name("cases.json")
+        expected = self.source.with_name("expected.json")
+        expected.write_bytes((ROOT / "examples" / "expected.json").read_bytes())
+        cases = json.loads((ROOT / "examples" / "cases.json").read_bytes())
+        with patch("blackbox.demo.EXAMPLES", catalog.parent), patch("blackbox.demo.save") as write:
+            for index, case in enumerate(cases):
+                with self.subTest(index=index):
+                    duplicate = cases.copy()
+                    duplicate[(index + 1) % len(cases)] = case
+                    catalog.write_text(json.dumps(duplicate))
+                    code, out, err = cli("demo", "--out", self.target)
+                    self.assertEqual((code, out), (2, ""))
+                    self.assertEqual(err.strip(), "REPLAY_UNAVAILABLE #1 duplicate case ID")
+                    self.assertEqual(set(catalog.parent.iterdir()), {catalog, expected, self.source})
+            cases[-1]["case_id"] = "S5"
+            catalog.write_text(json.dumps(cases))
+            code, out, err = cli("demo", "--out", self.target)
+            self.assertEqual((code, out, err.strip()), (2, "", "verification failed: fixture IDs"))
+            self.assertEqual(set(catalog.parent.iterdir()), {catalog, expected, self.source})
+            write.assert_not_called()
 
     def test_demo_interrupted_writes_never_publish_partial_evidence(self):
         dest = self.source.with_name("demo")

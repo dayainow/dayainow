@@ -8,7 +8,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 from .compare import as_text, compare, run_report
-from .demo import EXAMPLES, demo
+from .demo import EXAMPLES, demo, named_cases
 from .engine import (ReplayError, branch, canonical, encode, load, parse, record,
                      replay, save, verify_staged)
 from .offline import offline
@@ -68,8 +68,8 @@ def execute(args):
         if args.input:
             case = parse(read_input(args.input, 1, "case"))
         else:
-            cases = parse(read_input(EXAMPLES / "cases.json", 1, "case"))
-            case = next((c for c in cases if c["case_id"] == args.case), None)
+            cases = named_cases(read_input(EXAMPLES / "cases.json", 1, "case"), only=args.case)
+            case = cases[args.case]
         events = record(case)
     else:
         before = read_input(args.source, 1, "source")

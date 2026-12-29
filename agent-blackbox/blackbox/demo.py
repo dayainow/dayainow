@@ -10,9 +10,30 @@ from pathlib import Path
 from .compare import as_text, compare
 from .engine import (ReplayError, branch, canonical, encode, load, parse, record,
                      replay, save, verify_staged)
+from .rules import safe_id
 from .view import render_html
 
 EXAMPLES = Path(__file__).resolve().parents[1] / "examples"
+
+
+def named_cases(raw, *, only=None):
+    """Resolve one named case or the entire demo without relying on list order."""
+    rows = parse(raw)
+    if not isinstance(rows, list):
+        raise ReplayError(1, "invalid case list")
+    cases = {}
+    for row in rows:
+        key = safe_id(row.get("case_id")) if isinstance(row, dict) else None
+        if key is None:
+            raise ReplayError(1, "invalid case list")
+        if only is not None and key != only:
+            continue
+        if key in cases:
+            raise ReplayError(1, "duplicate case ID")
+        cases[key] = row
+    if only is not None and only not in cases:
+        raise ReplayError(1, "unknown case ID")
+    return cases
 
 
 def verify(condition, label):
@@ -135,15 +156,15 @@ def _build_demo(target, guard):
         artifacts[path] = data
         return path
 
-    cases = parse((EXAMPLES / "cases.json").read_bytes())
+    cases = named_cases((EXAMPLES / "cases.json").read_bytes())
     expected = parse((EXAMPLES / "expected.json").read_bytes())
-    verify(len(cases) == len(expected) == 4, "fixture count")
+    verify(isinstance(expected, dict) and cases.keys() == expected.keys() == {"S1", "S2", "S3", "S4"},
+           "fixture IDs")
     originals, checked = {}, []
-    for case in cases:
+    for key, case in cases.items():
         rows = record(case)
         result = rows[-2]["result"]
-        key = result["case_id"]
-        verify(key in expected and canonical(result) == canonical(expected[key]), "case oracle")
+        verify(canonical(result) == canonical(expected[key]), "case oracle")
         path = write(f"{key}.jsonl", encode(rows))
         played = replay(path.read_bytes())
         verify(encode([dict(row, run_id=rows[0]["run_id"]) for row in played]) == encode(rows),
