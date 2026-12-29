@@ -20,3 +20,8 @@ class SavedOutput(unittest.TestCase):
 
     def test_default_runs_final(self):
         self.assertEqual(self.run_demo(), self.run_demo("final"))
+
+    def test_readme_quick_start_matches_demo(self):
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        self.assertIn("```sh\npython3 -B demo.py\n```", readme)
+        self.assertIn(f"```text\n{self.run_demo()}```", readme)
