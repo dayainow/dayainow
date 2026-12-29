@@ -9,6 +9,18 @@
 
 웹 서비스, 모바일 앱, MCP 및 개발 도구를 분야별로 정리했습니다.
 
+<!-- agent-blackbox:start -->
+### AX 실험 · 에이전트 신뢰성
+
+[**Agent Blackbox**](./agent-blackbox/README.md) · Python 표준 라이브러리
+
+청구 100개 중 80개만 보일 때 실제 부족과 조회 중단을 어떻게 구별할까?
+합성 입고 기록을 오프라인에서 재생하고, 두 번째 조회 응답 하나가 판정에 미치는 영향을 추적했습니다.
+같은 판정으로 끝난 두 기록에서 중복 전표도 구분했습니다.
+
+[90초 시연](./agent-blackbox/README.md#90-second-walkthrough) · [실행 결과](./agent-blackbox/evidence/report.txt) · [5가지 가정 비교](./agent-blackbox/evidence/sensitivity.md) · [한국어 실습](./agent-blackbox/LAB.ko.md)
+<!-- agent-blackbox:end -->
+
 ### MCP 서버
 
 | 프로젝트 | 한 줄 소개 | 역할·기술 | 링크 |

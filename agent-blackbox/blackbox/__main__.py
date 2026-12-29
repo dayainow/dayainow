@@ -1,0 +1,79 @@
+"""Local commands. No credentials, HTTP client or business connector."""
+
+import argparse
+import sys
+from pathlib import Path
+
+from .compare import as_text, compare
+from .demo import EXAMPLES, demo
+from .engine import ReplayError, branch, canonical, encode, load, parse, record, replay, save
+from .offline import offline
+
+
+def args_for(argv):
+    parser = argparse.ArgumentParser(prog="python3 -m blackbox")
+    sub = parser.add_subparsers(dest="cmd", required=True)
+    show = sub.add_parser("demo", help="run all checks and save the comparison")
+    show.add_argument("--out", type=Path, help="a new directory, defaults to runs/<id>")
+    create = sub.add_parser("record", help="record a synthetic case")
+    group = create.add_mutually_exclusive_group(required=True)
+    group.add_argument("case", nargs="?")
+    group.add_argument("--input", type=Path)
+    create.add_argument("--out", type=Path, required=True)
+    play = sub.add_parser("replay", help="verify and recompute a recording")
+    play.add_argument("source", type=Path)
+    play.add_argument("--out", type=Path)
+    fork = sub.add_parser("branch", help="replace only the page-two timeout")
+    fork.add_argument("source", type=Path)
+    fork.add_argument("--response", type=Path, default=EXAMPLES / "page-2.json")
+    fork.add_argument("--out", type=Path, required=True)
+    diff = sub.add_parser("diff", help="compare two verified traces")
+    diff.add_argument("source", type=Path)
+    diff.add_argument("other", type=Path)
+    return parser.parse_args(argv)
+
+
+def execute(args):
+    if args.cmd == "record":
+        if args.input:
+            case = parse(args.input.read_bytes())
+        else:
+            cases = parse((EXAMPLES / "cases.json").read_bytes())
+            case = next((c for c in cases if c["case_id"] == args.case), None)
+        events = record(case)
+    else:
+        before = args.source.read_bytes()
+        if args.cmd == "diff":
+            return as_text(compare(load(before), load(args.other.read_bytes())))
+        if args.cmd == "branch":
+            events = branch(before, parse(args.response.read_bytes(), 3))
+        else:
+            events = replay(before)
+    if args.out:
+        save(args.out, encode(events))
+    if args.cmd != "record" and args.source.read_bytes() != before:
+        raise ReplayError(1, "source bytes changed")
+    return canonical(events[-2]["result"])
+
+
+def main(argv=None):
+    args = args_for(argv)
+    try:
+        with offline() as guard:
+            output = demo(args.out, guard) if args.cmd == "demo" else execute(args)
+    except (ReplayError, RuntimeError) as exc:
+        print(exc, file=sys.stderr)
+        return 2
+    except FileExistsError:
+        print("Output exists. Choose a new path.", file=sys.stderr)
+        return 2
+    except OSError:
+        print("Cannot read or write the requested local path.", file=sys.stderr)
+        return 2
+    print(output)
+    print(f"external_calls={guard.external_calls} business_writes={guard.business_writes}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

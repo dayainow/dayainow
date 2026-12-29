@@ -1,0 +1,207 @@
+"""Failure controls for recorded evidence, independent of demo statistics."""
+
+import io
+import json
+import os
+import socket
+import tempfile
+import unittest
+from contextlib import redirect_stderr, redirect_stdout
+from functools import partial
+from pathlib import Path
+from unittest.mock import patch
+
+from blackbox.__main__ import main
+from blackbox.engine import Fixture, ReplayError, branch, encode, record, replay
+from blackbox.offline import offline, prepare_review
+
+ROOT = Path(__file__).resolve().parents[1]
+CASE = {"case_id": "Q-41", "ordered": 41, "billed": 41,
+        "receipts": [{"id": "X1", "qty": 35}], "complete": False}
+PAGE = {"receipts": [{"id": "X2", "qty": 6}], "complete": True}
+CANARY = "synthetic-canary@example.invalid\x1b[31m"
+
+
+def cli(*args):
+    out, err = io.StringIO(), io.StringIO()
+    with redirect_stdout(out), redirect_stderr(err):
+        code = main([str(arg) for arg in args])
+    return code, out.getvalue(), err.getvalue()
+
+
+class IntegrityTests(unittest.TestCase):
+    def setUp(self):
+        self.events = record(CASE)
+
+    def assert_rejected(self, raw, seq, reason):
+        # Substitution must never circumvent validation of the source recording.
+        for operation, args in [(replay, (raw,)), (branch, (raw, PAGE))]:
+            with self.subTest(operation=operation.__name__):
+                with self.assertRaises(ReplayError) as caught:
+                    operation(*args)
+                self.assertEqual(caught.exception.seq, seq)
+                self.assertIn(reason, caught.exception.reason)
+
+    def test_sequence_gaps_repetition_and_truncation(self):
+        rows = self.events
+        self.assert_rejected(encode(rows[:2] + rows[3:]), 3, "seq")
+        self.assert_rejected(encode(rows[:2] + rows[1:]), 3, "seq")
+        self.assert_rejected(encode(rows[:-1]), 6, "missing event")
+        self.assert_rejected(encode(rows + rows[-1:]), 7, "trailing event")
+
+    def test_invalid_header_and_mixed_runs(self):
+        for field, value in [("version", 99), ("version", True), ("seq", 2.0),
+                             ("run_id", "a" * 32), ("tool", "read_invoice"),
+                             ("step", "invoice"), ("kind", "rule"), ("status", "error")]:
+            with self.subTest(field=field):
+                rows = record(CASE)
+                rows[1][field] = value
+                self.assert_rejected(encode(rows), 2, field)
+
+    def test_first_bad_row_wins_even_when_later_rows_are_malformed(self):
+        self.events[1]["input"]["invoice"] = "INV-99"
+        self.assert_rejected(encode(self.events[:2]) + b"broken\n", 2, "input")
+
+    def test_json_ambiguities(self):
+        for bad in [b'{"seq":2,"seq":3}', b'{"qty":NaN}', b'{"qty":1e999}', b'\xff']:
+            self.assert_rejected(encode(self.events[:1]) + bad + b"\n", 2, "invalid JSON")
+
+    def test_changed_upstream_cursor_stops_before_response_reuse(self):
+        self.events[1]["result"]["next_cursor"] = "P9"
+        with offline() as guard, patch.object(Fixture, "read", side_effect=guard.external):
+            self.assert_rejected(encode(self.events), 3, "input")
+        self.assertEqual((guard.external_calls, guard.business_writes), (0, 0))
+
+    def test_normalization_ignores_object_order_only(self):
+        row = self.events[2]
+        row["input"] = dict(reversed(list(row["input"].items())))
+        replay("".join(json.dumps(e) + "\n" for e in self.events).encode())
+        row["input"]["cursor"] = None
+        self.assert_rejected(encode(self.events), 3, "input")
+
+    def test_recompute_detects_tampered_derived_results(self):
+        for seq, change in [(4, {"complete": True}), (5, {"decision": "MATCHED"}),
+                            (5, {"gap": 6}), (6, {"sent": True})]:
+            with self.subTest(seq=seq, field=next(iter(change))):
+                rows = record(CASE)
+                rows[seq - 1]["result"].update(change)
+                self.assert_rejected(encode(rows), seq, "result")
+
+    def test_sensitive_extras_and_unsafe_identifiers_are_not_recorded(self):
+        case = dict(CASE, headers={"Authorization": CANARY}, note=CANARY,
+                    receipts=[dict(CASE["receipts"][0], token=CANARY)])
+        raw = encode(record(case))
+        self.assertEqual(replay(raw)[-2]["result"]["observed"], 35)
+        response = dict(PAGE, secret=CANARY, receipts=[{"id": CANARY, "qty": 6}])
+        changed = branch(raw, response)
+        self.assertEqual(changed[-2]["result"]["decision"], "NEEDS_DATA")
+        self.assertEqual(changed[-2]["result"]["evidence_ids"], ["X1"])
+        for data in [raw, encode(changed), encode(record(dict(case, case_id=CANARY)))]:
+            for marker in [b"synthetic-canary", b"Authorization", b"token", b"secret"]:
+                self.assertNotIn(marker, data)
+
+    def test_replay_does_not_reopen_a_fixture_or_write_to_a_service(self):
+        raw = encode(self.events)
+        with offline() as guard, patch.object(Fixture, "read", side_effect=guard.external):
+            replay(raw)
+            branch(raw, PAGE)
+            self.assertEqual((guard.external_calls, guard.business_writes), (0, 0))
+            # Force an outbound action from inside the workflow to test the counter.
+            with patch("blackbox.engine.prepare_review", partial(prepare_review, send=True)):
+                with self.assertRaisesRegex(RuntimeError, "business write blocked"):
+                    replay(raw)
+            self.assertEqual((guard.external_calls, guard.business_writes), (0, 1))
+
+
+class OutputTests(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory(dir=ROOT)
+        self.addCleanup(directory.cleanup)
+        self.source = Path(directory.name) / "source.jsonl"
+        self.target = self.source.with_name("new.jsonl")
+        self.before = encode(record(CASE))
+        self.source.write_bytes(self.before)
+
+    def test_refuse_original_and_aliases(self):
+        symlink = self.source.with_name("symbolic")
+        hardlink = self.source.with_name("hard")
+        symlink.symlink_to(self.source)
+        os.link(self.source, hardlink)
+        for command in ("branch", "replay"):
+            for output in [self.source, symlink, hardlink]:
+                with self.subTest(command=command, name=output.name):
+                    code, _, err = cli(command, self.source, "--out", output)
+                    self.assertEqual(code, 2)
+                    self.assertIn("exists", err)
+                    self.assertEqual(self.source.read_bytes(), self.before)
+                    self.assertTrue(output.samefile(self.source))
+
+    def test_old_recorder_stops_at_first_lost_fact_even_with_unchanged_verdict(self):
+        folder = ROOT / "examples" / "legacy"
+        for name, seq, field in (("duplicate-before-missing", 4, "duplicates"),
+                                 ("missing-first", 5, "evidence_ids"),
+                                 ("missing-last", 5, "evidence_ids")):
+            path = folder / f"{name}.jsonl"
+            raw = path.read_bytes()
+            verdict = json.loads(raw.splitlines()[4])["result"]
+            self.assertEqual(verdict["decision"], "NEEDS_DATA")
+            self.assertEqual(verdict["evidence_ids"], [])
+            for args in (("replay", path, "--out", self.target),
+                         ("branch", path, "--out", self.target),
+                         ("diff", self.source, path)):
+                with self.subTest(name=name, command=args[0]):
+                    code, output, err = cli(*args)
+                    self.assertEqual(code, 2)
+                    self.assertEqual(output, "")
+                    self.assertEqual(err.strip(), f"REPLAY_UNAVAILABLE #{seq} result.{field} mismatch")
+                    self.assertFalse(self.target.exists())
+                    self.assertEqual(path.read_bytes(), raw)
+        code, output, err = cli("replay", folder / "empty-last.jsonl")
+        self.assertEqual((code, err), (0, ""))
+        valid = json.loads(output.splitlines()[0])
+        self.assertEqual((valid["decision"], valid["received"], valid["gap"]), ("HOLD", 80, 20))
+
+    def test_diagnostic_never_echoes_unknown_key_or_stored_value(self):
+        for change, reason in (({CANARY: 1}, "result mismatch"),
+                               ({"evidence_ids": [CANARY]}, "result.evidence_ids mismatch")):
+            events = record(CASE)
+            events[4]["result"].update(change)
+            self.source.write_bytes(encode(events))
+            code, out, err = cli("replay", self.source)
+            self.assertEqual((code, out, err.strip()), (2, "", f"REPLAY_UNAVAILABLE #5 {reason}"))
+
+    def test_malformed_recording_does_not_echo_private_data_or_create_output(self):
+        rows = record(CASE)
+        rows[2]["error"] = CANARY
+        self.source.write_bytes(encode(rows))
+        code, out, err = cli("replay", self.source, "--out", self.target)
+        self.assertEqual(code, 2)
+        self.assertIn("REPLAY_UNAVAILABLE #3", err)
+        self.assertNotIn("synthetic-canary", out + err)
+        self.assertNotIn("\x1b", out + err)
+        self.assertFalse(self.target.exists())
+
+    def test_substitute_without_change_history_cannot_pass_as_an_observation(self):
+        fork = branch(self.before, PAGE)
+        del fork[2]["change"]
+        damaged = self.source.with_name("missing-change.jsonl")
+        damaged.write_bytes(encode(fork))
+        for args in (("replay", damaged, "--out", self.target),
+                     ("diff", self.source, damaged),
+                     ("branch", damaged, "--out", self.target)):
+            with self.subTest(command=args[0]):
+                code, output, err = cli(*args)
+                self.assertEqual(code, 2)
+                self.assertEqual(err.strip(), "REPLAY_UNAVAILABLE #3 missing branch metadata")
+                self.assertEqual(output, "")
+                self.assertFalse(self.target.exists())
+                self.assertEqual(self.source.read_bytes(), self.before)
+                self.assertEqual(damaged.read_bytes(), encode(fork))
+
+    def test_cli_blocks_socket_creation_before_any_output_file_is_written(self):
+        with patch("blackbox.engine.draft", side_effect=lambda _: socket.socket()):
+            code, _, err = cli("branch", self.source, "--out", self.target)
+        self.assertEqual(code, 2)
+        self.assertIn("external call blocked", err)
+        self.assertFalse(self.target.exists())
+        self.assertEqual(self.source.read_bytes(), self.before)

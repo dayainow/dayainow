@@ -1,0 +1,185 @@
+"""Compare observations and derived outcomes without comparing run identifiers."""
+
+import json
+from itertools import zip_longest
+
+from .engine import ReplayError, canonical
+
+LABELS = {"invoice": "발주·청구", "receipts": "입고", "completeness": "완전성",
+          "decision": "판정", "draft": "검토 초안"}
+ACTIONS = {"VERIFY_RECEIPTS": "입고 자료 재조회 요청", "REVIEW_QUANTITIES": "수량 검토 요청",
+           "NO_REVIEW": "검토 불필요"}
+SOURCES = {"case_id": "사례 ID", "ordered": "발주량", "billed": "청구량", "receipts": "입고 자료"}
+
+
+def value(number):
+    return "미확정" if number is None else str(number) + "개"
+
+
+def summary(row, *, show_evidence=False):
+    if row is None:
+        return "호출 없음"
+    if row.get("error"):
+        return "시간 초과"
+    step, result = row["step"], row["result"]
+    if step == "invoice":
+        return f'발주 {value(result["ordered"])} · 청구 {value(result["billed"])}'
+    if step == "receipts":
+        entries = result["receipts"] or []
+        items = [f'{r["id"] or "ID 누락"} {value(r["qty"])}' if r else "전표 오류"
+                 for r in entries]
+        status = "다음 페이지" if result["next_cursor"] else (
+            "조회 완료" if result["complete"] else "완료 여부 미상")
+        return (", ".join(items) or ("전표 없음" if result["receipts"] == [] else "자료 누락")) + " · " + status
+    if step == "completeness":
+        state = "참" if result["complete"] else "거짓"
+        return f'{state} · 관측 {value(result["observed"])} · 중복 제외 {result["duplicates"]}건'
+    if step == "decision":
+        line = f'{result["decision"]} · 입고 {value(result["received"])} · 차이 {value(result["gap"])}'
+        if show_evidence:
+            line += " · 근거 " + (", ".join(result["evidence_ids"]) or "없음")
+        if result.get("conflict_ids"):
+            line += " · 수량 충돌 " + ", ".join(result["conflict_ids"])
+        return line
+    requests = []
+    if result.get("targets") == ["receipts"]:
+        requests.append(ACTIONS["VERIFY_RECEIPTS"])
+    elif result.get("targets"):
+        requests.append("·".join(SOURCES[key] for key in result["targets"]) + " 확인 요청")
+    if result.get("conflict_ids"):
+        requests.append(", ".join(result["conflict_ids"]) + " 수량 대조 요청")
+    return (" · ".join(requests) or ACTIONS[result["action"]]) + " · 미발송"
+
+
+def raw(row):
+    return json.dumps(row, ensure_ascii=False, indent=2, sort_keys=True) if row else "—"
+
+
+def signature(row):
+    if not row:
+        return None
+    result = row.get("result")
+    if row["step"] == "decision":
+        result = {k: result.get(k) for k in ("decision", "gap", "received", "evidence_ids", "conflict_ids")}
+    return canonical([row["status"], row.get("error"), result])
+
+
+def receipt_note(left, right):
+    """Only complete, conflict-free traces have one confirmed quantity per ID."""
+    if not all(run[-2]["result"]["complete"] for run in (left, right)):
+        return ""
+
+    def pages(run):
+        return [[(r["id"], r["qty"]) for r in event["result"]["receipts"]]
+                for event in run if event["step"] == "receipts"]
+
+    a, b = pages(left), pages(right)
+    if a == b:
+        return ""
+    if [sorted(page) for page in a] == [sorted(page) for page in b]:
+        return "페이지 내 전표 순서만 변경"
+    before = dict(pair for page in a for pair in page)
+    after = dict(pair for page in b for pair in page)
+    changes = [f"{key} {before[key]}→{after[key]}개" for key in sorted(before.keys() & after.keys())
+               if before[key] != after[key]]
+    return "전표별 수량 변화 · " + " · ".join(changes) if changes else ""
+
+
+def compare(left, right):
+    """Compare validated traces. Markers index aligned rows, not source events."""
+    left_result, right_result = left[-2]["result"], right[-2]["result"]
+    l_id, r_id = left_result["case_id"] or "?", right_result["case_id"] or "?"
+    change = next((row["change"] for row in right if "change" in row), None)
+    left_change = next((row["change"] for row in left if "change" in row), None)
+    is_branch = change is not None and left_change is None
+    if is_branch and change["parent_run_id"] != left[0]["run_id"]:
+        raise ReplayError(3, "branch parent mismatch")
+    if left_change and (not change or left_change["parent_run_id"] != change["parent_run_id"]):
+        raise ReplayError(3, "compare the original on the left and its branch on the right")
+    if change and (left[:2] != [dict(e, run_id=left[0]["run_id"]) for e in right[:2]]
+                   or left[2]["input"] != right[2]["input"]
+                   or (is_branch and left[2].get("error") != "TIMEOUT")):
+        raise ReplayError(3, "branch parent mismatch")
+    same_case = l_id == r_id and not change
+    left_ids, right_ids = set(left_result["evidence_ids"]), set(right_result["evidence_ids"])
+    different_ids = left_ids != right_ids
+    # Align semantic stages when one run stopped paginating earlier.
+    pairs = list(zip_longest(left[:-3], right[:-3])) + list(zip(left[-3:], right[-3:]))
+    rows, observation, impact = [], None, None
+    for seq, (a, b) in enumerate(pairs, 1):
+        event = a or b
+        changed = signature(a) != signature(b)
+        label = LABELS[event["step"]]
+        if event["step"] == "receipts":
+            label += f" {seq - 1}페이지"
+        if event["kind"] == "rule":
+            mode = "재계산"
+            if changed and impact is None:
+                impact = seq
+        else:
+            mode = ("관측 차이" if changed else "동일 관측") if same_case else "독립 기록"
+            if is_branch or left_change:
+                mode = "응답 대체" if "change" in b else "기록 재사용"
+            if changed and observation is None:
+                observation = seq
+        rows.append(dict(seq=seq, left_seq=a and a["seq"], right_seq=b and b["seq"],
+                         step=label, changed=changed, mode=mode,
+                         left=summary(a, show_evidence=different_ids),
+                         right=summary(b, show_evidence=different_ids),
+                         left_raw=raw(a), right_raw=raw(b)))
+    if left_change:
+        left_label, right_label = " 가정 A", " 가정 B"
+    else:
+        left_label = " 원본 관측"
+        right_label = " 대체 가정" if change else (" 비교 기록" if same_case else " 대조군")
+    if different_ids and all(left_result[k] == right_result[k] for k in ("decision", "received", "gap")):
+        title = "근거 전표 비교"
+    elif change:
+        title = "2페이지 응답 교체"
+    elif len(left) != len(right):
+        title = "조회 범위 대조"
+    else:
+        title = "중복 전표 대조" if left_result["duplicates"] != right_result["duplicates"] else "기록 비교"
+    return dict(title=title, left_label=l_id + left_label, right_label=r_id + right_label,
+                receipt_note=receipt_note(left, right),
+                left_only=sorted(left_ids - right_ids), right_only=sorted(right_ids - left_ids),
+                left_issues=left_result["issues"], right_issues=right_result["issues"],
+                left_decision=left_result["decision"], right_decision=right_result["decision"],
+                first_observation=observation, first_impact=impact, rows=rows)
+
+
+def evidence_note(comparison):
+    parts = []
+    for label, key in (("왼쪽에만", "left_only"), ("오른쪽에만", "right_only")):
+        if comparison[key]:
+            parts.append(f"{label} {', '.join(comparison[key])}")
+    ids = "근거 전표 차이 · " + " · ".join(parts) if parts else ""
+    return " | ".join(filter(None, (ids, comparison["receipt_note"])))
+
+
+def source_position(row):
+    left, right = row["left_seq"], row["right_seq"]
+    if left == right:
+        return f"#{left}"
+    a = f"#{left}" if left is not None else "—"
+    b = f"#{right}" if right is not None else "—"
+    return f"왼쪽 {a} · 오른쪽 {b}"
+
+
+def as_text(comparison):
+    lines = [f'{comparison["left_label"]}  →  {comparison["right_label"]}']
+    for row in comparison["rows"]:
+        marker = "*" if row["changed"] else " "
+        lines.append(f'{marker} {source_position(row)} {row["step"]} [{row["mode"]}]  '
+                     f'{row["left"]}  →  {row["right"]}')
+    for name, key in (("첫 관측 차이", "first_observation"), ("첫 업무 영향", "first_impact")):
+        seq = comparison[key]
+        position = source_position(comparison["rows"][seq - 1]) if seq else "없음"
+        lines.append(f"{name} {position}")
+    a, b = comparison["left_issues"], comparison["right_issues"]
+    if a and b and a != b:
+        lines.append(f'보류 근거 {", ".join(a)} → {", ".join(b)}')
+    if note := evidence_note(comparison):
+        lines.append(note)
+    lines.append(f'최종 {comparison["left_decision"]} → {comparison["right_decision"]}')
+    return "\n".join(lines)

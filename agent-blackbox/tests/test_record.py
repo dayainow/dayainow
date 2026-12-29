@@ -1,0 +1,139 @@
+import json
+import socket
+import unittest
+from itertools import combinations, permutations
+from pathlib import Path
+from unittest.mock import patch
+
+from blackbox.compare import as_text, compare
+from blackbox.engine import Fixture, ReplayError, branch, encode, record, replay
+from blackbox.offline import offline, prepare_review
+
+BASE = Path(__file__).resolve().parents[1] / "examples"
+CASES = json.loads((BASE / "cases.json").read_text())
+
+
+class RecordTests(unittest.TestCase):
+    def test_draft_requests_only_missing_sources(self):
+        case = dict(case_id="Z0", ordered=0, billed=0, receipts=[], complete=True)
+        with offline() as guard:
+            self.assertEqual(record(case)[-1]["result"], {"action": "NO_REVIEW", "sent": False})
+            for size in range(1, len(case) + 1):
+                for missing in combinations(case, size):
+                    with self.subTest(missing=missing):
+                        sample = {k: v for k, v in case.items() if k not in missing}
+                        trace = replay(encode(record(sample)))
+                        self.assertEqual(trace[-2]["result"]["decision"], "NEEDS_DATA")
+                        targets = [k for k in missing if k != "complete"]
+                        if "complete" in missing and "receipts" not in targets:
+                            targets.append("receipts")
+                        expected = ({"action": "VERIFY_RECEIPTS"} if targets == ["receipts"]
+                                    else {"action": "VERIFY_FIELDS", "targets": targets})
+                        self.assertEqual(trace[-1]["result"], dict(expected, sent=False))
+        self.assertEqual((guard.external_calls, guard.business_writes), (0, 0))
+
+    def test_resolving_timeout_keeps_missing_invoice_in_draft(self):
+        case = dict(case_id="Z7", ordered=7, receipts=[], complete=False)
+        with offline() as guard:
+            source = record(case)
+            raw = encode(source)
+            fork = branch(raw, {"receipts": [{"id": "A7", "qty": 7}], "complete": True})
+            played = replay(encode(fork))
+            self.assertEqual(played[-2]["result"]["issues"], ["INVALID_BILLED"])
+            self.assertEqual(played[-1]["result"], {"action": "VERIFY_FIELDS",
+                                                    "targets": ["billed"], "sent": False})
+            diff = compare(source, played)
+            self.assertEqual(diff["rows"][-1]["left"], "청구량·입고 자료 확인 요청 · 미발송")
+            self.assertEqual(diff["rows"][-1]["right"], "청구량 확인 요청 · 미발송")
+            self.assertEqual(encode(source), raw)
+            fork[-1]["result"]["targets"] = ["ordered"]
+            with self.assertRaisesRegex(ReplayError, r"#6 result\.targets mismatch"):
+                replay(encode(fork))
+            source[-1]["input"] = {"decision": "NEEDS_DATA"}
+            source[-1]["result"] = {"action": "VERIFY_RECEIPTS", "sent": False}
+            with self.assertRaisesRegex(ReplayError, "#6 input mismatch"):
+                replay(encode(source))
+        self.assertEqual((guard.external_calls, guard.business_writes), (0, 0))
+
+    def test_same_total_distinguishes_reordering_from_changed_receipt_quantities(self):
+        def trace(rows, complete=True):
+            receipts = [dict(id=key, qty=qty) for key, qty in rows]
+            return replay(encode(record(dict(case_id="T100", ordered=100, billed=100,
+                                              receipts=receipts, complete=complete))))
+
+        original = trace([("G1", 80), ("G2", 20)])
+        reordered = trace([("G2", 20), ("G1", 80)])
+        adjusted = trace([("G2", 30), ("G1", 70)])
+        for a, b, note in [
+            (original, reordered, "페이지 내 전표 순서만 변경"),
+            (original, adjusted, "전표별 수량 변화 · G1 80→70개 · G2 20→30개"),
+            (adjusted, original, "전표별 수량 변화 · G1 70→80개 · G2 30→20개"),
+        ]:
+            with self.subTest(note=note):
+                diff = compare(a, b)
+                self.assertEqual((diff["first_observation"], diff["first_impact"]), (2, None))
+                self.assertEqual(a[-2]["result"], b[-2]["result"])
+                self.assertIn(note, as_text(diff))
+                self.assertIn("최종 MATCHED → MATCHED", as_text(diff))
+        for other in (original, trace([("G1", 80), ("G1", 80), ("G2", 20)]),
+                      trace([("G1", 80), ("G1", 70), ("G2", 20)]),
+                      trace([("G1", 70), ("G2", 30)], complete=False)):
+            text = as_text(compare(original, other))
+            self.assertNotIn("전표별 수량 변화", text)
+            self.assertNotIn("순서만 변경", text)
+
+    def test_order_and_duplicate_counts_survive_replay(self):
+        quantities = {"A7": 7, "B2": 11, "C4": 13}
+        scenarios = [(31, True, "MATCHED", 31, 0), (32, True, "HOLD", 31, 1),
+                     (31, False, "NEEDS_DATA", None, None)]
+        with offline() as guard:
+            for billed, complete, decision, received, gap in scenarios:
+                baseline = None
+                for extra in range(3):
+                    orders = sorted(set(permutations(list(quantities) + ["A7"] * extra)))
+                    self.assertEqual(len(orders), (6, 12, 20)[extra])
+                    for order in orders:
+                        with self.subTest(decision=decision, order=order):
+                            receipts = [{"id": key, "qty": quantities[key]} for key in order]
+                            original = record(dict(case_id="P31", ordered=billed, billed=billed,
+                                                   receipts=receipts, complete=complete))
+                            played = replay(encode(original))
+                            self.assertEqual(played[1]["result"]["receipts"], receipts)
+                            result = played[-2]["result"]
+                            self.assertEqual(result["evidence_ids"], sorted(quantities))
+                            self.assertEqual((result["observed"], result["duplicates"]), (31, extra))
+                            self.assertEqual((result["decision"], result["received"], result["gap"]),
+                                             (decision, received, gap))
+                            if baseline is None:
+                                baseline = played
+                            diff = compare(baseline, played)
+                            same_order = order == tuple(quantities)
+                            self.assertEqual(diff["first_observation"], None if same_order else 2)
+                            validation_step = 3 if complete else 4
+                            self.assertEqual(diff["first_impact"], validation_step if extra else None)
+        self.assertEqual((guard.external_calls, guard.business_writes), (0, 0))
+
+    def test_s4_offline(self):
+        with offline() as guard:
+            events = record(next(c for c in CASES if c["case_id"] == "S4"))
+            self.assertEqual(events[1]["result"]["next_cursor"], "P2")
+            self.assertEqual(events[2]["error"], "TIMEOUT")
+            self.assertEqual(events[3]["result"]["observed"], 80)
+            self.assertEqual(events[4]["result"]["decision"], "NEEDS_DATA")
+            self.assertIsNone(events[4]["result"]["received"])
+            self.assertIsNone(events[4]["result"]["gap"])
+            self.assertEqual(events[5]["result"], {"action": "VERIFY_RECEIPTS", "sent": False})
+            with patch.object(Fixture, "read", side_effect=guard.external):
+                again = replay(encode(events))
+            self.assertNotEqual(events[0]["run_id"], again[0]["run_id"])
+            self.assertEqual([dict(row, run_id=None) for row in events],
+                             [dict(row, run_id=None) for row in again])
+        self.assertEqual((guard.external_calls, guard.business_writes), (0, 0))
+
+    def test_guard_positive_controls(self):
+        with offline() as guard:
+            for action in (lambda: socket.getaddrinfo("localhost", 1),
+                           socket.socket, guard.external, lambda: prepare_review("TEST", send=True)):
+                with self.assertRaises(RuntimeError):
+                    action()
+        self.assertEqual((guard.external_calls, guard.business_writes), (3, 1))

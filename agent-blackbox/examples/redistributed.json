@@ -1,0 +1,5 @@
+{
+  "case_id": "R100", "ordered": 100, "billed": 100,
+  "receipts": [{"id": "G2", "qty": 30}, {"id": "G1", "qty": 70}],
+  "complete": true
+}

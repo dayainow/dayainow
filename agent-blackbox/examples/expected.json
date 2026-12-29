@@ -1,0 +1,22 @@
+{
+  "S1": {
+    "case_id": "S1", "decision": "HOLD", "received": 80, "gap": 20,
+    "evidence_ids": ["G1"], "observed": 80, "duplicates": 0,
+    "complete": true, "issues": []
+  },
+  "S2": {
+    "case_id": "S2", "decision": "MATCHED", "received": 100, "gap": 0,
+    "evidence_ids": ["G1", "G2"], "observed": 100, "duplicates": 0,
+    "complete": true, "issues": []
+  },
+  "S3": {
+    "case_id": "S3", "decision": "HOLD", "received": 80, "gap": 20,
+    "evidence_ids": ["G1"], "observed": 80, "duplicates": 1,
+    "complete": true, "issues": []
+  },
+  "S4": {
+    "case_id": "S4", "decision": "NEEDS_DATA", "received": null, "gap": null,
+    "evidence_ids": ["G1"], "observed": 80, "duplicates": 0,
+    "complete": false, "issues": ["INCOMPLETE_QUERY"]
+  }
+}

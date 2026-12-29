@@ -1,0 +1,166 @@
+"""Single-command experiment with independent labels and explicit negative controls."""
+
+import json
+import uuid
+from pathlib import Path
+
+from .compare import as_text, compare
+from .engine import ReplayError, branch, canonical, encode, load, parse, record, replay, save
+from .view import render_html
+
+EXAMPLES = Path(__file__).resolve().parents[1] / "examples"
+
+
+def verify(condition, label):
+    if not condition:
+        raise RuntimeError(f"verification failed: {label}")
+
+
+def negative_controls(source):
+    """Perturb only a copy. None of these attempts enter the normal replay rate."""
+    results = {}
+    for name, seq, reason in (
+        ("missing", 3, "seq mismatch"),
+        ("duplicate", 3, "seq mismatch"),
+        ("version", 2, "version mismatch"),
+        ("cursor", 3, "input mismatch"),
+        ("tool", 3, "tool mismatch"),
+        ("decision", 5, "result.decision mismatch"),
+        ("truncated", 6, "missing event"),
+    ):
+        rows = [parse(line) for line in source.splitlines()]
+        if name == "missing":
+            del rows[2]
+        elif name == "duplicate":
+            rows.insert(2, rows[1])
+        elif name == "version":
+            rows[1]["version"] = 999
+        elif name == "cursor":
+            rows[1]["result"]["next_cursor"] = "P9"
+        elif name == "tool":
+            rows[2]["tool"] = "read_invoice"
+        elif name == "decision":
+            rows[4]["result"]["decision"] = "MATCHED"
+        else:
+            rows.pop()
+        try:
+            replay(encode(rows))
+        except ReplayError as exc:
+            verify((exc.seq, exc.reason) == (seq, reason), name)
+            results[name] = str(exc)
+        else:
+            raise RuntimeError(f"accepted damaged trace: {name}")
+    return results
+
+
+def check_legacy():
+    """Replay unchanged outputs of the old recorder separately from today's fixtures."""
+    folder = EXAMPLES / "legacy"
+    valid = replay((folder / "empty-last.jsonl").read_bytes())[-2]["result"]
+    verify((valid["decision"], valid["received"], valid["gap"], valid["evidence_ids"])
+           == ("HOLD", 80, 20, ["G1"]), "legacy empty page")
+    rejected = {}
+    for name, seq, field in (("duplicate-before-missing", 4, "duplicates"),
+                             ("missing-first", 5, "evidence_ids"),
+                             ("missing-last", 5, "evidence_ids")):
+        try:
+            replay((folder / f"{name}.jsonl").read_bytes())
+        except ReplayError as exc:
+            verify((exc.seq, exc.reason) == (seq, f"result.{field} mismatch"), name)
+            rejected[name] = str(exc)
+        else:
+            raise RuntimeError(f"accepted inconsistent legacy trace: {name}")
+    return {"accepted": {"empty-last": valid["decision"]}, "rejected": rejected}
+
+
+def sensitivity(source):
+    """Hold the first page fixed. Change only the ID and quantity supplied on page two."""
+    lines = [
+        "# 두 번째 입고 응답에 따른 판정",
+        "",
+        "모든 행은 같은 S4 원본에서 출발합니다. G1 80개가 관측된 뒤 조회가 완료됐다고 가정했습니다.",
+        "이 다섯 분기는 정상 원본 재생률에서 제외했습니다.",
+        "",
+        "| 대체 전표 | 수량 | 확정 입고 | 차이 | 중복 제외 | 판정 |",
+        "| --- | ---: | ---: | ---: | ---: | --- |",
+    ]
+    for receipt, qty in [("G2", 19), ("G2", 20), ("G2", 21), ("G1", 80), ("G1", 20)]:
+        response = {"receipts": [{"id": receipt, "qty": qty}], "complete": True}
+        result = branch(source, response)[-2]["result"]
+        values = [receipt, qty, result["received"], result["gap"],
+                  result["duplicates"], result["decision"]]
+        lines.append("| " + " | ".join("null" if v is None else str(v) for v in values) + " |")
+    return "\n".join(lines) + "\n"
+
+
+def demo(out, guard):
+    target = out or Path("runs") / uuid.uuid4().hex[:12]
+    target.mkdir(parents=True, exist_ok=False)
+    cases = parse((EXAMPLES / "cases.json").read_bytes())
+    expected = parse((EXAMPLES / "expected.json").read_bytes())
+    verify(len(cases) == len(expected) == 4, "fixture count")
+    originals, checked = {}, []
+    for case in cases:
+        rows = record(case)
+        result = rows[-2]["result"]
+        key = result["case_id"]
+        verify(key in expected and canonical(result) == canonical(expected[key]), "case oracle")
+        path = target / f"{key}.jsonl"
+        save(path, encode(rows))
+        played = replay(path.read_bytes())
+        verify(encode([dict(row, run_id=rows[0]["run_id"]) for row in played]) == encode(rows),
+               "business event equivalence")
+        save(target / f"{key}.replay.jsonl", encode(played))
+        originals[key] = rows
+        checked.append(key)
+
+    path = target / "S4.jsonl"
+    before = path.read_bytes()
+
+    def checked_branch(suffix, evidence_ids):
+        response = parse((EXAMPLES / f"page-2{suffix}.json").read_bytes())
+        branch_path = target / f"S4.branch{suffix}.jsonl"
+        save(branch_path, encode(branch(before, response)))
+        verified = load(branch_path.read_bytes())
+        oracle = dict(expected["S2"], case_id="S4", evidence_ids=evidence_ids)
+        verify(verified[-2]["result"] == oracle, "branch oracle")
+        return verified
+
+    first = checked_branch("", ["G1", "G2"])
+    second = checked_branch("-g3", ["G1", "G3"])
+    primary = compare(originals["S4"], first)
+    control = compare(originals["S1"], originals["S3"])
+    evidence = compare(first, second)
+    comparisons = [primary, control, evidence]
+    positions = [primary["first_observation"], primary["first_impact"]]
+    verify(positions == [3, 4], "first observation and first business impact")
+    verify(control["left_decision"] == control["right_decision"] == "HOLD"
+           and control["first_observation"] == 2 and control["first_impact"] == 3,
+           "equal-outcome control")
+    verify(evidence["first_observation"] == 3 and evidence["first_impact"] == 5
+           and evidence["left_only"] == ["G2"] and evidence["right_only"] == ["G3"],
+           "different evidence with equal totals")
+    rejected = negative_controls(before)
+    legacy = check_legacy()
+    study = sensitivity(before)
+    unchanged = path.read_bytes() == before
+    verify(unchanged, "original bytes")
+    verify(not (guard.external_calls or guard.business_writes), "offline execution")
+    metrics = dict(passed=len(checked), attempted=len(cases), cases=checked,
+                   external_calls=guard.external_calls, business_writes=guard.business_writes,
+                   original_unchanged=unchanged, expected_positions=[3, 4],
+                   detected_positions=positions, negative_controls=rejected, legacy_replay=legacy,
+                   evidence_comparison={key: evidence[key] for key in
+                                        ("first_observation", "first_impact", "left_only",
+                                         "right_only", "left_decision", "right_decision")})
+    report = "\n\n".join([*map(as_text, comparisons),
+                          f"정상 재생 {len(checked)}/{len(cases)} · 손상 기록 {len(rejected)}건 별도 차단 · 원본 바이트 동일",
+                          f"이전 버전 별도 검사 · 정상 {len(legacy['accepted'])}건 재생 · 근거 누락 {len(legacy['rejected'])}건 차단\n"
+                          + "\n".join(f"{name}  {error}" for name, error in legacy["rejected"].items()),
+                          f"외부 호출 {guard.external_calls}건 · 업무 시스템 쓰기 {guard.business_writes}건",
+                          "합성 사례의 규칙 실행입니다. 실제 배송, 기록 밖 상태, 모델 재호출은 검증하지 않습니다."])
+    save(target / "metrics.json", (json.dumps(metrics, indent=2) + "\n").encode())
+    save(target / "report.txt", (report + "\n").encode())
+    save(target / "sensitivity.md", study.encode())
+    save(target / "compare.html", render_html(comparisons, metrics).encode())
+    return f"{report}\n{target / 'compare.html'}"
