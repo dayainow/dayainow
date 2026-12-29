@@ -22,6 +22,27 @@ class SavedOutput(unittest.TestCase):
     def test_default_runs_final(self):
         self.assertEqual(self.run_demo(), self.run_demo("final"))
 
+    def test_first_runs_without_sqlite(self):
+        script = (
+            "import runpy, sys\n"
+            "sys.modules['sqlite3'] = None\n"
+            "runpy.run_path('demo.py', run_name='__main__')"
+        )
+        for stage in ("first", "durable", "final"):
+            with self.subTest(stage=stage):
+                result = subprocess.run(
+                    [sys.executable, "-B", "-c", script, stage], cwd=ROOT,
+                    capture_output=True, text=True, timeout=10,
+                )
+                if stage == "first":
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertEqual(result.stdout, (ROOT / "evidence/first.txt").read_text(encoding="utf-8"))
+                else:
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn("SQLite", result.stderr)
+                    self.assertIn("demo.py first", result.stderr)
+                    self.assertEqual(result.stdout, "")
+
     def test_readme_quick_start_matches_demo(self):
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         self.assertIn("```sh\npython3 -B demo.py\n```", readme)

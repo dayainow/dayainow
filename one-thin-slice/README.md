@@ -10,7 +10,7 @@ Download the `ax/one-thin-slice` branch. From the repository root, run `cd one-t
 python3 -B demo.py
 ```
 
-Requires Python 3.9+, SQLite 3.24+ and a local temporary directory that supports hard links. No install, credentials or server. Each run starts in a fresh temporary directory.
+Use Python 3.9+. The full demo and test suite need SQLite 3.24+ and a local temporary directory that supports hard links. If your Python build lacks SQLite, run `python3 -B demo.py first` to try the in-memory booking. No credentials or server are needed.
 
 ```text
 10 | booked=1 duplicate=1 rows=1

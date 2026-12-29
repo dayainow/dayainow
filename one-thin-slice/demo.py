@@ -5,7 +5,6 @@ from tempfile import TemporaryDirectory
 from threading import Barrier
 
 from booking import Memory, Room
-from storage import connect, initialize
 
 
 def first():
@@ -17,6 +16,8 @@ def first():
 
 
 def race(path, first_hour="10", second_hour="10"):
+    from storage import connect
+
     ready = Barrier(2, timeout=10)
     hours = (first_hour, second_hour)
 
@@ -39,6 +40,8 @@ def race(path, first_hour="10", second_hour="10"):
 
 
 def durable(path):
+    from storage import connect
+
     results = race(path)
     with connect(path) as store:
         rows = store.connection.execute("SELECT COUNT(*) FROM reservations").fetchone()[0]
@@ -47,6 +50,8 @@ def durable(path):
 
 
 def maintenance(path):
+    from storage import connect
+
     with connect(path) as store:
         room = Room(store, maintenance={"11"})
         print("Maintenance at 11 | open:", *room.available())
@@ -63,6 +68,13 @@ if __name__ == "__main__":
     if args.stage == "first":
         first()
     else:
+        try:
+            from storage import initialize
+        except ModuleNotFoundError as error:
+            if error.name not in {"sqlite3", "_sqlite3"}:
+                raise
+            parser.error("This stage requires SQLite. Try 'python3 -B demo.py first' for the in-memory demo.")
+
         with TemporaryDirectory() as folder:
             database = Path(folder) / "room.sqlite"
             initialize(database)

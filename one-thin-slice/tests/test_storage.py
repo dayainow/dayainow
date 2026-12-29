@@ -160,7 +160,7 @@ class DiskBooking(unittest.TestCase):
                 error = sqlite3.OperationalError("simulated connection failure")
                 attempts = [connect(self.path)]
                 attempts.insert(failed, error)
-                with patch("demo.Barrier", return_value=ready), patch("demo.connect", side_effect=attempts):
+                with patch("demo.Barrier", return_value=ready), patch("storage.connect", side_effect=attempts):
                     with self.assertRaises(sqlite3.OperationalError) as caught:
                         race(self.path)
                 self.assertIs(caught.exception, error)
