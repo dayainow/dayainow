@@ -2,6 +2,7 @@
 
 import json
 import unittest
+from itertools import product
 from pathlib import Path
 
 from blackbox.compare import as_text, compare
@@ -22,6 +23,49 @@ def normalized(rows):
 
 
 class EvidenceTests(unittest.TestCase):
+    def test_unusable_case_ids_do_not_establish_a_relationship(self):
+        unknown = [{}, dict(case_id=None), dict(case_id=17), dict(case_id="<SYNTHETIC>")]
+        cases = unknown + [dict(case_id="C1"), dict(case_id="C2")]
+        metrics = json.loads(read("metrics.json"))
+
+        def make(fields, qty=80, complete=True):
+            case = dict(fields, ordered=100, billed=100, receipts=[dict(id="G1", qty=qty)],
+                        complete=complete)
+            return load(encode(record(case)))
+
+        with offline() as guard:
+            for left, right, qty in product(cases, cases, (80, 70)):
+                with self.subTest(left=left, right=right, qty=qty):
+                    diff = compare(make(left), make(right, qty))
+                    self.assertEqual(diff["first_observation"], None if qty == 80 else 2)
+                    modes = [row["mode"] for row in diff["rows"][:2]]
+                    if left in unknown or right in unknown:
+                        self.assertEqual(modes, ["사례 미확인"] * 2)
+                        for fields, side in ((left, "left"), (right, "right")):
+                            name = "ID 미상" if fields in unknown else fields["case_id"]
+                            self.assertTrue(diff[side + "_label"].endswith(" · " + name))
+                        for output in (as_text(diff), render_html([diff], metrics)):
+                            self.assertIn("같은 사례인지 확인할 수 없습니다", output)
+                            self.assertNotIn("대조군", output)
+                            self.assertNotIn("SYNTHETIC", output)
+                    elif left == right:
+                        self.assertEqual(modes, ["동일 관측", "동일 관측" if qty == 80 else "관측 차이"])
+                    else:
+                        self.assertEqual(modes, ["독립 기록"] * 2)
+
+            for fields in unknown:
+                source = make(fields, complete=False)
+                a, b = [branch(encode(source), dict(complete=True, receipts=[dict(id=key, qty=20)]))
+                        for key in ("G2", "G3")]
+                for left, right in ((source, a), (a, b), (b, a)):
+                    diff = compare(left, right)
+                    self.assertEqual([row["mode"] for row in diff["rows"][:3]],
+                                     ["기록 재사용", "기록 재사용", "응답 대체"])
+                    self.assertEqual(diff["right_decision"], "NEEDS_DATA")
+                    self.assertFalse(diff["unknown_case"])
+                    self.assertIn("사례 ID 확인 필요", as_text(diff))
+        self.assertEqual((guard.external_calls, guard.business_writes), (0, 0))
+
     def test_completeness_reasons_stay_with_the_affected_run_in_both_views(self):
         base = dict(case_id="T100", ordered=100, billed=100, complete=True,
                     receipts=[dict(id="G1", qty=100)])

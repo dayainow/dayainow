@@ -47,6 +47,8 @@ python3 -B -m blackbox diff evidence/S4.jsonl conflict.jsonl
 
 ## 3. 같은 답이 같은 과정인지 검증하기 · 2분
 
+**두 기록의 사례 ID가 모두 비었다면 같은 사례일까?** G1 80개가 양쪽에 똑같이 있어도 사례의 일치 여부는 알 수 없다. [비교 실험](tests/test_evidence.py)에서 한쪽 또는 양쪽 ID를 확인할 수 없는 64쌍은 ‘사례 미확인’으로 표시했다. 원본과 분기의 관계를 검증한 12쌍은 어느 응답을 바꿨는지 표시할 수 있었다. 이 경우에도 사례 ID가 없어 판정은 `NEEDS_DATA`다.
+
 **두 가정 모두 100개가 맞으면 같은 전표로 확인한 걸까?** [가정 A](evidence/S4.branch.jsonl)는 G2 20개, [가정 B](evidence/S4.branch-g3.jsonl)는 G3 20개를 두 번째 페이지에 넣었다. 출발점은 같은 S4이고 첫 페이지의 G1 80개도 같다.
 
 ```sh

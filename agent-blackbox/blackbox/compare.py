@@ -162,7 +162,7 @@ def compare(left, right):
                 raise ReplayError(seq, "conflicting records for same run_id")
 
     left_result, right_result = left[-2]["result"], right[-2]["result"]
-    l_id, r_id = left_result["case_id"] or "?", right_result["case_id"] or "?"
+    l_id, r_id = left_result["case_id"], right_result["case_id"]
     change = next((row["change"] for row in right if "change" in row), None)
     left_change = next((row["change"] for row in left if "change" in row), None)
     if change:
@@ -170,7 +170,8 @@ def compare(left, right):
     elif left_change:
         raise ReplayError(left_change["changed_seq"],
                           "compare the original on the left and its branch on the right")
-    same_case = l_id == r_id and not change
+    # A verified branch binds executions even when the business case ID is missing.
+    unknown_case = not change and (l_id is None or r_id is None)
     left_ids, right_ids = set(left_result["evidence_ids"]), set(right_result["evidence_ids"])
     different_ids = left_ids != right_ids
     # Align semantic stages when one run stopped paginating earlier.
@@ -187,9 +188,14 @@ def compare(left, right):
             if changed and impact is None:
                 impact = seq
         else:
-            mode = ("관측 차이" if changed else "동일 관측") if same_case else "독립 기록"
             if change:
                 mode = "응답 대체" if "change" in b else "기록 재사용"
+            elif unknown_case:
+                mode = "사례 미확인"
+            elif l_id == r_id:
+                mode = "관측 차이" if changed else "동일 관측"
+            else:
+                mode = "독립 기록"
             if changed and observation is None:
                 observation = seq
         rows.append(dict(seq=seq, left_seq=a and a["seq"], right_seq=b and b["seq"],
@@ -197,11 +203,15 @@ def compare(left, right):
                          left=summary(a, show_evidence=different_ids),
                          right=summary(b, show_evidence=different_ids),
                          left_raw=raw(a), right_raw=raw(b)))
+    left_name, right_name = l_id or "ID 미상", r_id or "ID 미상"
     if left_change:
-        left_label, right_label = " 가정 A", " 가정 B"
+        left_label, right_label = f"{left_name} 가정 A", f"{right_name} 가정 B"
+    elif unknown_case:
+        left_label, right_label = f"왼쪽 기록 · {left_name}", f"오른쪽 기록 · {right_name}"
     else:
-        left_label = " 원본 관측"
-        right_label = " 대체 가정" if change else (" 비교 기록" if same_case else " 대조군")
+        left_label = f"{left_name} 원본 관측"
+        role = "대체 가정" if change else ("비교 기록" if l_id == r_id else "대조군")
+        right_label = f"{right_name} {role}"
     if different_ids and all(left_result[k] == right_result[k] for k in ("decision", "received", "gap")):
         title = "근거 전표 비교"
     elif change:
@@ -210,7 +220,7 @@ def compare(left, right):
         title = "조회 범위 대조"
     else:
         title = "중복 전표 대조" if left_result["duplicates"] != right_result["duplicates"] else "기록 비교"
-    return dict(title=title, left_label=l_id + left_label, right_label=r_id + right_label,
+    return dict(title=title, left_label=left_label, right_label=right_label, unknown_case=unknown_case,
                 receipt_note=receipt_note(left, right),
                 left_only=sorted(left_ids - right_ids), right_only=sorted(right_ids - left_ids),
                 left_issues=left_result["issues"], right_issues=right_result["issues"],
@@ -219,12 +229,13 @@ def compare(left, right):
 
 
 def evidence_note(comparison):
+    case = "사례 ID가 불분명해 같은 사례인지 확인할 수 없습니다." if comparison["unknown_case"] else ""
     parts = []
     for label, key in (("왼쪽에만", "left_only"), ("오른쪽에만", "right_only")):
         if comparison[key]:
             parts.append(f"{label} {', '.join(comparison[key])}")
     ids = "근거 전표 차이 · " + " · ".join(parts) if parts else ""
-    return " | ".join(filter(None, (ids, comparison["receipt_note"])))
+    return " | ".join(filter(None, (case, ids, comparison["receipt_note"])))
 
 
 def source_position(row):
