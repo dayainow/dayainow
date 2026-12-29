@@ -45,7 +45,9 @@ def durable(path):
 
     results = race(path)
     with connect(path) as store:
-        rows = store.connection.execute("SELECT COUNT(*) FROM reservations").fetchone()[0]
+        rows = store.connection.execute(
+            "SELECT COUNT(*) FROM reservations WHERE hour = ?", ("10",)
+        ).fetchone()[0]
         print(f"10 | booked={results.count('booked')} duplicate={results.count('already booked')} rows={rows}")
         print("Reopened | open:", *Room(store).available())
 

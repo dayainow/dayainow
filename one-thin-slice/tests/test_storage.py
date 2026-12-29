@@ -153,6 +153,34 @@ class DiskBooking(unittest.TestCase):
                     remaining = [h for h in hours if h not in (first, second)]
                     self.assertEqual(Room(store).available(), remaining)
 
+    def test_durable_summary_with_existing_bookings(self):
+        hours = ("09", "10", "11")
+        for index, mask in enumerate(product((False, True), repeat=3)):
+            taken = {h for h, reserved in zip(hours, mask) if reserved}
+            with self.subTest(taken=taken):
+                path = self.path.with_name(f"existing-{index}.sqlite")
+                initialize(path)
+                with connect(path) as store:
+                    for hour in taken:
+                        self.assertTrue(store.claim(hour))
+
+                output = StringIO()
+                with redirect_stdout(output):
+                    if "10" in taken:
+                        with self.assertRaisesRegex(RuntimeError, "free before the race"):
+                            durable(path)
+                        self.assertEqual(output.getvalue(), "")
+                    else:
+                        durable(path)
+                        remaining = [h for h in hours if h not in taken and h != "10"]
+                        self.assertEqual(output.getvalue().splitlines(), [
+                            "10 | booked=1 duplicate=1 rows=1",
+                            " ".join(["Reopened | open:", *remaining]),
+                        ])
+
+                with connect(path) as store:
+                    self.assertEqual(store.occupied(), taken | {"10"})
+
     def test_race_preserves_connection_failure(self):
         for failed in (0, 1):
             with self.subTest(failed=failed):
