@@ -52,7 +52,7 @@ python3 -B -m unittest discover -s tests -v
 
 [The room](booking.py) checks maintenance when listing and booking. The rule can change without rewriting reservations. Every caller must use the same policy. The [restart tests](tests/test_storage.py) cover a normal exit and abrupt child process exits just before and after commit. Power loss is untested. The demo deletes its temporary database on exit.
 
-For a new file, call `initialize(path)` once before opening connections. It refuses to replace an existing file. [Reopening](storage.py) with `connect(path)` requires an existing database with the reservations table. A missing or zero-byte file raises an error instead of showing all hours as free.
+For a new file, call `initialize(path)` once before opening connections. It refuses to replace an existing file. [Reopening](storage.py) with `connect(path)` rejects missing and zero-byte files. Before listing hours, SQLite compiles the booking statement with `EXPLAIN` to check that it can enforce uniqueness on `hour`. This check writes no rows and cannot guarantee write access.
 
 A standalone booking commits before returning. Inside a caller’s open transaction, `booked` is provisional until the caller commits. A duplicate at 10 must leave a pending 09 reservation [available for rollback](tests/test_storage.py).
 

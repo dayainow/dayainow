@@ -4,6 +4,8 @@ import sqlite3
 from contextlib import closing, contextmanager
 from pathlib import Path
 
+CLAIM_SQL = "INSERT INTO reservations(hour) VALUES (?) ON CONFLICT(hour) DO NOTHING"
+
 
 class SQLite:
     def __init__(self, connection):
@@ -25,10 +27,7 @@ class SQLite:
                 self.connection.rollback()
 
     def _insert(self, hour):
-        result = self.connection.execute(
-            "INSERT INTO reservations(hour) VALUES (?) ON CONFLICT(hour) DO NOTHING",
-            (hour,),
-        )
+        result = self.connection.execute(CLAIM_SQL, (hour,))
         return result.rowcount == 1
 
 
@@ -45,5 +44,6 @@ def connect(path, timeout=5.0):
     """Open an existing database without recreating missing booking data."""
     uri = Path(path).absolute().as_uri() + "?mode=rw"
     with closing(sqlite3.connect(uri, uri=True, timeout=timeout)) as db:
-        db.execute("SELECT hour FROM reservations LIMIT 0")
+        # Compile the real claim to check its conflict target without writing a row.
+        db.execute("EXPLAIN " + CLAIM_SQL, (None,)).close()
         yield SQLite(db)

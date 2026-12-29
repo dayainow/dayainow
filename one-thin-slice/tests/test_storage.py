@@ -4,7 +4,7 @@ import subprocess
 import sys
 import unittest
 from concurrent.futures import ThreadPoolExecutor, wait
-from contextlib import redirect_stdout
+from contextlib import closing, redirect_stdout
 from io import StringIO
 from itertools import product
 from pathlib import Path
@@ -60,6 +60,26 @@ class DiskBooking(unittest.TestCase):
             with connect(missing) as store:
                 Room(store).available()
         self.assertFalse(missing.exists())
+
+    def test_reopen_requires_unique_hour_before_listing(self):
+        path = self.path.with_name("no-key.sqlite")
+        with closing(sqlite3.connect(path)) as db:
+            db.execute("CREATE TABLE reservations (hour TEXT NOT NULL)")
+            db.execute("INSERT INTO reservations VALUES ('10')")
+            db.commit()
+        original = path.read_bytes()
+        with self.assertRaises(sqlite3.OperationalError):
+            with connect(path):
+                self.fail("opened a database that cannot enforce one booking per hour")
+        self.assertEqual(path.read_bytes(), original)
+
+        with closing(sqlite3.connect(path)) as db:
+            db.execute("CREATE UNIQUE INDEX by_hour ON reservations(hour)")
+        with connect(path) as store:
+            room = Room(store)
+            self.assertEqual(room.available(), ["09", "11"])
+            self.assertEqual(room.book("10"), "already booked")
+            self.assertEqual(room.book("09"), "booked")
 
     def test_two_connections_see_free_then_race(self):
         hours = ("09", "10", "11")
