@@ -1,3 +1,4 @@
+import sqlite3
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -21,6 +22,25 @@ class Maintenance(unittest.TestCase):
                 self.assertEqual(store.occupied(), {"10"})
                 self.assertEqual(Room(store).available(), ["09", "11"])
                 self.assertEqual(Room(store).book("11"), "booked")
+
+    def test_maintenance_precedes_write_lock(self):
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / "room.sqlite"
+            with connect(path) as writer, connect(path, timeout=0) as other:
+                self.assertEqual(Room(writer).book("10"), "booked")
+                writer.connection.execute("BEGIN IMMEDIATE")
+                statements = []
+                other.connection.set_trace_callback(statements.append)
+                self.assertEqual(Room(other, maintenance={"11"}).book("11"), "maintenance")
+                self.assertEqual(statements, [])
+
+                # Same connection and hour, with only the policy changed.
+                with self.assertRaisesRegex(sqlite3.OperationalError, "locked"):
+                    Room(other).book("11")
+                self.assertTrue(any(sql.startswith("INSERT") for sql in statements))
+                writer.connection.rollback()
+                self.assertEqual(other.occupied(), {"10"})
+                self.assertEqual(Room(other).book("11"), "booked")
 
     def test_unknown_maintenance_hour(self):
         with self.assertRaises(ValueError):
