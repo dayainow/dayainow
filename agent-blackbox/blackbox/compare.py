@@ -177,6 +177,7 @@ def compare(left, right):
     # Align semantic stages when one run stopped paginating earlier.
     pairs = list(zip_longest(left[:-3], right[:-3])) + list(zip(left[-3:], right[-3:]))
     rows, observation, impact = [], None, None
+    same_assumption = False
     for seq, (a, b) in enumerate(pairs, 1):
         event = a or b
         changed = signature(a) != signature(b)
@@ -188,8 +189,12 @@ def compare(left, right):
             if changed and impact is None:
                 impact = seq
         else:
-            if change:
-                mode = "응답 대체" if "change" in b else "기록 재사용"
+            if change and "change" in b:
+                # Equivalent responses can come from a copy, replay or separate branch.
+                same_assumption = left_change is not None and not changed
+                mode = "동일 가정" if same_assumption else "응답 대체"
+            elif change:
+                mode = "기록 재사용"
             elif unknown_case:
                 mode = "사례 미확인"
             elif l_id == r_id:
@@ -204,15 +209,17 @@ def compare(left, right):
                          right=summary(b, show_evidence=different_ids),
                          left_raw=raw(a), right_raw=raw(b)))
     left_name, right_name = l_id or "ID 미상", r_id or "ID 미상"
-    if left_change:
-        left_label, right_label = f"{left_name} 가정 A", f"{right_name} 가정 B"
-    elif unknown_case:
+    if unknown_case or same_assumption:
         left_label, right_label = f"왼쪽 기록 · {left_name}", f"오른쪽 기록 · {right_name}"
+    elif left_change:
+        left_label, right_label = f"{left_name} 가정 A", f"{right_name} 가정 B"
     else:
         left_label = f"{left_name} 원본 관측"
         role = "대체 가정" if change else ("비교 기록" if l_id == r_id else "대조군")
         right_label = f"{right_name} {role}"
-    if different_ids and all(left_result[k] == right_result[k] for k in ("decision", "received", "gap")):
+    if same_assumption:
+        title = "같은 가정 비교"
+    elif different_ids and all(left_result[k] == right_result[k] for k in ("decision", "received", "gap")):
         title = "근거 전표 비교"
     elif change:
         title = "2페이지 응답 교체"
@@ -221,7 +228,7 @@ def compare(left, right):
     else:
         title = "중복 전표 대조" if left_result["duplicates"] != right_result["duplicates"] else "기록 비교"
     return dict(title=title, left_label=left_label, right_label=right_label, unknown_case=unknown_case,
-                receipt_note=receipt_note(left, right),
+                has_substitution=change is not None, receipt_note=receipt_note(left, right),
                 left_only=sorted(left_ids - right_ids), right_only=sorted(right_ids - left_ids),
                 left_issues=left_result["issues"], right_issues=right_result["issues"],
                 left_decision=left_result["decision"], right_decision=right_result["decision"],

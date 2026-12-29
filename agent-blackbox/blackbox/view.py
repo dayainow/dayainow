@@ -48,7 +48,7 @@ def _panel(index: int, comparison: dict) -> str:
     rows = "".join(_row(row, comparison) for row in comparison["rows"])
     changed = comparison["left_decision"] != comparison["right_decision"]
     note = ("바꾼 응답은 가정입니다. 실제 배송 여부는 알 수 없습니다."
-            if any(row["mode"] == "응답 대체" for row in comparison["rows"])
+            if comparison["has_substitution"]
             else "판정이 같아도 원시 전표와 중복 제외 건수는 다를 수 있습니다.")
     if evidence := evidence_note(comparison):
         note = f"<strong>{_text(evidence)}</strong><br>{note}"

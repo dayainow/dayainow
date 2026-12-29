@@ -2,12 +2,12 @@
 
 import json
 import unittest
-from itertools import product
+from itertools import combinations, product
 from pathlib import Path
 
 from blackbox.compare import as_text, compare
 from blackbox.demo import EXAMPLES, negative_controls, sensitivity
-from blackbox.engine import branch, encode, load, record
+from blackbox.engine import branch, encode, load, record, replay
 from blackbox.offline import offline
 from blackbox.view import render_html
 
@@ -23,6 +23,41 @@ def normalized(rows):
 
 
 class EvidenceTests(unittest.TestCase):
+    def test_identical_substitutions_remain_hypothetical_without_claiming_a_new_change(self):
+        source = read("S4.jsonl")
+        metrics = json.loads(read("metrics.json"))
+        pages = [[], [("G2", 20)], [("G3", 20)], [("G1", 20)],
+                 [("G2", 8), ("G3", 12)], [("G3", 12), ("G2", 8)]]
+        forks = []
+        with offline() as guard:
+            for entries in pages:
+                page = dict(complete=True, receipts=[dict(id=k, qty=q) for k, q in entries])
+                fork = branch(source, page)
+                forks.append(fork)
+                raw = encode(fork)
+                reformatted = b"".join(json.dumps(dict(reversed(row.items()))).encode() + b"\n"
+                                       for row in fork)
+                for other in (raw, reformatted, encode(replay(raw)), encode(branch(source, page))):
+                    with self.subTest(entries=entries):
+                        diff = compare(fork, load(other))
+                        self.assertIsNone(diff["first_observation"])
+                        self.assertIsNone(diff["first_impact"])
+                        self.assertEqual(diff["title"], "같은 가정 비교")
+                        html = render_html([diff], metrics)
+                        self.assertIn("실제 배송 여부는 알 수 없습니다", html)
+                        for output in (as_text(diff), html):
+                            self.assertIn("동일 가정", output)
+                            self.assertNotIn("응답 대체", output)
+                            self.assertNotIn("가정 B", output)
+                self.assertEqual(encode(fork), raw)
+            for left, right in combinations([load(source), *forks], 2):
+                diff = compare(left, right)
+                self.assertEqual(diff["first_observation"], 3)
+                self.assertEqual(diff["rows"][2]["mode"], "응답 대체")
+                self.assertNotEqual(diff["title"], "같은 가정 비교")
+        self.assertEqual(read("S4.jsonl"), source)
+        self.assertEqual((guard.external_calls, guard.business_writes), (0, 0))
+
     def test_unusable_case_ids_do_not_establish_a_relationship(self):
         unknown = [{}, dict(case_id=None), dict(case_id=17), dict(case_id="<SYNTHETIC>")]
         cases = unknown + [dict(case_id="C1"), dict(case_id="C2")]
