@@ -90,10 +90,9 @@ def negative_controls(source):
     return results
 
 
-def check_legacy():
+def check_legacy(read_example):
     """Replay unchanged outputs of the old recorder separately from today's fixtures."""
-    folder = EXAMPLES / "legacy"
-    valid = replay((folder / "empty-last.jsonl").read_bytes())[-2]["result"]
+    valid = replay(read_example("legacy/empty-last.jsonl"))[-2]["result"]
     verify((valid["decision"], valid["received"], valid["gap"], valid["evidence_ids"])
            == ("HOLD", 80, 20, ["G1"]), "legacy empty page")
     rejected = {}
@@ -101,7 +100,7 @@ def check_legacy():
                              ("missing-first", 5, "evidence_ids"),
                              ("missing-last", 5, "evidence_ids")):
         try:
-            replay((folder / f"{name}.jsonl").read_bytes())
+            replay(read_example(f"legacy/{name}.jsonl"))
         except ReplayError as exc:
             verify((exc.seq, exc.reason) == (seq, f"result.{field} mismatch"), name)
             rejected[name] = str(exc)
@@ -146,6 +145,14 @@ def _publish(pending, target):
 
 
 def demo(out, guard):
+    inputs = []
+
+    def read_example(name):
+        path = EXAMPLES / name
+        data = path.read_bytes()
+        inputs.append((path, data))
+        return data
+
     target = out or Path("runs") / uuid.uuid4().hex[:12]
     if target.exists() or target.is_symlink():
         raise FileExistsError(target)
@@ -153,13 +160,19 @@ def demo(out, guard):
     with tempfile.TemporaryDirectory(dir=target.parent, prefix=".blackbox-") as folder:
         pending = Path(folder) / "run"
         pending.mkdir()
-        report, artifacts = _build_demo(pending, guard)
+        report, artifacts = _build_demo(pending, guard, read_example)
         verify_staged(pending, artifacts)
+        for path, original in inputs:
+            try:
+                current = path.read_bytes()
+            except OSError:
+                raise RuntimeError(f"verification failed: cannot reread {path.name}") from None
+            verify(current == original, f"demo input changed: {path.name}")
         _publish(pending, target)
     return f"{report}\n{target / 'compare.html'}"
 
 
-def _build_demo(target, guard):
+def _build_demo(target, guard, read_example):
     artifacts = {}
 
     def write(name, data):
@@ -168,8 +181,8 @@ def _build_demo(target, guard):
         artifacts[path] = data
         return path
 
-    cases = named_cases((EXAMPLES / "cases.json").read_bytes())
-    expected = parse((EXAMPLES / "expected.json").read_bytes())
+    cases = named_cases(read_example("cases.json"))
+    expected = parse(read_example("expected.json"))
     verify(isinstance(expected, dict) and cases.keys() == expected.keys() == {"S1", "S2", "S3", "S4"},
            "fixture IDs")
     originals, checked = {}, []
@@ -188,7 +201,7 @@ def _build_demo(target, guard):
     before = path.read_bytes()
 
     def checked_branch(suffix, evidence_ids):
-        response = parse((EXAMPLES / f"page-2{suffix}.json").read_bytes())
+        response = parse(read_example(f"page-2{suffix}.json"))
         branch_path = write(f"S4.branch{suffix}.jsonl", encode(branch(before, response)))
         verified = load(branch_path.read_bytes())
         oracle = dict(expected["S2"], case_id="S4", evidence_ids=evidence_ids)
@@ -210,7 +223,7 @@ def _build_demo(target, guard):
            and evidence["left_only"] == ["G2"] and evidence["right_only"] == ["G3"],
            "different evidence with equal totals")
     rejected = negative_controls(before)
-    legacy = check_legacy()
+    legacy = check_legacy(read_example)
     study = sensitivity(before)
     unchanged = path.read_bytes() == before
     verify(unchanged, "original bytes")

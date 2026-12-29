@@ -3,6 +3,7 @@
 import io
 import json
 import os
+import shutil
 import socket
 import tempfile
 import unittest
@@ -247,6 +248,62 @@ class OutputTests(unittest.TestCase):
             self.assertEqual((code, out, err.strip()), (2, "", "verification failed: fixture IDs"))
             self.assertEqual(set(catalog.parent.iterdir()), {catalog, expected, self.source})
             write.assert_not_called()
+
+    def test_demo_rechecks_inputs_after_writing_the_report(self):
+        fixtures = self.source.with_name("fixtures")
+        shutil.copytree(ROOT / "examples", fixtures)
+        used = [fixtures / name for name in ("cases.json", "expected.json", "page-2.json", "page-2-g3.json")]
+        used.extend(sorted((fixtures / "legacy").glob("*.jsonl")))
+        for source in used:
+            original = source.read_bytes()
+            changed = original + b" "
+            if source.name == "cases.json":
+                cases = json.loads(original)
+                second = next(case for case in cases if case["case_id"] == "S2")
+                second["receipts"] = [dict(id="G1", qty=70), dict(id="G2", qty=30)]
+                changed = json.dumps(cases).encode()
+            for change in ("update", "delete"):
+                with self.subTest(name=source.name, change=change):
+                    def change_input(path, data):
+                        save(path, data)
+                        if path.name != "compare.html":
+                            return
+                        if change == "delete":
+                            source.unlink()
+                        else:
+                            source.write_bytes(changed)
+
+                    with patch("blackbox.demo.EXAMPLES", fixtures), patch("blackbox.demo.save", change_input):
+                        code, out, err = cli("demo", "--out", self.target)
+                    self.assertEqual(code, 2)
+                    self.assertEqual(out, "")
+                    reason = "cannot reread " if change == "delete" else "demo input changed: "
+                    self.assertEqual(err.strip(), f"verification failed: {reason}{source.name}")
+                    self.assertEqual(set(fixtures.parent.iterdir()), {self.source, fixtures})
+                    if change == "delete":
+                        self.assertFalse(source.exists())
+                    else:
+                        self.assertEqual(source.read_bytes(), changed)
+                    source.write_bytes(original)
+
+    def test_demo_accepts_identical_replacement_and_ignores_unused_examples(self):
+        fixtures = self.source.with_name("fixtures")
+        shutil.copytree(ROOT / "examples", fixtures)
+
+        def replace_inputs(path, data):
+            save(path, data)
+            if path.name == "compare.html":
+                (fixtures / "conflict.json").unlink()
+                source = fixtures / "cases.json"
+                copy = fixtures / "copy.json"
+                copy.write_bytes(source.read_bytes())
+                copy.replace(source)
+
+        with patch("blackbox.demo.EXAMPLES", fixtures), patch("blackbox.demo.save", replace_inputs):
+            code, out, err = cli("demo", "--out", self.target)
+        self.assertEqual((code, err), (0, ""))
+        self.assertIn("정상 재생 4/4", out)
+        self.assertEqual(len(list(self.target.iterdir())), 14)
 
     def test_demo_interrupted_writes_never_publish_partial_evidence(self):
         dest = self.source.with_name("demo")
