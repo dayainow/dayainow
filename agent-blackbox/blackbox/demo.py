@@ -2,6 +2,7 @@
 
 import json
 import os
+import stat
 import tempfile
 import uuid
 from contextlib import suppress
@@ -96,6 +97,16 @@ def sensitivity(source):
     return "\n".join(lines) + "\n"
 
 
+def _verify_staged(folder, artifacts):
+    """Check the whole run after rendering, including files already replayed."""
+    verify(not folder.is_symlink() and set(folder.iterdir()) == set(artifacts), "staged file list")
+    for path, data in artifacts.items():
+        info = path.lstat()
+        verify(stat.S_ISREG(info.st_mode) and info.st_nlink == 1
+               and info.st_size == len(data) and path.read_bytes() == data,
+               f"staged file {path.name}")
+
+
 def _publish(pending, target):
     # Windows rename refuses existing destinations. POSIX can replace an empty
     # directory, so reserve the name exclusively before the final rename.
@@ -119,12 +130,21 @@ def demo(out, guard):
     with tempfile.TemporaryDirectory(dir=target.parent, prefix=".blackbox-") as folder:
         pending = Path(folder) / "run"
         pending.mkdir()
-        report = _build_demo(pending, guard)
+        report, artifacts = _build_demo(pending, guard)
+        _verify_staged(pending, artifacts)
         _publish(pending, target)
     return f"{report}\n{target / 'compare.html'}"
 
 
 def _build_demo(target, guard):
+    artifacts = {}
+
+    def write(name, data):
+        path = target / name
+        save(path, data)
+        artifacts[path] = data
+        return path
+
     cases = parse((EXAMPLES / "cases.json").read_bytes())
     expected = parse((EXAMPLES / "expected.json").read_bytes())
     verify(len(cases) == len(expected) == 4, "fixture count")
@@ -134,12 +154,11 @@ def _build_demo(target, guard):
         result = rows[-2]["result"]
         key = result["case_id"]
         verify(key in expected and canonical(result) == canonical(expected[key]), "case oracle")
-        path = target / f"{key}.jsonl"
-        save(path, encode(rows))
+        path = write(f"{key}.jsonl", encode(rows))
         played = replay(path.read_bytes())
         verify(encode([dict(row, run_id=rows[0]["run_id"]) for row in played]) == encode(rows),
                "business event equivalence")
-        save(target / f"{key}.replay.jsonl", encode(played))
+        write(f"{key}.replay.jsonl", encode(played))
         originals[key] = rows
         checked.append(key)
 
@@ -148,8 +167,7 @@ def _build_demo(target, guard):
 
     def checked_branch(suffix, evidence_ids):
         response = parse((EXAMPLES / f"page-2{suffix}.json").read_bytes())
-        branch_path = target / f"S4.branch{suffix}.jsonl"
-        save(branch_path, encode(branch(before, response)))
+        branch_path = write(f"S4.branch{suffix}.jsonl", encode(branch(before, response)))
         verified = load(branch_path.read_bytes())
         oracle = dict(expected["S2"], case_id="S4", evidence_ids=evidence_ids)
         verify(verified[-2]["result"] == oracle, "branch oracle")
@@ -188,8 +206,8 @@ def _build_demo(target, guard):
                           + "\n".join(f"{name}  {error}" for name, error in legacy["rejected"].items()),
                           f"외부 호출 {guard.external_calls}건 · 업무 시스템 쓰기 {guard.business_writes}건",
                           "합성 사례의 규칙 실행입니다. 실제 배송, 기록 밖 상태, 모델 재호출은 검증하지 않습니다."])
-    save(target / "metrics.json", (json.dumps(metrics, indent=2) + "\n").encode())
-    save(target / "report.txt", (report + "\n").encode())
-    save(target / "sensitivity.md", study.encode())
-    save(target / "compare.html", render_html(comparisons, metrics).encode())
-    return report
+    write("metrics.json", (json.dumps(metrics, indent=2) + "\n").encode())
+    write("report.txt", (report + "\n").encode())
+    write("sensitivity.md", study.encode())
+    write("compare.html", render_html(comparisons, metrics).encode())
+    return report, artifacts

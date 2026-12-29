@@ -204,6 +204,69 @@ class OutputTests(unittest.TestCase):
                 self.assertEqual(set(dest.parent.iterdir()), {self.source, dest})
         self.assertEqual({path: path.read_bytes() for path in dest.iterdir()}, original)
 
+    def assert_demo_rejects_staged_change(self, alter):
+        dest = self.source.with_name("demo")
+        before = set(dest.parent.iterdir())
+
+        def write_then_change(path, data):
+            save(path, data)
+            if path.name == "compare.html":
+                alter(path.parent)
+
+        with patch("blackbox.demo.save", side_effect=write_then_change):
+            code, out, err = cli("demo", "--out", dest)
+        self.assertEqual((code, out), (2, ""))
+        self.assertIn("verification failed: staged", err)
+        self.assertNotIn("synthetic-canary", err)
+        self.assertEqual(set(dest.parent.iterdir()), before)
+
+    def test_demo_rechecks_every_file_after_the_last_successful_write(self):
+        files = [p.name for p in (ROOT / "evidence").iterdir() if not p.name.startswith(".")]
+        self.assertEqual(len(files), 14)
+        for name in files:
+            for fault in ("changed", "truncated", "missing"):
+                with self.subTest(name=name, fault=fault):
+                    def alter(folder):
+                        artifact = folder / name
+                        data = artifact.read_bytes()
+                        if fault == "missing":
+                            artifact.unlink()
+                        elif fault == "truncated":
+                            artifact.write_bytes(data[:15])
+                        else:
+                            artifact.write_bytes(bytes([data[0] ^ 1]) + data[1:])
+
+                    self.assert_demo_rejects_staged_change(alter)
+
+    def test_demo_rejects_a_different_but_replayable_branch(self):
+        def swap_branch(folder):
+            path = folder / "S4.branch.jsonl"
+            changed = path.read_bytes().replace(b'"G2"', b'"G9"')
+            result = replay(changed)[-2]["result"]
+            self.assertEqual((result["decision"], result["evidence_ids"]), ("MATCHED", ["G1", "G9"]))
+            path.write_bytes(changed)
+
+        self.assert_demo_rejects_staged_change(swap_branch)
+
+    def test_demo_excludes_unexpected_files_and_linked_copies(self):
+        self.assert_demo_rejects_staged_change(lambda folder: save(folder / "synthetic-canary", b"extra"))
+        other = self.source.with_name("other.txt")
+        expected = (ROOT / "evidence" / "report.txt").read_bytes()
+        other.write_bytes(expected)
+        for link in ("symbolic", "hard"):
+            with self.subTest(link=link):
+                def link_report(folder):
+                    report = folder / "report.txt"
+                    self.assertEqual(report.read_bytes(), expected)
+                    report.unlink()
+                    if link == "symbolic":
+                        report.symlink_to(other)
+                    else:
+                        os.link(other, report)
+
+                self.assert_demo_rejects_staged_change(link_report)
+                self.assertEqual(other.read_bytes(), expected)
+
     def test_demo_preserves_another_writers_directory_even_if_empty(self):
         for empty in (True, False):
             dest = self.source.with_name("empty" if empty else "occupied")
