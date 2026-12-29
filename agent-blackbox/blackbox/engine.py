@@ -270,9 +270,15 @@ def load(raw):
 
 
 def branch(raw, response):
+    """Validate the whole recording before opening an optional replacement file."""
     original = load(raw)
     if original[2].get("error") != "TIMEOUT" or original[2]["step"] != "receipts":
         raise ReplayError(3, "expected page-two timeout")
+    if isinstance(response, Path):
+        try:
+            response = parse(response.read_bytes(), 3)
+        except OSError:
+            raise ReplayError(3, "cannot read replacement") from None
     if not isinstance(response, dict):
         raise ReplayError(3, "invalid replacement")
     change = page(response)

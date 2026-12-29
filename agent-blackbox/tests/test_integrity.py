@@ -122,6 +122,29 @@ class OutputTests(unittest.TestCase):
         self.before = encode(record(CASE))
         self.source.write_bytes(self.before)
 
+    def test_branch_validates_source_before_reading_replacement(self):
+        broken = self.source.with_name("broken.json")
+        broken.write_bytes(b"{" + CANARY.encode())
+        missing = self.source.with_name("missing.json")
+        for seq in (1, 2, 6, None):
+            rows = record(CASE)
+            if seq in (1, 2):
+                rows[seq - 1]["input"]["invoice"] = "INV-44"
+            elif seq == 6:
+                rows[-1]["result"]["sent"] = True
+            raw = encode(rows)
+            self.source.write_bytes(raw)
+            for path, reason in ((broken, "invalid JSON"), (missing, "cannot read replacement")):
+                with self.subTest(seq=seq, path=path.name):
+                    code, out, err = cli("branch", self.source, "--response", path, "--out", self.target)
+                    expected = {1: "#1 input mismatch", 2: "#2 input mismatch",
+                                6: "#6 result.sent mismatch", None: f"#3 {reason}"}[seq]
+                    self.assertEqual((code, out, err.strip()), (2, "", "REPLAY_UNAVAILABLE " + expected))
+                    self.assertEqual(self.source.read_bytes(), raw)
+                    self.assertFalse(self.target.exists())
+        self.assertEqual(broken.read_bytes(), b"{" + CANARY.encode())
+        self.assertFalse(missing.exists())
+
     def test_refuse_original_and_aliases(self):
         symlink = self.source.with_name("symbolic")
         hardlink = self.source.with_name("hard")

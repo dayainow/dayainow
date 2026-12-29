@@ -46,7 +46,7 @@ def execute(args):
         if args.cmd == "diff":
             return as_text(compare(load(before), load(args.other.read_bytes())))
         if args.cmd == "branch":
-            events = branch(before, parse(args.response.read_bytes(), 3))
+            events = branch(before, args.response)
         else:
             events = replay(before)
     if args.out:
