@@ -181,6 +181,31 @@ class DiskBooking(unittest.TestCase):
                 with connect(path) as store:
                     self.assertEqual(store.occupied(), taken | {"10"})
 
+    def test_durable_summary_when_a_third_caller_books_after_both_reads(self):
+        for commit, expected in ((True, "booked=0 duplicate=2"), (False, "booked=1 duplicate=1")):
+            with self.subTest(commit=commit):
+                path = self.path.with_name(f"third-{commit}.sqlite")
+                initialize(path)
+
+                def third_request():
+                    with connect(path) as store:
+                        store.connection.execute("BEGIN")
+                        self.assertEqual(Room(store).book("10"), "booked")
+                        if commit:
+                            store.connection.commit()
+                        else:
+                            store.connection.rollback()
+
+                # Both readers have seen 10 open. Neither can write until the action ends.
+                ready = Barrier(2, action=third_request, timeout=10)
+                output = StringIO()
+                with patch("demo.Barrier", return_value=ready), redirect_stdout(output):
+                    durable(path)
+                self.assertEqual(output.getvalue().splitlines(), [
+                    f"10 | {expected} rows=1",
+                    "Reopened | open: 09 11",
+                ])
+
     def test_race_preserves_connection_failure(self):
         for failed in (0, 1):
             with self.subTest(failed=failed):
