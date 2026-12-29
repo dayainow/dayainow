@@ -16,20 +16,20 @@ def first():
     print("Room A | open:", *room.available())
 
 
-def race(path):
+def race(path, first_hour="10", second_hour="10"):
     ready = Barrier(2, timeout=10)
+    hours = (first_hour, second_hour)
 
-    def apply():
+    def apply(hour):
         with connect(path) as store:
             room = Room(store)
-            if "10" not in room.available():
-                raise RuntimeError("The race needs a free 10 slot")
+            if not set(hours).issubset(room.available()):
+                raise RuntimeError("Both requested hours must be free before the race")
             ready.wait()
-            return room.book("10")
+            return room.book(hour)
 
     with ThreadPoolExecutor(max_workers=2) as pool:
-        attempts = [pool.submit(apply) for _ in range(2)]
-        return sorted(attempt.result() for attempt in attempts)
+        return sorted(pool.map(apply, hours))
 
 
 def durable(path):

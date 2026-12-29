@@ -4,6 +4,7 @@ import subprocess
 import sys
 import unittest
 from concurrent.futures import ThreadPoolExecutor, wait
+from itertools import product
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import Event
@@ -33,10 +34,20 @@ class DiskBooking(unittest.TestCase):
             check_first_booking(self, Room(store))
 
     def test_two_connections_see_free_then_race(self):
-        self.assertEqual(race(self.path), ["already booked", "booked"])
-        with connect(self.path) as store:
-            rows = store.connection.execute("SELECT hour FROM reservations").fetchall()
-            self.assertEqual(rows, [("10",)])
+        hours = ("09", "10", "11")
+        for first, second in product(hours, repeat=2):
+            with self.subTest(first=first, second=second):
+                path = self.path.with_name(f"{first}-{second}.sqlite")
+                results = race(path, first, second)
+                if first == second:
+                    self.assertEqual(results, ["already booked", "booked"])
+                else:
+                    self.assertEqual(results, ["booked", "booked"])
+                with connect(path) as store:
+                    rows = store.connection.execute("SELECT hour FROM reservations").fetchall()
+                    self.assertCountEqual(rows, [(h,) for h in {first, second}])
+                    remaining = [h for h in hours if h not in (first, second)]
+                    self.assertEqual(Room(store).available(), remaining)
 
     def test_two_processes_see_free_then_race(self):
         ctx = multiprocessing.get_context("spawn")
