@@ -48,6 +48,8 @@ python3 -B -m unittest discover -s tests -v
 
 [The room](booking.py) checks maintenance when listing and booking. The rule can change without rewriting reservations. Every caller must use the same policy. The [restart test](tests/test_storage.py) opens a database written by another process. The demo deletes its temporary database on exit.
 
+A standalone booking commits before returning. Inside a caller’s open transaction, `booked` is provisional until the caller commits. A duplicate at 10 must leave a pending 09 reservation [available for rollback](tests/test_storage.py).
+
 ### Which request actually succeeded?
 
 A single row at 10 looks identical after two different outcomes. If the first writer commits, the waiting caller gets `already booked` and writes zero rows. If the first writer rolls back, the same caller gets `booked` and writes one row. [Two tests](tests/test_storage.py) check the caller’s result, its write count and the reopened database.

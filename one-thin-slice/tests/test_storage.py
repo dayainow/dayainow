@@ -51,6 +51,31 @@ class DiskBooking(unittest.TestCase):
                 writer.connection.rollback()
             self.assertEqual(Room(other).book("10"), "booked")
 
+    def test_duplicate_cannot_commit_another_hour(self):
+        with connect(self.path) as writer, connect(self.path) as observer:
+            room = Room(writer)
+            self.assertEqual(room.book("10"), "booked")
+            db = writer.connection
+            db.execute("BEGIN IMMEDIATE")
+            db.execute("INSERT INTO reservations(hour) VALUES ('09')")
+            self.assertEqual(room.book("10"), "already booked")
+            self.assertEqual(observer.occupied(), {"10"})
+            db.rollback()
+
+        with connect(self.path) as reopened:
+            self.assertEqual(Room(reopened).available(), ["09", "11"])
+            self.assertEqual(Room(reopened).book("10"), "already booked")
+
+    def test_caller_can_roll_back_a_successful_claim(self):
+        with connect(self.path) as writer, connect(self.path) as observer:
+            writer.connection.execute("BEGIN")
+            self.assertEqual(Room(writer).book("09"), "booked")
+            self.assertEqual(writer.occupied(), {"09"})
+            self.assertEqual(observer.occupied(), set())
+            writer.connection.rollback()
+            self.assertEqual(writer.occupied(), set())
+            self.assertEqual(Room(observer).book("09"), "booked")
+
     def check_waiting_booking(self, *, commit, expected):
         inserting = Event()
 
