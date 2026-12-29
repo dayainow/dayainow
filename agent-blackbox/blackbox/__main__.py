@@ -7,7 +7,7 @@ import tempfile
 from contextlib import contextmanager
 from pathlib import Path
 
-from .compare import as_text, compare, decision_report
+from .compare import as_text, compare, run_report
 from .demo import EXAMPLES, demo
 from .engine import ReplayError, branch, canonical, encode, load, parse, record, replay, save
 from .offline import offline
@@ -65,7 +65,7 @@ def execute(args):
             events = branch(before, args.response)
         else:
             events = replay(before)
-    report = canonical(decision_report(events[-2]))
+    report = canonical(run_report(events))
     with staged_output(args.out) as pending:
         if pending is not None:
             save(pending, encode(events))

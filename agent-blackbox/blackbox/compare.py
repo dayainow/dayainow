@@ -36,6 +36,19 @@ def decision_report(row):
     return result
 
 
+def _substitution(events):
+    return next((row["change"] for row in events if "change" in row), None)
+
+
+def run_report(events):
+    """Keep the verified substitution visible even when a run is shown alone."""
+    result = decision_report(events[-2])
+    change = _substitution(events)
+    if change is not None:
+        return dict(result, hypothetical=True, changed_seq=change["changed_seq"])
+    return result
+
+
 def summary(row, *, show_evidence=False):
     if row is None:
         return "호출 없음"
@@ -163,8 +176,8 @@ def compare(left, right):
 
     left_result, right_result = left[-2]["result"], right[-2]["result"]
     l_id, r_id = left_result["case_id"], right_result["case_id"]
-    change = next((row["change"] for row in right if "change" in row), None)
-    left_change = next((row["change"] for row in left if "change" in row), None)
+    change = _substitution(right)
+    left_change = _substitution(left)
     if change:
         _check_branch(left, right, left_change, change)
     elif left_change:

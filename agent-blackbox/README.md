@@ -41,6 +41,8 @@ python3 -B -m blackbox diff original.jsonl branch.jsonl
 python3 -B -m blackbox diff evidence/S1.jsonl evidence/S3.jsonl
 ```
 
+The JSON printed by `branch` and by `replay` of a branch includes `"hypothetical":true` and `"changed_seq":3`. These fields come from the verified substitution history. They leave the stored decision unchanged. A result without this marker still describes a synthetic fixture.
+
 For a new synthetic fixture, use `record --input` with one object in the shape of an entry in [cases.json](examples/cases.json). Quantities are nonnegative integers. Synthetic IDs must match `[A-Z][A-Z0-9-]{0,31}`. Never put production identifiers or secrets into these fields. Unknown input fields are dropped.
 
 For `complete: false`, the recorder uses the supplied synthetic `next_cursor` ID and simulates a timeout on the next request. Omitting the field defaults to `P2`. An explicit `null` means there is no next page, so it conflicts with `complete: false`. A completed page must omit `next_cursor` or set it to `null`. Replay always checks the recorded cursor against the next request.

@@ -337,6 +337,47 @@ class OutputTests(unittest.TestCase):
                 self.assertNotIn(b"billed_minus_ordered", raw)
                 self.assertEqual(self.source.read_bytes(), raw)
 
+    def test_cli_distinguishes_substitutions_from_identical_observed_decisions(self):
+        def report(*args):
+            code, out, err = cli(*args)
+            self.assertEqual((code, err), (0, ""))
+            data, counters = out.splitlines()
+            self.assertEqual(counters, "external_calls=0 business_writes=0")
+            return json.loads(data)
+
+        for ordered, extra, decision in [
+            (41, PAGE["receipts"], "MATCHED"), (41, [dict(id="X2", qty=5)], "HOLD"),
+            (41, [], "HOLD"), (41, [dict(id="X1", qty=6)], "NEEDS_DATA"),
+            (42, PAGE["receipts"], "HOLD"),
+        ]:
+            with self.subTest(ordered=ordered, extra=extra), tempfile.TemporaryDirectory(dir=ROOT) as tmp:
+                case = dict(CASE, ordered=ordered)
+                source = encode(record(case))
+                self.source.write_bytes(source)
+                folder = Path(tmp)
+                full, page = folder / "case.json", folder / "page.json"
+                normal, fork = folder / "ordinary.branch.jsonl", folder / "unmarked.jsonl"
+                copy, played = folder / "copy.jsonl", folder / "played.jsonl"
+                # Neither a filename nor untrusted input can set or suppress the marker.
+                full.write_text(json.dumps(dict(case, receipts=case["receipts"] + extra, complete=True,
+                                                hypothetical=True, changed_seq=37)))
+                page.write_text(json.dumps(dict(PAGE, receipts=extra, hypothetical=False, changed_seq=37)))
+                original = report("record", "--input", full, "--out", normal)
+                self.assertEqual(original["decision"], decision)
+                self.assertNotIn("hypothetical", original)
+                self.assertNotIn("changed_seq", original)
+                self.assertEqual(report("replay", normal), original)
+                expected = dict(original, hypothetical=True, changed_seq=3)
+                self.assertEqual(report("branch", self.source, "--response", page, "--out", fork), expected)
+                before = fork.read_bytes()
+                copy.write_bytes(before)
+                self.assertEqual(report("replay", fork, "--out", played), expected)
+                for path in (copy, played):
+                    self.assertEqual(report("replay", path), expected)
+                    self.assertNotIn(b"hypothetical", path.read_bytes())
+                self.assertEqual(fork.read_bytes(), before)
+                self.assertEqual(self.source.read_bytes(), source)
+
     def assert_bad_receipt(self, seq, data, reason):
         payload = self.source.with_name("input.json")
         args = ("record", "--input") if seq == 2 else ("branch", self.source, "--response")
