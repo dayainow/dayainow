@@ -217,6 +217,50 @@ class OutputTests(unittest.TestCase):
                 self.assertEqual((code, err), (0, ""))
                 self.assertIn("첫 관측 차이 없음\n첫 업무 영향 없음", out)
 
+    def test_diff_locates_the_first_changed_event_before_a_substitution(self):
+        parent_id = json.loads(self.before.splitlines()[0])["run_id"]
+        sibling = encode(branch(self.before, dict(PAGE, receipts=[dict(id="Y2", qty=6)])))
+        for seq, changes in [
+            (1, dict(case_id="Q-42")), (1, dict(ordered=40)), (1, dict(billed=42)),
+            (1, dict(ordered=43, receipts=[dict(id="X1", qty=37)])),
+            (2, dict(receipts=[dict(id="X1", qty=36)])),
+            (2, dict(receipts=[dict(id="X3", qty=35)])),
+            (2, dict(next_cursor="P9")), (2, dict(receipts=CASE["receipts"] * 2)),
+        ]:
+            # Both histories replay independently. Only a comparison exposes the false parent claim.
+            candidate = branch(encode(record(dict(CASE, **changes))), PAGE)
+            candidate[2]["change"]["parent_run_id"] = parent_id
+            other = encode(candidate)
+            replay(other)
+            for left, right in [(self.before, other), (sibling, other), (other, sibling)]:
+                with self.subTest(changes=changes, original=left == self.before, reverse=right == sibling):
+                    self.source.write_bytes(left)
+                    self.target.write_bytes(right)
+                    code, out, err = cli("diff", self.source, self.target)
+                    self.assertEqual((code, out), (2, ""))
+                    self.assertEqual(err.strip(), f"REPLAY_UNAVAILABLE #{seq} branch prefix mismatch")
+                    self.assertEqual((self.source.read_bytes(), self.target.read_bytes()), (left, right))
+
+    def test_diff_distinguishes_unrelated_branches_from_reversed_arguments(self):
+        sibling = encode(branch(self.before, dict(PAGE, receipts=[dict(id="Y2", qty=6)])))
+        for original in (self.before, encode(record(CASE))):
+            other = encode(branch(original, PAGE))
+            for left, right in [(self.before, other), (sibling, other), (other, sibling)]:
+                self.source.write_bytes(left)
+                self.target.write_bytes(right)
+                code, out, err = cli("diff", self.source, self.target)
+                if original == self.before:
+                    self.assertEqual((code, err), (0, ""))
+                    self.assertIn("첫 관측 차이 #3", out)
+                else:
+                    self.assertEqual((code, out), (2, ""))
+                    self.assertEqual(err.strip(), "REPLAY_UNAVAILABLE #3 branch parent mismatch")
+        self.source.write_bytes(sibling)
+        self.target.write_bytes(self.before)
+        code, out, err = cli("diff", self.source, self.target)
+        self.assertEqual((code, out), (2, ""))
+        self.assertIn("#3 compare the original on the left", err)
+
     def test_failed_output_does_not_leave_a_replayable_or_partial_trace(self):
         for command in ("replay", "branch"):
             for fault in ("changed", "removed", "interrupted"):

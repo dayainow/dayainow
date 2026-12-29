@@ -137,6 +137,22 @@ def receipt_note(left, right):
     return " | ".join(notes)
 
 
+def _check_branch(left, right, left_change, change):
+    """A shared parent requires the same observations up to the replacement."""
+    seq = change["changed_seq"]
+    parent_id = left_change["parent_run_id"] if left_change else left[0]["run_id"]
+    if change["parent_run_id"] != parent_id:
+        raise ReplayError(seq, "branch parent mismatch")
+    for i in range(seq - 1):
+        if left[i] != dict(right[i], run_id=left[i]["run_id"]):
+            raise ReplayError(i + 1, "branch prefix mismatch")
+    left_event = left[seq - 1]
+    if left_event["input"] != right[seq - 1]["input"]:
+        raise ReplayError(seq, "branch request mismatch")
+    if not left_change and left_event.get("error") != "TIMEOUT":
+        raise ReplayError(seq, "expected page-two timeout")
+
+
 def compare(left, right):
     """Compare validated traces. Markers index aligned rows, not source events."""
     # Fresh replays get new IDs. Copies claiming one execution must agree before alignment.
@@ -149,15 +165,11 @@ def compare(left, right):
     l_id, r_id = left_result["case_id"] or "?", right_result["case_id"] or "?"
     change = next((row["change"] for row in right if "change" in row), None)
     left_change = next((row["change"] for row in left if "change" in row), None)
-    is_branch = change is not None and left_change is None
-    if is_branch and change["parent_run_id"] != left[0]["run_id"]:
-        raise ReplayError(3, "branch parent mismatch")
-    if left_change and (not change or left_change["parent_run_id"] != change["parent_run_id"]):
-        raise ReplayError(3, "compare the original on the left and its branch on the right")
-    if change and (left[:2] != [dict(e, run_id=left[0]["run_id"]) for e in right[:2]]
-                   or left[2]["input"] != right[2]["input"]
-                   or (is_branch and left[2].get("error") != "TIMEOUT")):
-        raise ReplayError(3, "branch parent mismatch")
+    if change:
+        _check_branch(left, right, left_change, change)
+    elif left_change:
+        raise ReplayError(left_change["changed_seq"],
+                          "compare the original on the left and its branch on the right")
     same_case = l_id == r_id and not change
     left_ids, right_ids = set(left_result["evidence_ids"]), set(right_result["evidence_ids"])
     different_ids = left_ids != right_ids
@@ -176,7 +188,7 @@ def compare(left, right):
                 impact = seq
         else:
             mode = ("관측 차이" if changed else "동일 관측") if same_case else "독립 기록"
-            if is_branch or left_change:
+            if change:
                 mode = "응답 대체" if "change" in b else "기록 재사용"
             if changed and observation is None:
                 observation = seq
