@@ -155,6 +155,49 @@ class BranchTests(unittest.TestCase):
         self.assertEqual(changes, {"decision": 3, "gap": 4, "draft": 3})
         self.assertEqual((guard.external_calls, guard.business_writes), (0, 0))
 
+    def test_zero_quantity_is_evidence_even_when_it_adds_nothing_to_the_total(self):
+        zero, other = dict(id="G1", qty=0), dict(id="H2", qty=99)
+        case = dict(case_id="Z100", ordered=100, billed=100, complete=False)
+
+        def finish(raw, receipts):
+            return replay(encode(branch(raw, dict(complete=True, receipts=receipts))))
+
+        with offline() as guard:
+            source = record(dict(case, receipts=[zero, other]))
+            raw = encode(source)
+            empty = finish(raw, [])
+            hold = dict(action="REVIEW_QUANTITIES", sent=False)
+            missing = dict(action="VERIFY_FIELDS", invalid_qty_ids=["G1"], sent=False)
+            conflict = dict(action="REVIEW_CONFLICTS", conflict_ids=["G1"], sent=False)
+            one = dict(id="G1", qty=1)
+            original_ids = ["G1", "H2"]
+            for last, ids, duplicates, draft, impact in [
+                ([], original_ids, 0, hold, None),
+                ([zero], original_ids, 1, hold, 4),
+                ([dict(id="A7", qty=0)], ["A7", "G1", "H2"], 0, hold, 5),
+                ([dict(id="G1")], original_ids, 0, missing, 4),
+                ([one], original_ids, 0, conflict, 4),
+            ]:
+                with self.subTest(last=last):
+                    played = finish(raw, last)
+                    result = played[-2]["result"]
+                    self.assertEqual(result["evidence_ids"], ids)
+                    self.assertEqual(result["duplicates"], duplicates)
+                    expected = ("HOLD", 99, 1) if draft == hold else ("NEEDS_DATA", None, None)
+                    self.assertEqual((result["decision"], result["received"], result["gap"]), expected)
+                    self.assertEqual(played[-1]["result"], draft)
+                    diff = compare(empty, played)
+                    self.assertEqual((diff["first_observation"], diff["first_impact"]),
+                                     (3 if last else None, impact))
+
+            # Simulate a source that discarded G1 before recording page one.
+            filtered = record(dict(case, receipts=[other]))
+            played = finish(encode(filtered), [one])
+            self.assertEqual(played[-2]["result"]["decision"], "MATCHED")
+            self.assertEqual(played[-1]["result"], dict(action="NO_REVIEW", sent=False))
+            self.assertEqual(encode(source), raw)
+        self.assertEqual((guard.external_calls, guard.business_writes), (0, 0))
+
     def test_timeout_resolution_keeps_only_the_conflicting_receipt_for_review(self):
         pairs = [("G1", 80), ("G1", 20), ("H2", 50)]
         with offline() as guard:
