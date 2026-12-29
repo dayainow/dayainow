@@ -41,6 +41,39 @@ class DiskBooking(unittest.TestCase):
             self.assertEqual(Room(store).available(), ["09", "11"])
             self.assertEqual(Room(store).book("10"), "already booked")
 
+    def test_abrupt_exit_on_either_side_of_commit(self):
+        child = """
+import os
+import sys
+from booking import Room
+from storage import connect
+
+with connect(sys.argv[1]) as store:
+    room = Room(store)
+    print(room.book("10"))
+    store.connection.execute("BEGIN")
+    print(room.book("09"))
+    print(sorted(store.occupied()), flush=True)
+    if sys.argv[2] == "after":
+        store.connection.commit()
+    os._exit(23)  # Skip connection cleanup in this child only.
+"""
+        for stage, expected in (("before", {"10"}), ("after", {"09", "10"})):
+            with self.subTest(exit_stage=stage):
+                path = self.path.with_name(stage + ".sqlite")
+                result = subprocess.run(
+                    [sys.executable, "-B", "-c", child, str(path), stage],
+                    cwd=Path(__file__).resolve().parents[1], timeout=15,
+                    capture_output=True, text=True,
+                )
+                self.assertEqual(result.returncode, 23, result.stderr)
+                self.assertEqual(result.stdout.splitlines(), ["booked", "booked", "['09', '10']"])
+                with connect(path) as store:
+                    self.assertEqual(store.occupied(), expected)
+                    self.assertEqual(Room(store).book("10"), "already booked")
+                    retry = "booked" if stage == "before" else "already booked"
+                    self.assertEqual(Room(store).book("09"), retry)
+
     def test_lock_is_not_a_duplicate(self):
         with connect(self.path) as writer, connect(self.path, timeout=0) as other:
             writer.connection.execute("BEGIN IMMEDIATE")

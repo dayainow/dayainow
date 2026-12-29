@@ -41,6 +41,21 @@ python3 -B -m unittest discover -s tests -k waiter -v
 python3 -B -m unittest discover -s tests -k duplicate_cannot -k caller_can -v
 ```
 
+### 신청 응답 직후 프로그램이 꺼진다면
+
+[자식 프로세스](tests/test_storage.py)에서 10시를 확정하고 새 트랜잭션으로 09시를 신청했다. 두 실험 모두 화면에는 `booked`가 두 번 찍히고 같은 연결에서는 두 예약이 보였다. 연결 정리 절차를 건너뛰고 프로세스를 종료한 다음, 다른 프로세스에서 다시 열었다.
+
+| 종료 시점 | 다시 열었을 때 저장된 예약 | 09시 재신청 |
+| --- | --- | --- |
+| 09시 확정 직전 | 10시 | 성공 |
+| 09시 확정 직후 | 09시, 10시 | 중복 안내 |
+
+수정 전 `3659c39`의 저장 코드는 확정 직전에도 09시가 남았다. 수정 후 `65a7012`에서는 두 경우 모두 표와 일치했다. 이 실험은 프로세스 종료만 다루며 정전이나 디스크 손상은 시험하지 않았다.
+
+```sh
+python3 -B -m unittest discover -s tests -k abrupt_exit -v
+```
+
 ## 3. 목록을 거치지 않은 신청
 
 다음 가상 요청은 “기존 10시는 유지하고 11시는 점검 시간으로 막아 주세요”였다. `python3 -B demo.py final`을 실행한다. [최종 출력](evidence/final.txt)에서 11시 직접 신청과 10시 재신청의 응답이 다르다. 점검이 끝나면 11시는 다시 열린다.

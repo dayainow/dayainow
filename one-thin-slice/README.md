@@ -46,7 +46,7 @@ python3 -B -m unittest discover -s tests -v
 
 [The demo](demo.py) waits at a barrier after both readers see 10 open. A second availability lookup could still return the same answer to both. [SQLite](storage.py) enforces a primary key on the hour at insertion. Only a conflict on that key produces the duplicate result. A locked database raises an error.
 
-[The room](booking.py) checks maintenance when listing and booking. The rule can change without rewriting reservations. Every caller must use the same policy. The [restart test](tests/test_storage.py) opens a database written by another process. The demo deletes its temporary database on exit.
+[The room](booking.py) checks maintenance when listing and booking. The rule can change without rewriting reservations. Every caller must use the same policy. The [restart tests](tests/test_storage.py) cover a normal exit and abrupt child process exits just before and after commit. Power loss is untested. The demo deletes its temporary database on exit.
 
 A standalone booking commits before returning. Inside a caller’s open transaction, `booked` is provisional until the caller commits. A duplicate at 10 must leave a pending 09 reservation [available for rollback](tests/test_storage.py).
 
