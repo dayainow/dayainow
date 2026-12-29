@@ -13,7 +13,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from blackbox.__main__ import main
-from blackbox.compare import compare
+from blackbox.compare import as_text, compare
 from blackbox.engine import Fixture, ReplayError, branch, encode, record, replay, save
 from blackbox.offline import offline, prepare_review
 
@@ -364,6 +364,69 @@ class OutputTests(unittest.TestCase):
         self.assertEqual(set(dest.parent.iterdir()), {self.source})
         self.assertEqual(cli("demo", "--out", dest)[0], 0)
         self.assertTrue((dest / "compare.html").is_file())
+
+    def test_diff_rechecks_the_first_read_even_for_two_names_of_one_file(self):
+        before = encode(record(dict(CASE, complete=True, receipts=[dict(id="X1", qty=40)])))
+        updated = encode(record(dict(CASE, complete=True, receipts=[dict(id="X1", qty=41)])))
+        replacement = self.source.with_name("replacement.jsonl")
+        read = Path.read_bytes
+        for kind in ("same", "copy", "symlink", "hardlink"):
+            with self.subTest(kind=kind):
+                self.source.write_bytes(before)
+                right = self.source if kind == "same" else self.source.with_name(f"{kind}.jsonl")
+                if kind == "copy":
+                    right.write_bytes(before)
+                elif kind == "symlink":
+                    right.symlink_to(self.source)
+                elif kind == "hardlink":
+                    os.link(self.source, right)
+                code, out, err = cli("diff", self.source, right)
+                self.assertEqual((code, err), (0, ""))
+                self.assertIn("첫 관측 차이 없음", out)
+
+                def swap_after_read(path):
+                    data = read(path)
+                    if path == self.source and replacement.exists():
+                        replacement.replace(self.source)
+                    return data
+
+                replacement.write_bytes(updated)
+                with patch.object(Path, "read_bytes", swap_after_read):
+                    code, out, err = cli("diff", self.source, right)
+                self.assertEqual((code, out), (2, ""))
+                self.assertIn("left trace bytes changed", err)
+                self.assertEqual(self.source.read_bytes(), updated)
+                self.assertEqual(right.read_bytes(), updated if kind in ("same", "symlink") else before)
+
+    def test_diff_withholds_the_rendered_comparison_if_either_input_changes(self):
+        for side, path in (("left", self.source), ("right", self.target)):
+            for change, after in (("whitespace", self.before + b" "), ("removed", None),
+                                  ("same", self.before)):
+                with self.subTest(side=side, change=change):
+                    self.source.write_bytes(self.before)
+                    self.target.write_bytes(self.before)
+
+                    def change_after_render(comparison):
+                        text = as_text(comparison)
+                        if after is None:
+                            path.unlink()
+                        else:
+                            path.write_bytes(after)
+                        return text
+
+                    with patch("blackbox.__main__.as_text", side_effect=change_after_render):
+                        code, out, err = cli("diff", self.source, self.target)
+                    if change == "same":
+                        self.assertEqual((code, err), (0, ""))
+                        self.assertIn("첫 관측 차이 없음", out)
+                    else:
+                        self.assertEqual((code, out), (2, ""))
+                        reason = (f"cannot reread {side} trace" if change == "removed"
+                                  else f"{side} trace bytes changed")
+                        self.assertIn(reason, err)
+                    self.assertEqual(path.read_bytes() if path.exists() else None, after)
+                    other = self.target if path == self.source else self.source
+                    self.assertEqual(other.read_bytes(), self.before)
 
     def test_diff_rejects_one_run_id_claiming_two_valid_histories(self):
         original = record(CASE)

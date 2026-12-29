@@ -53,16 +53,31 @@ def staged_output(target, events):
         os.link(pending, target)
 
 
-def execute(args):
-    if args.cmd == "diff":
-        return as_text(compare(load(args.source.read_bytes()), load(args.other.read_bytes())))
+def verify_inputs(inputs):
+    """Check each read separately, even when both arguments name the same path."""
+    for path, original, seq, label in inputs:
+        try:
+            current = path.read_bytes()
+        except OSError:
+            raise ReplayError(seq, f"cannot reread {label}") from None
+        if current != original:
+            raise ReplayError(seq, f"{label} bytes changed")
 
+
+def execute(args):
     inputs = []
 
     def read_input(path, seq, label):
         data = path.read_bytes()
         inputs.append((path, data, seq, label))
         return data
+
+    if args.cmd == "diff":
+        left = load(read_input(args.source, 1, "left trace"))
+        right = load(read_input(args.other, 1, "right trace"))
+        report = as_text(compare(left, right))
+        verify_inputs(inputs)
+        return report
 
     if args.cmd == "record":
         if args.input:
@@ -81,13 +96,7 @@ def execute(args):
             events = replay(before)
     report = canonical(run_report(events))
     with staged_output(args.out, events):
-        for path, original, seq, label in inputs:
-            try:
-                current = path.read_bytes()
-            except OSError:
-                raise ReplayError(seq, f"cannot reread {label}") from None
-            if current != original:
-                raise ReplayError(seq, f"{label} bytes changed")
+        verify_inputs(inputs)
     return report
 
 
