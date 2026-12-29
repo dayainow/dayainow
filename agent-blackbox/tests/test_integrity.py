@@ -66,6 +66,22 @@ class IntegrityTests(unittest.TestCase):
         for bad in [b'{"seq":2,"seq":3}', b'{"qty":NaN}', b'{"qty":1e999}', b'\xff']:
             self.assert_rejected(encode(self.events[:1]) + bad + b"\n", 2, "invalid JSON")
 
+    def test_result_and_error_cannot_share_a_recorded_event(self):
+        for rows in (self.events, branch(encode(self.events), PAGE)):
+            rows[2].update(result=PAGE, error="TIMEOUT")
+            self.assert_rejected(encode(rows), 3, "both result and error")
+
+    def test_success_markers_do_not_change_normalized_receipts(self):
+        with offline() as guard:
+            for valid in (PAGE, dict(PAGE, status="ok", error=None)):
+                full = dict(CASE, **valid, ordered=6, billed=6)
+                for rows in (record(full), branch(encode(self.events), valid)):
+                    receipt = rows[-4]["result"]
+                    self.assertNotIn("error", receipt)
+                    self.assertNotIn("status", receipt)
+                    self.assertEqual(replay(encode(rows))[-2]["result"]["decision"], "MATCHED")
+        self.assertEqual((guard.external_calls, guard.business_writes), (0, 0))
+
     def test_changed_upstream_cursor_stops_before_response_reuse(self):
         self.events[1]["result"]["next_cursor"] = "P9"
         with offline() as guard, patch.object(Fixture, "read", side_effect=guard.external):
@@ -137,6 +153,23 @@ class OutputTests(unittest.TestCase):
                 self.assertEqual(result.get("billed_minus_ordered"), delta)
                 self.assertNotIn(b"billed_minus_ordered", raw)
                 self.assertEqual(self.source.read_bytes(), raw)
+
+    def test_error_markers_cannot_be_normalized_into_a_successful_receipt(self):
+        payload = self.source.with_name("input.json")
+        case = dict(CASE, complete=True, receipts=CASE["receipts"] + PAGE["receipts"])
+        for fields in ({"error": "TIMEOUT"}, {"status": "error"},
+                       {"error": "TIMEOUT", "status": "error"}, {"status": "ok", "error": CANARY}):
+            for seq, data, args in [(2, case, ("record", "--input")),
+                                    (3, PAGE, ("branch", self.source, "--response"))]:
+                with self.subTest(seq=seq, keys=tuple(fields)):
+                    raw = json.dumps({**data, **fields}).encode()
+                    payload.write_bytes(raw)
+                    code, out, err = cli(*args, payload, "--out", self.target)
+                    self.assertEqual((code, out), (2, ""))
+                    self.assertEqual(err.strip(), f"REPLAY_UNAVAILABLE #{seq} invalid receipt outcome")
+                    self.assertFalse(self.target.exists())
+                    self.assertEqual(payload.read_bytes(), raw)
+                    self.assertEqual(self.source.read_bytes(), self.before)
 
     def test_branch_validates_source_before_reading_replacement(self):
         broken = self.source.with_name("broken.json")

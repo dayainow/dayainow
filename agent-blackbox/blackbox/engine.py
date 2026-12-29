@@ -54,7 +54,10 @@ def clean_receipts(entries):
     ]
 
 
-def page(raw):
+def page(raw, seq):
+    # Check the outcome before normalization drops unrelated input fields.
+    if raw.get("error") is not None or raw.get("status", "ok") != "ok":
+        raise ReplayError(seq, "invalid receipt outcome")
     complete = raw.get("complete")
     return {"receipts": clean_receipts(raw.get("receipts")),
             "next_cursor": safe_id(raw.get("next_cursor")),
@@ -76,7 +79,7 @@ class Fixture:
         if step == "invoice":
             return {"result": invoice(self.case)}
         if request["cursor"] is None:
-            result = page(self.case)
+            result = page(self.case, seq)
             result["next_cursor"] = "P2" if result["complete"] is False else None
             return {"result": result}
         raise TimeoutError
@@ -118,6 +121,8 @@ class Tape:
         seq = header["seq"]
         original = self.at(seq)
         _matches(seq, original, {**header, "run_id": self.run_id})
+        if "result" in original and "error" in original:
+            raise ReplayError(seq, "both result and error")
         return original
 
     def read(self, step, request, seq):
@@ -133,7 +138,7 @@ class Tape:
         # response to that request can only have come from a substitution.
         if request["cursor"] is not None and "change" not in event:
             raise ReplayError(seq, "missing branch metadata")
-        model = page(data)
+        model = page(data, seq)
         cursor = model["next_cursor"]
         if (cursor and model["complete"] is not False) or (not cursor and model["complete"] is False):
             raise ReplayError(seq, "inconsistent page boundary")
@@ -281,7 +286,7 @@ def branch(raw, response):
             raise ReplayError(3, "cannot read replacement") from None
     if not isinstance(response, dict):
         raise ReplayError(3, "invalid replacement")
-    change = page(response)
+    change = page(response, 3)
     if change["complete"] is not True or response.get("next_cursor") is not None:
         raise ReplayError(3, "expected a complete replacement page")
     return run(Tape(raw), replacement=change)

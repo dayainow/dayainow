@@ -43,6 +43,8 @@ python3 -B -m blackbox diff evidence/S1.jsonl evidence/S3.jsonl
 
 For a new synthetic fixture, use `record --input` with one object in the shape of an entry in [cases.json](examples/cases.json). Quantities are nonnegative integers. Synthetic IDs must match `[A-Z][A-Z0-9-]{0,31}`. Never put production identifiers or secrets into these fields. Unknown input fields are dropped. An incomplete fixture supplies a cursor on the first page and raises a timeout on the second.
 
+Receipt inputs and replacement pages reserve two optional fields. If supplied, `status` must be `"ok"` and `error` must be `null`. A saved JSONL event may contain only one of `result` and `error`. Replay cannot recover error markers discarded by an older recorder.
+
 | Case | Observations | Confirmed units | Billed − confirmed | Decision |
 | --- | --- | ---: | ---: | --- |
 | S1 | G1 × 80, complete | 80 | 20 | HOLD |
