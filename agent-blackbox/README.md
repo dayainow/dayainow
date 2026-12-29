@@ -30,7 +30,7 @@ Run all tests, including the saved evidence checks.
 python3 -B -m unittest discover -s tests -v
 ```
 
-For the individual commands, use fresh output filenames. Existing files are protected, including aliases of the source.
+For the individual commands, use fresh output filenames. `record`, `replay` and `branch` stage JSONL in the output directory. After the final checks, a hard link gives the complete file its requested name without replacing an existing file. The output filesystem must support hard links.
 
 ```sh
 python3 -B -m blackbox record S4 --out original.jsonl
@@ -69,7 +69,8 @@ When one receipt has different quantities, [the decision and draft](tests/test_b
 ## Where trust ends
 
 - Each JSONL row binds a schema version, run, sequence, step, tool, normalized request and outcome. Replay verifies requests in order, reuses recorded observations and recomputes validation, reconciliation and the unsent draft. A mismatch exits with code 2 at the first failing sequence. Diagnostics name known result fields without echoing recorded values. Run IDs change on replay.
-- A branch verifies the entire source before opening the replacement file. A missing or malformed replacement cannot mask a faulty original. The third row records the parent run, reason and substitute response. The v1 fixture always times out on page two, so a successful second page must carry its `change` history. Removing that field stops replay and comparison at #3. A comparison also checks the parent and unchanged prefix. The CLI refuses to overwrite outputs and compares source bytes after execution.
+- A branch verifies the entire source before opening the replacement file. A missing or malformed replacement cannot mask a faulty original. The third row records the parent run, reason and substitute response. The v1 fixture always times out on page two, so a successful second page must carry its `change` history. Removing that field stops replay and comparison at #3. A comparison also checks the parent and unchanged prefix.
+- The replay and branch commands reread the source after staging. [Failure tests](tests/test_integrity.py) cover a changed or missing source, an interrupted write and a competing destination. The byte comparison cannot detect a change after the final read or one reversed between reads.
 - The saved demo verified 4/4 ordinary recordings. Seven deliberately damaged inputs were rejected separately. The two saved branches and five sensitivity runs are outside that denominator. See [the measured outcomes](evidence/metrics.json). These counts describe the fixtures only.
 - [Four historical traces](examples/legacy) were generated with the earlier recorder (`104fd48`) using synthetic inputs. That version could discard valid observations when a page lacked a receipt list. The current replayer accepts the valid empty page and rejects the other three traces at the first inconsistent field. These results are counted separately. The demo needs no Git history.
 - A Python audit hook blocks and counts socket events while the CLI runs. A rejecting review adapter counts attempted sends. Both have positive controls. These measurements cover the instrumented interpreter and adapter. Native code, other processes and unrecorded system state are outside the experiment.

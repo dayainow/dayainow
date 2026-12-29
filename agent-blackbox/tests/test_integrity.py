@@ -13,7 +13,7 @@ from unittest.mock import patch
 
 from blackbox.__main__ import main
 from blackbox.compare import compare
-from blackbox.engine import Fixture, ReplayError, branch, encode, record, replay
+from blackbox.engine import Fixture, ReplayError, branch, encode, record, replay, save
 from blackbox.offline import offline, prepare_review
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -161,6 +161,46 @@ class OutputTests(unittest.TestCase):
         self.target = self.source.with_name("new.jsonl")
         self.before = encode(record(CASE))
         self.source.write_bytes(self.before)
+
+    def test_failed_output_does_not_leave_a_replayable_or_partial_trace(self):
+        for command in ("replay", "branch"):
+            for fault in ("changed", "removed", "interrupted"):
+                with self.subTest(command=command, fault=fault):
+                    self.source.write_bytes(self.before)
+
+                    def inject_fault(path, data):
+                        if fault == "interrupted":
+                            save(path, data[:40])
+                            raise OSError("simulated interruption")
+                        save(path, data)
+                        if fault == "changed":
+                            self.source.write_bytes(self.before + b" ")
+                        else:
+                            self.source.unlink()
+
+                    with patch("blackbox.__main__.save", side_effect=inject_fault):
+                        code, out, err = cli(command, self.source, "--out", self.target)
+                    self.assertEqual((code, out), (2, ""))
+                    if fault == "changed":
+                        self.assertIn("source bytes changed", err)
+                    if fault != "removed":
+                        suffix = b" " if fault == "changed" else b""
+                        self.assertEqual(self.source.read_bytes(), self.before + suffix)
+                    expected = set() if fault == "removed" else {self.source}
+                    self.assertEqual(set(self.source.parent.iterdir()), expected)
+
+    def test_competing_output_created_during_save_is_preserved(self):
+        def competing_writer(path, data):
+            save(path, data)
+            save(self.target, b"another writer")
+
+        with patch("blackbox.__main__.save", side_effect=competing_writer):
+            code, out, err = cli("branch", self.source, "--out", self.target)
+        self.assertEqual((code, out), (2, ""))
+        self.assertIn("exists", err)
+        self.assertEqual(self.target.read_bytes(), b"another writer")
+        self.assertEqual(self.source.read_bytes(), self.before)
+        self.assertEqual(set(self.source.parent.iterdir()), {self.source, self.target})
 
     def test_completed_page_with_a_cursor_fails_before_quantities_are_confirmed(self):
         full = dict(CASE, complete=True, receipts=CASE["receipts"] + PAGE["receipts"])

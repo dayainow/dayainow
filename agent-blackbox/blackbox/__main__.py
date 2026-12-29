@@ -1,7 +1,10 @@
 """Local commands. No credentials, HTTP client or business connector."""
 
 import argparse
+import os
 import sys
+import tempfile
+from contextlib import contextmanager
 from pathlib import Path
 
 from .compare import as_text, compare, decision_report
@@ -33,6 +36,19 @@ def args_for(argv):
     return parser.parse_args(argv)
 
 
+@contextmanager
+def staged_output(target):
+    """Expose a complete trace only after all checks pass, without overwriting a competing file."""
+    if target is None:
+        yield None
+        return
+    with tempfile.TemporaryDirectory(dir=target.parent, prefix=".blackbox-") as folder:
+        pending = Path(folder) / "trace.jsonl"
+        yield pending
+        # Same filesystem as target. link() fails if the destination already exists.
+        os.link(pending, target)
+
+
 def execute(args):
     if args.cmd == "record":
         if args.input:
@@ -49,11 +65,13 @@ def execute(args):
             events = branch(before, args.response)
         else:
             events = replay(before)
-    if args.out:
-        save(args.out, encode(events))
-    if args.cmd != "record" and args.source.read_bytes() != before:
-        raise ReplayError(1, "source bytes changed")
-    return canonical(decision_report(events[-2]))
+    report = canonical(decision_report(events[-2]))
+    with staged_output(args.out) as pending:
+        if pending is not None:
+            save(pending, encode(events))
+        if args.cmd != "record" and args.source.read_bytes() != before:
+            raise ReplayError(1, "source bytes changed")
+    return report
 
 
 def main(argv=None):
