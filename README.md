@@ -75,6 +75,12 @@ AI Workflow  Cursor · MCP · Figma MCP · 역할 분리 에이전트 · Skill/R
 
 두 사람이 같은 회의실의 10시를 빈 시간으로 보고 동시에 신청하면 어떻게 될까요? 첫 예약에서 출발해 재시작, 동시 신청, 시설 점검을 차례로 실험했습니다. 두 연결에서 **성공 1건, 중복 안내 1건, 저장 1행**을 확인하고, 점검 중인 11시를 직접 신청해도 차단되는지 검증했습니다.
 
+`ax/one-thin-slice` 브랜치를 내려받고 저장소 최상위 폴더에서 실행하세요.
+
+```sh
+cd one-thin-slice && python3 -B demo.py
+```
+
 [90초 시연](./one-thin-slice/README.md#90-second-walkthrough) · [설계와 실측](./one-thin-slice/LAB.ko.md) · [실행 결과](./one-thin-slice/evidence/final.txt) · [업무에 쓰는 한 장 양식](./one-thin-slice/ONE_DEPTH.md)
 <!-- one-thin-slice:end -->
 

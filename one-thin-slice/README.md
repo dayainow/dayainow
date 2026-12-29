@@ -4,11 +4,13 @@ Two people see 10:00 open. Both book it. Who gets the room?
 
 Run one small workflow from the first in-memory booking to two competing SQLite connections and a maintenance window. Each step answers a new question while keeping the first booking test.
 
+Download the `ax/one-thin-slice` branch. From the repository root, run `cd one-thin-slice` once before using the commands below.
+
 ```sh
 python3 -B demo.py
 ```
 
-Run inside `one-thin-slice/` with Python 3.9+ and SQLite 3.24+ using the standard library. No install, credentials or server. Each run starts in a fresh temporary directory.
+Requires Python 3.9+ and SQLite 3.24+ from the standard library. No install, credentials or server. Each run starts in a fresh temporary directory.
 
 ```text
 10 | booked=1 duplicate=1 rows=1
@@ -26,7 +28,7 @@ Maintenance off | open: 09 11
 
 ## 한국어 빠른 시작
 
-`one-thin-slice` 폴더에서 `python3 -B demo.py`를 실행하세요. 두 신청자가 10시를 빈 시간으로 확인한 뒤 한 명만 성공합니다. 11시 점검을 켜면 직접 신청도 막힙니다. 마지막 두 줄에서 10시 예약이 유지되고 점검 해제 후 11시가 다시 열리는지 확인하세요.
+`ax/one-thin-slice` 브랜치를 내려받고 저장소 최상위 폴더에서 `cd one-thin-slice`로 이동한 뒤 `python3 -B demo.py`를 실행하세요. 두 신청자가 10시를 빈 시간으로 확인한 뒤 한 명만 성공합니다. 11시 점검을 켜면 직접 신청도 막힙니다. 마지막 두 줄에서 10시 예약이 유지되고 점검 해제 후 11시가 다시 열리는지 확인하세요.
 
 ## Reproduce the changes
 
