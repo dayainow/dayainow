@@ -371,6 +371,42 @@ class BranchTests(unittest.TestCase):
             self.assertEqual(encode(source), before)
         self.assertEqual((guard.external_calls, guard.business_writes), (0, 0))
 
+    def test_same_review_action_can_hide_different_outstanding_checks(self):
+        source = record(dict(case_id="M100", ordered=100, billed=100, complete=False,
+                             receipts=[dict(id="G1", qty=70)]))
+        raw = encode(source)
+        lookup, reconcile, check = "입고 자료 재조회 요청", "G1 수량 대조 요청", "H2 수량 확인 요청"
+        with offline() as guard:
+            for key, h2, g1, action, requests in [
+                (None, None, 69, "REVIEW_CONFLICTS", [lookup, reconcile, check]),
+                (None,   20, 69, "REVIEW_CONFLICTS", [lookup, reconcile]),
+                ("J3", None, 69, "REVIEW_CONFLICTS", [reconcile, check]),
+                ("J3",   20, 69, "REVIEW_CONFLICTS", [reconcile]),
+                (None, None, 70, "VERIFY_FIELDS", [lookup, check]),
+                ("J3", None, 70, "VERIFY_FIELDS", [check]),
+                (None,   20, 70, "VERIFY_RECEIPTS", [lookup]),
+                ("J3",   20, 70, "NO_REVIEW", ["검토 불필요"]),
+            ]:
+                with self.subTest(id=key, h2=h2, g1=g1):
+                    rows = [dict(id="G1", qty=g1),
+                            dict(id="H2") if h2 is None else dict(id="H2", qty=h2),
+                            dict(qty=10) if key is None else dict(id=key, qty=10)]
+                    fork = branch(raw, dict(complete=True, receipts=rows))
+                    played = replay(encode(fork))
+                    result, draft = played[-2]["result"], played[-1]["result"]
+                    ids = ["G1", "H2"] if key is None else ["G1", "H2", "J3"]
+                    self.assertEqual(result["evidence_ids"], ids)
+                    for step in (result, draft):
+                        self.assertEqual(step.get("conflict_ids", []), ["G1"] if g1 == 69 else [])
+                        self.assertEqual(step.get("invalid_qty_ids", []), ["H2"] if h2 is None else [])
+                    expected = ("MATCHED", 100, 0) if action == "NO_REVIEW" else ("NEEDS_DATA", None, None)
+                    self.assertEqual((result["decision"], result["received"], result["gap"]), expected)
+                    self.assertEqual((draft["action"], draft["sent"]), (action, False))
+                    diff = compare(source, played)
+                    self.assertEqual(diff["rows"][-1]["right"], " · ".join(requests + ["미발송"]))
+            self.assertEqual(encode(source), raw)
+        self.assertEqual((guard.external_calls, guard.business_writes), (0, 0))
+
     def test_duplicate_and_conflicting_receipts_across_page_boundaries(self):
         # Only the ID on the 8-unit pair changes between control and conflict.
         orders = sorted(set(permutations((7, 7, 8, 8, 11))))
