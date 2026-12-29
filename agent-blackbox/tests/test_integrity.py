@@ -452,6 +452,44 @@ class OutputTests(unittest.TestCase):
                                      f"REPLAY_UNAVAILABLE #{seq} conflicting records for same run_id")
                     self.assertEqual((self.source.read_bytes(), self.target.read_bytes()), (a, b))
 
+    def test_removing_zero_receipt_checks_consistency_then_run_identity(self):
+        def histories(rows):
+            first = record(dict(CASE, receipts=rows))
+            empty = record(dict(CASE, receipts=[]))
+            return [
+                ("single", record(dict(CASE, receipts=rows, complete=True)), 2),
+                ("timeout", first, 2),
+                ("branch-first", branch(encode(first), dict(PAGE, receipts=[])), 2),
+                ("branch-last", branch(encode(empty), dict(PAGE, receipts=rows)), 3),
+            ]
+
+        for qty in (40, 41, 42):
+            zero = dict(id="Z0", qty=0)
+            for rows in permutations([zero, dict(id="X1", qty=qty)]):
+                for kind, events, seq in histories(list(rows)):
+                    with self.subTest(kind=kind, rows=rows):
+                        original = encode(events)
+                        self.source.write_bytes(original)
+                        events[seq - 1]["result"]["receipts"].remove(zero)
+                        decision = events[-2]
+                        with self.assertRaises(ReplayError) as caught:
+                            replay(encode(events))
+                        self.assertEqual(caught.exception.seq, decision["seq"])
+                        self.assertEqual(caught.exception.reason, "result.evidence_ids mismatch")
+
+                        # Removing the matching ID too leaves a self-consistent trace.
+                        decision["result"]["evidence_ids"].remove("Z0")
+                        edited = encode(events)
+                        self.assertEqual(replay(edited)[-2]["result"], decision["result"])
+                        self.target.write_bytes(edited)
+                        for a, b in ((self.source, self.target), (self.target, self.source)):
+                            code, out, err = cli("diff", a, b)
+                            self.assertEqual((code, out), (2, ""))
+                            self.assertEqual(err.strip(),
+                                             f"REPLAY_UNAVAILABLE #{seq} conflicting records for same run_id")
+                        self.assertEqual(self.source.read_bytes(), original)
+                        self.assertEqual(self.target.read_bytes(), edited)
+
     def test_diff_accepts_copies_reformatted_json_and_fresh_replays(self):
         for raw in (self.before, encode(branch(self.before, PAGE))):
             self.source.write_bytes(raw)
