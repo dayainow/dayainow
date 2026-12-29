@@ -11,6 +11,17 @@ LABELS = {"invoice": "발주·청구", "receipts": "입고", "completeness": "�
 ACTIONS = {"VERIFY_RECEIPTS": "입고 자료 재조회 요청", "REVIEW_QUANTITIES": "수량 검토 요청",
            "NO_REVIEW": "검토 불필요"}
 SOURCES = {"case_id": "사례 ID", "ordered": "발주량", "billed": "청구량", "receipts": "입고 자료"}
+ISSUE_LABELS = {
+    "INVALID_CASE_ID": "사례 ID 확인 필요",
+    "INVALID_ORDERED": "발주량 확인 필요",
+    "INVALID_BILLED": "청구량 확인 필요",
+    "INVALID_RECEIPTS": "전표 목록 확인 필요",
+    "INVALID_RECEIPT_ID": "전표 ID 확인 필요",
+    "INVALID_RECEIPT_QTY": "전표 수량 확인 필요",
+    "CONFLICTING_RECEIPT": "전표 수량 충돌",
+    "INCOMPLETE_QUERY": "조회 미완료",
+    "INVALID_COMPLETE": "조회 완료 여부 불명",
+}
 
 
 def value(number):
@@ -42,7 +53,9 @@ def summary(row, *, show_evidence=False):
         return (", ".join(items) or ("전표 없음" if result["receipts"] == [] else "자료 누락")) + " · " + status
     if step == "completeness":
         state = "참" if result["complete"] else "거짓"
-        return f'{state} · 관측 {value(result["observed"])} · 중복 제외 {result["duplicates"]}건'
+        line = f'{state} · 관측 {value(result["observed"])} · 중복 제외 {result["duplicates"]}건'
+        reasons = ", ".join(ISSUE_LABELS[code] for code in result["issues"])
+        return f"{line} · {reasons}" if reasons else line
     if step == "decision":
         line = f'{result["decision"]} · 입고 {value(result["received"])}'
         if delta := decision_report(row).get("billed_minus_ordered"):
@@ -218,8 +231,8 @@ def as_text(comparison):
         position = source_position(comparison["rows"][seq - 1]) if seq else "없음"
         lines.append(f"{name} {position}")
     a, b = comparison["left_issues"], comparison["right_issues"]
-    if a and b and a != b:
-        lines.append(f'보류 근거 {", ".join(a)} → {", ".join(b)}')
+    if a != b:
+        lines.append(f'미확정 사유 {", ".join(a) or "없음"} → {", ".join(b) or "없음"}')
     if note := evidence_note(comparison):
         lines.append(note)
     lines.append(f'최종 {comparison["left_decision"]} → {comparison["right_decision"]}')

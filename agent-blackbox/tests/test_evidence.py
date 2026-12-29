@@ -6,7 +6,8 @@ from pathlib import Path
 
 from blackbox.compare import as_text, compare
 from blackbox.demo import EXAMPLES, negative_controls, sensitivity
-from blackbox.engine import branch, encode, load
+from blackbox.engine import branch, encode, load, record
+from blackbox.offline import offline
 from blackbox.view import render_html
 
 ROOT = Path(__file__).resolve().parents[1] / "evidence"
@@ -21,6 +22,55 @@ def normalized(rows):
 
 
 class EvidenceTests(unittest.TestCase):
+    def test_completeness_reasons_stay_with_the_affected_run_in_both_views(self):
+        base = dict(case_id="T100", ordered=100, billed=100, complete=True,
+                    receipts=[dict(id="G1", qty=100)])
+        metrics = json.loads(read("metrics.json"))
+
+        def sample(label="", **changes):
+            return load(encode(record(dict(base, **changes)))), label
+
+        def check(left, right):
+            (a, reason_a), (b, reason_b) = left, right
+            with self.subTest(left=reason_a, right=reason_b):
+                diff = compare(a, b)
+                row = diff["rows"][-3]
+                text = as_text(diff)
+                html = render_html([diff], metrics)
+                self.assertIn(f'완전성 [재계산]  {row["left"]}  →  {row["right"]}', text)
+                for side, reason in (("left", reason_a), ("right", reason_b)):
+                    expected = "중복 제외 0건" + (" · " + reason if reason else "")
+                    self.assertTrue(row[side].endswith(expected), row[side])
+                    self.assertIn(f'<span class="{side}">{row[side]}</span>', html)
+                codes = [", ".join(run[-2]["result"]["issues"]) or "없음" for run in (a, b)]
+                if codes[0] != codes[1]:
+                    self.assertIn("미확정 사유 " + " → ".join(codes), text)
+                else:
+                    self.assertNotIn("미확정 사유 ", text)
+
+        with offline() as guard:
+            confirmed = [sample(), sample(billed=99)]
+            missing = sample("청구량 확인 필요", billed=None)
+            timeout = sample("조회 미완료", complete=False)
+            for uncertain in [
+                missing, timeout, sample("조회 미완료, 청구량 확인 필요", complete=False, billed=None),
+                sample("사례 ID 확인 필요", case_id=None), sample("발주량 확인 필요", ordered=None),
+                sample("조회 완료 여부 불명", complete=None), sample("전표 목록 확인 필요", receipts=None),
+                sample("전표 ID 확인 필요", receipts=[dict(qty=100)]),
+                sample("전표 수량 확인 필요", receipts=[dict(id="G1")]),
+                sample("전표 수량 충돌", receipts=base["receipts"] + [dict(id="G1", qty=101)]),
+            ]:
+                for other in confirmed:
+                    check(uncertain, other)
+                    check(other, uncertain)
+            check(missing, timeout)
+            check(timeout, missing)
+            check(timeout, timeout)
+            for left in confirmed:
+                for right in confirmed:
+                    check(left, right)
+        self.assertEqual((guard.external_calls, guard.business_writes), (0, 0))
+
     def test_unequal_page_counts_preserve_both_source_positions(self):
         one, two = load(read("S1.jsonl")), load(read("S4.jsonl"))
         for left, right, positions, label in [
