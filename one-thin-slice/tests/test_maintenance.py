@@ -1,6 +1,6 @@
 import sqlite3
 import unittest
-from contextlib import nullcontext
+from contextlib import closing, nullcontext
 from itertools import product
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -43,21 +43,42 @@ class Maintenance(unittest.TestCase):
                         self.assertEqual(store.occupied(), expected)
                         self.assertEqual(Room(store).available(), after_maintenance)
 
+    def test_first_disk_format_survives_maintenance(self):
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / "original.sqlite"
+            # Keep the first disk format (04a25e8) independent of initialize().
+            schema_query = "SELECT sql FROM sqlite_master ORDER BY name"
+            with closing(sqlite3.connect(path)) as db:
+                db.execute("CREATE TABLE reservations (hour TEXT PRIMARY KEY NOT NULL)")
+                db.execute("INSERT INTO reservations VALUES ('10')")
+                db.commit()
+                schema = db.execute(schema_query).fetchall()
+
+            self.check_maintenance_cycle(path)
+
+            with closing(sqlite3.connect(path)) as db:
+                self.assertEqual(db.execute(schema_query).fetchall(), schema)
+                rows = db.execute("SELECT hour FROM reservations ORDER BY hour").fetchall()
+                self.assertEqual(rows, [("10",), ("11",)])
+
     def test_direct_request_and_existing_booking(self):
         with TemporaryDirectory() as folder:
             path = Path(folder) / "room.sqlite"
             initialize(path)
             with connect(path) as store:
                 self.assertEqual(Room(store).book("10"), "booked")
-            with connect(path) as store:
-                room = Room(store, maintenance={"11"})
-                self.assertEqual(room.available(), ["09"])
-                self.assertEqual(room.book("11"), "maintenance")
-                self.assertEqual(room.book("10"), "already booked")
-            with connect(path) as store:
-                self.assertEqual(store.occupied(), {"10"})
-                self.assertEqual(Room(store).available(), ["09", "11"])
-                self.assertEqual(Room(store).book("11"), "booked")
+            self.check_maintenance_cycle(path)
+
+    def check_maintenance_cycle(self, path):
+        with connect(path) as store:
+            room = Room(store, maintenance={"11"})
+            self.assertEqual(room.available(), ["09"])
+            self.assertEqual(room.book("11"), "maintenance")
+            self.assertEqual(room.book("10"), "already booked")
+        with connect(path) as store:
+            self.assertEqual(store.occupied(), {"10"})
+            self.assertEqual(Room(store).available(), ["09", "11"])
+            self.assertEqual(Room(store).book("11"), "booked")
 
     def test_maintenance_precedes_write_lock(self):
         with TemporaryDirectory() as folder:
