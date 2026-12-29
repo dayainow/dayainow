@@ -1,12 +1,12 @@
 import json
 import socket
 import unittest
-from itertools import combinations, permutations
+from itertools import combinations, permutations, product
 from pathlib import Path
 from unittest.mock import patch
 
 from blackbox.compare import as_text, compare
-from blackbox.engine import Fixture, ReplayError, branch, encode, record, replay
+from blackbox.engine import Fixture, ReplayError, branch, canonical, encode, record, replay
 from blackbox.offline import offline, prepare_review
 
 BASE = Path(__file__).resolve().parents[1] / "examples"
@@ -14,6 +14,64 @@ CASES = json.loads((BASE / "cases.json").read_text())
 
 
 class RecordTests(unittest.TestCase):
+    @staticmethod
+    def quantity_trace(ordered, billed, qty, second_page):
+        rows = [dict(id="G1", qty=qty)]
+        source = record(dict(case_id="T1", ordered=ordered, billed=billed,
+                             receipts=[] if second_page else rows, complete=not second_page))
+        if second_page:
+            return branch(encode(source), dict(complete=True, receipts=rows))
+        return source
+
+    def test_boolean_quantities_never_count_as_zero_or_one(self):
+        reasons = ("INVALID_ORDERED", "INVALID_BILLED", "INVALID_RECEIPT_QTY")
+        with offline() as guard:
+            for n, second_page in product((0, 1), (False, True)):
+                for flags in product((False, True), repeat=3):
+                    with self.subTest(n=n, second_page=second_page, flags=flags):
+                        values = [bool(n) if flag else n for flag in flags]
+                        trace = self.quantity_trace(*values, second_page=second_page)
+                        played = replay(encode(trace))
+                        result = played[-2]["result"]
+                        issues = sorted(code for code, flag in zip(reasons, flags) if flag)
+                        self.assertEqual(result["issues"], issues)
+                        if not issues:
+                            self.assertEqual(result["decision"], "MATCHED")
+                            self.assertIs(type(result["received"]), int)
+                            self.assertEqual(result["received"], n)
+                            continue
+                        self.assertEqual((result["decision"], result["received"], result["gap"]),
+                                         ("NEEDS_DATA", None, None))
+                        review = played[-1]["result"]
+                        fields = [key for key, flag in zip(("ordered", "billed"), flags[:2]) if flag]
+                        self.assertEqual(review.get("targets", []), fields)
+                        self.assertEqual(review.get("invalid_qty_ids", []), ["G1"] if flags[2] else [])
+        self.assertEqual((guard.external_calls, guard.business_writes), (0, 0))
+
+    def test_boolean_substituted_in_a_saved_quantity_stops_at_that_row(self):
+        with offline() as guard:
+            for n, second_page in product((0, 1), (False, True)):
+                trace = self.quantity_trace(n, n, n, second_page)
+                receipt_seq = 3 if second_page else 2
+                for seq, key in ((1, "ordered"), (1, "billed"), (receipt_seq, "receipts"),
+                                 (receipt_seq + 1, "observed"), (receipt_seq + 2, "received"),
+                                 (receipt_seq + 2, "gap")):
+                    with self.subTest(n=n, second_page=second_page, seq=seq, key=key):
+                        changed = json.loads(canonical(trace))
+                        result = changed[seq - 1]["result"]
+                        if key == "receipts":
+                            result[key][0]["qty"] = bool(n)
+                        else:
+                            result[key] = bool(result[key])
+                        # Python treats False == 0 and True == 1, including in nested objects.
+                        self.assertEqual(changed, trace)
+                        self.assertNotEqual(canonical(changed), canonical(trace))
+                        with self.assertRaises(ReplayError) as caught:
+                            replay(encode(changed))
+                        self.assertEqual((caught.exception.seq, caught.exception.reason),
+                                         (seq, f"result.{key} mismatch"))
+        self.assertEqual((guard.external_calls, guard.business_writes), (0, 0))
+
     def test_zero_receipt_gap_can_hide_opposite_order_discrepancies(self):
         expected = {0: "청구가 발주보다 100개 많음", 99: "청구가 발주보다 1개 많음",
                     101: "청구가 발주보다 1개 적음"}

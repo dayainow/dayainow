@@ -7,7 +7,7 @@ from pathlib import Path
 
 from blackbox.compare import as_text, compare
 from blackbox.demo import EXAMPLES, negative_controls, sensitivity
-from blackbox.engine import branch, encode, load, record, replay
+from blackbox.engine import branch, canonical, encode, load, record, replay
 from blackbox.offline import offline
 from blackbox.view import render_html
 
@@ -182,7 +182,7 @@ class EvidenceTests(unittest.TestCase):
             with self.subTest(case=key):
                 original = load(read(f"{key}.jsonl"))
                 replayed = load(read(f"{key}.replay.jsonl"))
-                self.assertEqual(original[-2]["result"], result)
+                self.assertEqual(canonical(original[-2]["result"]), canonical(result))
                 self.assertEqual(normalized(original), normalized(replayed))
                 identities.update([original[0]["run_id"], replayed[0]["run_id"]])
         self.assertEqual(len(identities), 8)

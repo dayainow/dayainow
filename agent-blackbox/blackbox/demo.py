@@ -160,7 +160,7 @@ def _build_demo(target, guard):
         branch_path = write(f"S4.branch{suffix}.jsonl", encode(branch(before, response)))
         verified = load(branch_path.read_bytes())
         oracle = dict(expected["S2"], case_id="S4", evidence_ids=evidence_ids)
-        verify(verified[-2]["result"] == oracle, "branch oracle")
+        verify(canonical(verified[-2]["result"]) == canonical(oracle), "branch oracle")
         return verified
 
     first = checked_branch("", ["G1", "G2"])

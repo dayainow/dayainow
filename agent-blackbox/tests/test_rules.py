@@ -3,6 +3,7 @@ import unittest
 from itertools import permutations
 from pathlib import Path
 
+from blackbox.engine import canonical
 from blackbox.rules import evaluate, safe_id
 
 
@@ -34,7 +35,7 @@ class RuleTests(unittest.TestCase):
         self.assertCountEqual([case["case_id"] for case in cases], ["S1", "S2", "S3", "S4"])
         for case in cases:
             with self.subTest(case=case["case_id"]):
-                self.assertEqual(evaluate(case), expected[case["case_id"]])
+                self.assertEqual(canonical(evaluate(case)), canonical(expected[case["case_id"]]))
 
     def test_reordering_and_repetition_leave_the_total_unchanged(self):
         rows = sample()["receipts"]
