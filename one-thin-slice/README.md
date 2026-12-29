@@ -58,7 +58,9 @@ For a new file, call `initialize(path)` once before opening connections. It buil
 
 [Reopening](storage.py) with `connect(path)` rejects missing and zero-byte files. Before listing hours, SQLite compiles the booking statement with `EXPLAIN` to check that it can enforce uniqueness on `hour`. This check writes no rows and cannot guarantee write access.
 
-A standalone booking commits before returning. Inside a caller’s open transaction, `booked` is provisional until the caller commits. A duplicate at 10 must leave a pending 09 reservation [available for rollback](tests/test_storage.py).
+A standalone booking commits before returning. In a [controlled experiment](LAB.ko.md), we removed the commit from the first SQLite version. Both callers saw `booked`, yet reopening the file showed zero reservations. That’s why the demo prints the stored row count alongside the two responses.
+
+Inside a caller’s open transaction, `booked` is provisional until the caller commits. A duplicate at 10 must leave a pending 09 reservation [available for rollback](tests/test_storage.py).
 
 ### Which request actually succeeded?
 
