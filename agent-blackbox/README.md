@@ -47,7 +47,7 @@ python3 -B -m blackbox diff evidence/S1.jsonl evidence/S3.jsonl
 
 The JSON printed by `branch` and by `replay` of a branch includes `"hypothetical":true` and `"changed_seq":3`. These fields come from the verified substitution history. They leave the stored decision unchanged. A result without this marker still describes a synthetic fixture.
 
-When you run `record S4`, [cases.json](examples/cases.json) must contain exactly one entry for S4. The command rejects a missing or repeated ID before saving a trace. The demo checks all four case IDs against the expected results before writing any evidence.
+When you run `record S4`, [cases.json](examples/cases.json) must contain exactly one entry for S4. The command rejects a missing or repeated ID before saving a trace. The demo checks all four case IDs against the expected results before writing any evidence. It also verifies that each case records 100 units ordered and 100 billed at step 1, as stated in the report.
 
 For a new synthetic fixture, use `record --input` with one object in the shape of a case entry. Quantities are nonnegative integers. Synthetic IDs must match `[A-Z][A-Z0-9-]{0,31}`. Never put production identifiers or secrets into these fields. Unknown input fields are dropped.
 

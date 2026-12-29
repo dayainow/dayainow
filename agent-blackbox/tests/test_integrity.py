@@ -374,6 +374,35 @@ class OutputTests(unittest.TestCase):
             self.assertEqual(set(catalog.parent.iterdir()), {catalog, expected, self.source})
             write.assert_not_called()
 
+    def test_demo_checks_order_and_invoice_even_if_both_controls_still_agree(self):
+        fixtures = self.source.with_name("fixtures")
+        shutil.copytree(ROOT / "examples", fixtures)
+        catalog = fixtures / "cases.json"
+        original = catalog.read_bytes()
+        with patch("blackbox.demo.EXAMPLES", fixtures):
+            groups = [("S1", "S3"), ("S1",), ("S2",), ("S3",), ("S4",)]
+            for ids, field, qty in product(groups, ("ordered", "billed"), (99, 101)):
+                with self.subTest(ids=ids, field=field, qty=qty):
+                    target = self.target.with_name(f"{'-'.join(ids)}-{field}-{qty}")
+                    cases = json.loads(original)
+                    first = next(case["case_id"] for case in cases if case["case_id"] in ids)
+                    for case in cases:
+                        if case["case_id"] in ids:
+                            case[field] = qty
+                    data = json.dumps(cases).encode()
+                    catalog.write_bytes(data)
+                    code, out, err = cli("demo", "--out", target)
+                    self.assertEqual((code, out), (2, ""))
+                    self.assertEqual(err.strip(), f"verification failed: {first} {field} mismatch at #1")
+                    self.assertEqual(catalog.read_bytes(), data)
+                    self.assertFalse(target.exists())
+
+            catalog.write_bytes(original)
+            code, out, err = cli("demo", "--out", self.target)
+            self.assertEqual((code, err), (0, ""))
+            self.assertIn("정상 재생 4/4", out)
+            self.assertIn("<span>품목 A · 발주 100개 · 청구 100개</span>", (self.target / "compare.html").read_text())
+
     def test_demo_rejects_a_branch_reusing_an_unrelated_replay_id(self):
         replay_ids = []
 

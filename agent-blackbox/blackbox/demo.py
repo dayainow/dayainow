@@ -196,6 +196,10 @@ def _build_demo(target, guard, read_example):
     originals, checked = {}, []
     for key, case in cases.items():
         rows = record(case)
+        # The demo promises 100 of each. Two HOLD cases can drift together
+        # without changing their receipt gaps or their first difference.
+        for field in ("ordered", "billed"):
+            verify(rows[0]["result"][field] == 100, f"{key} {field} mismatch at #1")
         result = rows[-2]["result"]
         verify(canonical(result) == canonical(expected[key]), "case oracle")
         path = write_trace(f"{key}.jsonl", rows)
