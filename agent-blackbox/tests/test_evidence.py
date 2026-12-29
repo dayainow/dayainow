@@ -6,7 +6,7 @@ from itertools import combinations, product
 from pathlib import Path
 
 from blackbox.compare import as_text, compare
-from blackbox.demo import EXAMPLES, negative_controls, sensitivity
+from blackbox.demo import EXAMPLES, named_cases, negative_controls, sensitivity, verify_events
 from blackbox.engine import branch, canonical, encode, load, record, replay
 from blackbox.offline import offline
 from blackbox.view import render_html
@@ -16,10 +16,6 @@ ROOT = Path(__file__).resolve().parents[1] / "evidence"
 
 def read(filename):
     return (ROOT / filename).read_bytes()
-
-
-def normalized(rows):
-    return encode([dict(row, run_id=None) for row in rows])
 
 
 class EvidenceTests(unittest.TestCase):
@@ -176,23 +172,52 @@ class EvidenceTests(unittest.TestCase):
                 self.assertIn(f"첫 업무 영향 · {label}", html)
 
     def test_recorded_snapshot_and_replays(self):
+        cases = named_cases((EXAMPLES / "cases.json").read_bytes())
         expected = json.loads((EXAMPLES / "expected.json").read_bytes())
+        self.assertEqual(cases.keys(), expected.keys())
         identities = set()
-        for key, result in expected.items():
+        for key, case in cases.items():
             with self.subTest(case=key):
                 original = load(read(f"{key}.jsonl"))
                 replayed = load(read(f"{key}.replay.jsonl"))
-                self.assertEqual(canonical(original[-2]["result"]), canonical(result))
-                self.assertEqual(normalized(original), normalized(replayed))
                 identities.update([original[0]["run_id"], replayed[0]["run_id"]])
+                verify_events(original, record(case), f"{key} fixture")
+                verify_events(original, replayed, f"{key} replay")
+                self.assertEqual(canonical(original[-2]["result"]), canonical(expected[key]))
         self.assertEqual(len(identities), 8)
+
+    def test_equal_decisions_can_hide_stale_fixture_observations(self):
+        first, last = dict(id="G1", qty=80), dict(id="G2", qty=20)
+        full = dict(case_id="Q100", ordered=100, billed=100, receipts=[first, last], complete=True)
+        short = dict(full, receipts=[first])
+        timeout = dict(short, complete=False)
+        with offline() as guard:
+            for case, change, seq in (
+                (short, dict(ordered=99), 1),
+                (full, dict(receipts=[dict(first, qty=70), dict(last, qty=30)]), 2),
+                (full, dict(receipts=[last, first]), 2),
+                (timeout, dict(billed=99), 1),
+                (timeout, dict(next_cursor="P9"), 2),
+            ):
+                with self.subTest(change=change):
+                    saved = load(encode(record(case)))
+                    current = record(dict(case, **change))
+                    self.assertEqual(canonical(saved[-2]["result"]), canonical(current[-2]["result"]))
+                    with self.assertRaisesRegex(RuntimeError, f"fixture mismatch at #{seq}$"):
+                        verify_events(saved, current, "fixture")
+
+            saved = record(full)
+            fresh = replay(encode(saved))
+            self.assertNotEqual(saved[0]["run_id"], fresh[0]["run_id"])
+            verify_events(saved, [dict(reversed(row.items())) for row in fresh], "replay")
+        self.assertEqual((guard.external_calls, guard.business_writes), (0, 0))
 
     def test_snapshot_branch_and_rendered_evidence(self):
         source = read("S4.jsonl")
         saved, other = [load(read(f"S4.branch{suffix}.jsonl")) for suffix in ("", "-g3")]
         for suffix, rows in (("", saved), ("-g3", other)):
             response = json.loads((EXAMPLES / f"page-2{suffix}.json").read_bytes())
-            self.assertEqual(normalized(rows), normalized(branch(source, response)))
+            verify_events(rows, branch(source, response), f"S4 branch{suffix}")
         metrics = json.loads(read("metrics.json"))
         self.assertEqual(metrics["negative_controls"], negative_controls(source))
         self.assertEqual(sensitivity(source).encode(), read("sensitivity.md"))

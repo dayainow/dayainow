@@ -26,7 +26,7 @@ Python 3.9+ with the standard library. Run from this directory. No installation,
 
 The demo builds 14 files in a temporary directory next to the chosen output. Before moving it into place, the demo checks the filenames, rejects links and compares each file with the bytes it intended to write. [Failure tests](tests/test_integrity.py) cover interrupted writes and later changes, including a replayable branch that contradicts the report. This check cannot detect changes after the final read. A forced process termination or power loss can leave temporary files or an empty reserved directory.
 
-Run all tests, including the saved evidence checks.
+Run all tests, including the [saved evidence checks](tests/test_evidence.py). The tests record each current fixture again and compare every event with the saved original and replay. They ignore generated run IDs and JSON key order. A message such as `S2 fixture mismatch at #2` identifies the first event that differs, even when the final totals match.
 
 ```sh
 python3 -B -m unittest discover -s tests -v

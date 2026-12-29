@@ -5,6 +5,7 @@ import os
 import tempfile
 import uuid
 from contextlib import suppress
+from itertools import zip_longest
 from pathlib import Path
 
 from .compare import as_text, compare
@@ -39,6 +40,17 @@ def named_cases(raw, *, only=None):
 def verify(condition, label):
     if not condition:
         raise RuntimeError(f"verification failed: {label}")
+
+
+def verify_events(reference, candidate, label):
+    """Compare validated traces in order, ignoring only the generated run ID."""
+    verify(reference and candidate, f"{label} mismatch at #1")
+    for seq, (left, right) in enumerate(zip_longest(reference, candidate), 1):
+        verify(left is not None and right is not None
+               and left["run_id"] == reference[0]["run_id"]
+               and right["run_id"] == candidate[0]["run_id"]
+               and canonical(left) == canonical(dict(right, run_id=left["run_id"])),
+               f"{label} mismatch at #{seq}")
 
 
 def negative_controls(source):
@@ -167,8 +179,7 @@ def _build_demo(target, guard):
         verify(canonical(result) == canonical(expected[key]), "case oracle")
         path = write(f"{key}.jsonl", encode(rows))
         played = replay(path.read_bytes())
-        verify(encode([dict(row, run_id=rows[0]["run_id"]) for row in played]) == encode(rows),
-               "business event equivalence")
+        verify_events(rows, played, f"{key} replay")
         write(f"{key}.replay.jsonl", encode(played))
         originals[key] = rows
         checked.append(key)
