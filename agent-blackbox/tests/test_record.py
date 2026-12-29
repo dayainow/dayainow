@@ -14,6 +14,24 @@ CASES = json.loads((BASE / "cases.json").read_text())
 
 
 class RecordTests(unittest.TestCase):
+    def test_zero_receipt_gap_can_hide_opposite_order_discrepancies(self):
+        expected = {0: "청구가 발주보다 100개 많음", 99: "청구가 발주보다 1개 많음",
+                    101: "청구가 발주보다 1개 적음"}
+        case = dict(case_id="Q1", billed=100, receipts=[dict(id="G1", qty=100)], complete=True)
+        with offline() as guard:
+            runs = {n: replay(encode(record(dict(case, ordered=n)))) for n in expected}
+            before = {n: encode(run) for n, run in runs.items()}
+            for a, b in permutations(expected, 2):
+                with self.subTest(left=a, right=b):
+                    diff = compare(runs[a], runs[b])
+                    self.assertEqual((diff["first_observation"], diff["first_impact"]), (1, 4))
+                    for side, n in (("left", a), ("right", b)):
+                        row = diff["rows"][3][side]
+                        self.assertIn("HOLD · 입고 100개 · 청구−입고 0개", row)
+                        self.assertIn(expected[n], row)
+            self.assertEqual(before, {n: encode(run) for n, run in runs.items()})
+        self.assertEqual((guard.external_calls, guard.business_writes), (0, 0))
+
     def test_draft_requests_only_missing_sources(self):
         case = dict(case_id="Z0", ordered=0, billed=0, receipts=[], complete=True)
         with offline() as guard:

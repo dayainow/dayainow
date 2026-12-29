@@ -4,7 +4,7 @@ import argparse
 import sys
 from pathlib import Path
 
-from .compare import as_text, compare
+from .compare import as_text, compare, decision_report
 from .demo import EXAMPLES, demo
 from .engine import ReplayError, branch, canonical, encode, load, parse, record, replay, save
 from .offline import offline
@@ -53,7 +53,7 @@ def execute(args):
         save(args.out, encode(events))
     if args.cmd != "record" and args.source.read_bytes() != before:
         raise ReplayError(1, "source bytes changed")
-    return canonical(events[-2]["result"])
+    return canonical(decision_report(events[-2]))
 
 
 def main(argv=None):

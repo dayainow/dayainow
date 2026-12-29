@@ -52,6 +52,8 @@ For a new synthetic fixture, use `record --input` with one object in the shape o
 
 A missing field, incomplete query or conflicting quantities for one ID takes precedence. Equal duplicates count once. A match requires ordered, billed and received quantities all to agree. [Expected results](examples/expected.json) live outside the decision function.
 
+A zero `gap` means the invoice and confirmed receipts agree. If the invoice differs from the order, the CLI also reports `billed_minus_ordered` on a complete `HOLD`. A positive value means the invoice lists more units than the order. The comparison derives this difference from verified inputs, so existing recordings need no changes.
+
 An empty final list (`"receipts": []`) confirms there were no more receipts. A missing list leaves the total unknown. In either case, [the replay tests](tests/test_branch.py) verify that the other page's receipt IDs and duplicate counts survive.
 
 If the case ID, ordered quantity or billed quantity is missing, the unsent draft [names the affected fields](tests/test_record.py). It includes receipts only when receipt evidence also needs attention. Older traces that requested only receipts in these cases stop at the draft input check.

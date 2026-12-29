@@ -16,6 +16,14 @@ def value(number):
     return "미확정" if number is None else str(number) + "개"
 
 
+def decision_report(row):
+    """Explain a hold from validated inputs without adding fields to v1 recordings."""
+    result, amounts = row["result"], row["input"]
+    if result["decision"] == "HOLD" and amounts["billed"] != amounts["ordered"]:
+        return dict(result, billed_minus_ordered=amounts["billed"] - amounts["ordered"])
+    return result
+
+
 def summary(row, *, show_evidence=False):
     if row is None:
         return "호출 없음"
@@ -35,7 +43,12 @@ def summary(row, *, show_evidence=False):
         state = "참" if result["complete"] else "거짓"
         return f'{state} · 관측 {value(result["observed"])} · 중복 제외 {result["duplicates"]}건'
     if step == "decision":
-        line = f'{result["decision"]} · 입고 {value(result["received"])} · 차이 {value(result["gap"])}'
+        line = f'{result["decision"]} · 입고 {value(result["received"])}'
+        if delta := decision_report(row).get("billed_minus_ordered"):
+            direction = "많음" if delta > 0 else "적음"
+            line += f' · 청구−입고 {value(result["gap"])} · 청구가 발주보다 {abs(delta)}개 {direction}'
+        else:
+            line += f' · 차이 {value(result["gap"])}'
         if show_evidence:
             line += " · 근거 " + (", ".join(result["evidence_ids"]) or "없음")
         if result.get("conflict_ids"):
@@ -60,7 +73,9 @@ def signature(row):
         return None
     result = row.get("result")
     if row["step"] == "decision":
-        result = {k: result.get(k) for k in ("decision", "gap", "received", "evidence_ids", "conflict_ids")}
+        report = decision_report(row)
+        fields = ("decision", "gap", "received", "evidence_ids", "conflict_ids", "billed_minus_ordered")
+        result = {k: report.get(k) for k in fields}
     return canonical([row["status"], row.get("error"), result])
 
 

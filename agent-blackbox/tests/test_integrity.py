@@ -122,6 +122,22 @@ class OutputTests(unittest.TestCase):
         self.before = encode(record(CASE))
         self.source.write_bytes(self.before)
 
+    def test_replay_explains_order_mismatch_without_changing_saved_decision(self):
+        for ordered, complete, decision, delta in [(34, True, "HOLD", 1), (36, True, "HOLD", -1),
+                                                    (35, True, "MATCHED", None),
+                                                    (34, False, "NEEDS_DATA", None)]:
+            with self.subTest(ordered=ordered, complete=complete):
+                raw = encode(record(dict(CASE, billed=35, ordered=ordered, complete=complete)))
+                self.source.write_bytes(raw)
+                code, out, err = cli("replay", self.source)
+                self.assertEqual((code, err), (0, ""))
+                result = json.loads(out.splitlines()[0])
+                self.assertEqual(result["decision"], decision)
+                self.assertEqual(result["gap"], 0 if complete else None)
+                self.assertEqual(result.get("billed_minus_ordered"), delta)
+                self.assertNotIn(b"billed_minus_ordered", raw)
+                self.assertEqual(self.source.read_bytes(), raw)
+
     def test_branch_validates_source_before_reading_replacement(self):
         broken = self.source.with_name("broken.json")
         broken.write_bytes(b"{" + CANARY.encode())
