@@ -120,6 +120,8 @@ python3 -B -m blackbox replay examples/legacy/missing-last.jsonl
 
 [실제 실패 위치](evidence/metrics.json)의 `cursor`와 [회귀 테스트](tests/test_integrity.py)의 `test_changed_upstream_cursor_stops_before_response_reuse`를 근거로 설명한다. 마지막 문장은 범위에 맞춰 말한다. 합성 자료로 규칙을 검증했고 실제 배송, 운영비 절감, 모델 정확도는 측정하지 않았다.
 
+**‘미발송’이면 발송 시도도 없었을까?** [모의 발송 실험](tests/test_integrity.py)에서 검토 요청을 보내려다 차단된 함수가 오류를 내부에서 처리하고 평소처럼 미발송 초안을 돌려줬다. 예전에는 재생이 성공했다. 이제 결과 파일을 확정하기 전과 화면에 출력하기 전에 시도 횟수를 확인한다. 발송을 한 번 시도했다면 `business_writes=1`을 알리고 종료 코드 2로 멈춘다. 실제로 발송한 건수는 0건이다.
+
 **재생에 성공하면 원본과 같다고 볼 수 있을까?** [사본 24개](tests/test_integrity.py)에서 0개 전표 Z0만 지우자 합계는 같아도 판정에 남은 근거 ID와 맞지 않아 모두 재생이 멈췄다. 근거에서도 Z0를 지우면 24개 모두 재생됐다. 같은 실행 ID의 원본과 사본을 `diff`로 양방향 대조하자 48건 모두 Z0가 빠진 조회 이벤트에서 멈췄다. 재생은 기록 안의 일관성을 확인한다. 어느 쪽이 진짜인지는 두 파일의 차이만으로 알 수 없다.
 
 두 판정이 모두 `MATCHED`여도 같은 실행 ID의 3번 응답이 한쪽은 G2, 다른 쪽은 G3라면 기록이 서로 모순된다. [다섯 가지 모순](tests/test_integrity.py)을 양방향으로 대조한 10건은 모두 첫 차이에서 멈췄고, 동일 사본과 JSON 키 순서만 바꾼 사본, 새 ID로 재생한 기록은 통과했다.

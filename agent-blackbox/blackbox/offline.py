@@ -19,6 +19,12 @@ class Guard:
         self.business_writes += 1
         raise RuntimeError("business write blocked")
 
+    def verify(self):
+        """An adapter may have caught a blocked attempt and returned a normal result."""
+        if self.external_calls or self.business_writes:
+            raise RuntimeError("verification failed: offline execution "
+                               f"external_calls={self.external_calls} business_writes={self.business_writes}")
+
 
 # A context variable would miss worker threads. This CLI owns its Python process.
 _active = []

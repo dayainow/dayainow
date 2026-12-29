@@ -5,9 +5,10 @@ import json
 import os
 import shutil
 import socket
+import sys
 import tempfile
 import unittest
-from contextlib import redirect_stderr, redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout, suppress
 from functools import partial
 from itertools import permutations
 from pathlib import Path
@@ -15,7 +16,7 @@ from unittest.mock import patch
 
 from blackbox.__main__ import main
 from blackbox.compare import as_text, compare
-from blackbox.engine import Fixture, ReplayError, branch, canonical, encode, record, replay, save
+from blackbox.engine import Fixture, ReplayError, branch, canonical, encode, record, replay, save, verify_staged
 from blackbox.offline import offline, prepare_review
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -183,6 +184,44 @@ class OutputTests(unittest.TestCase):
         self.target = self.source.with_name("new.jsonl")
         self.before = encode(record(CASE))
         self.source.write_bytes(self.before)
+
+    def test_caught_review_attempt_still_fails_the_command(self):
+        def adapter(action):
+            with suppress(RuntimeError):
+                prepare_review(action, send=True)
+            return prepare_review(action)
+
+        with patch("blackbox.engine.prepare_review", adapter):
+            for args, save_output in [(("record", "S4"), True), (("replay", self.source), False),
+                                      (("replay", self.source), True), (("branch", self.source), True),
+                                      (("diff", self.source, self.source), False), (("demo",), True)]:
+                with self.subTest(command=args[0], save=save_output), tempfile.TemporaryDirectory(dir=ROOT) as tmp:
+                    if save_output:
+                        args += ("--out", Path(tmp) / "output")
+                    code, out, err = cli(*args)
+                    self.assertEqual(code, 2)
+                    self.assertEqual(out, "")
+                    self.assertRegex(err, r"external_calls=0 business_writes=[1-9][0-9]*$")
+                    self.assertEqual(list(Path(tmp).iterdir()), [])
+        self.assertEqual(self.source.read_bytes(), self.before)
+        self.assertEqual(cli("replay", self.source, "--out", self.target)[0], 0)
+
+    def test_caught_socket_event_after_staging_prevents_publication(self):
+        def checked(folder, artifacts):
+            verify_staged(folder, artifacts)
+            with suppress(RuntimeError):
+                sys.audit("socket.synthetic_probe")
+
+        for args in (("record", "S4"), ("replay", self.source), ("branch", self.source), ("demo",)):
+            module = "blackbox.demo" if args[0] == "demo" else "blackbox.__main__"
+            with self.subTest(command=args[0]), tempfile.TemporaryDirectory(dir=ROOT) as tmp:
+                with patch(module + ".verify_staged", checked):
+                    code, out, err = cli(*args, "--out", Path(tmp) / "output")
+                self.assertEqual(code, 2)
+                self.assertEqual(out, "")
+                self.assertIn("external_calls=1 business_writes=0", err)
+                self.assertEqual(list(Path(tmp).iterdir()), [])
+                self.assertEqual(self.source.read_bytes(), self.before)
 
     def test_named_record_never_chooses_between_duplicate_cases_by_order(self):
         catalog = self.source.with_name("cases.json")

@@ -38,7 +38,7 @@ def args_for(argv):
 
 
 @contextmanager
-def staged_output(target, events):
+def staged_output(target, events, guard):
     """Expose a complete trace only after all checks pass, without overwriting a competing file."""
     if target is None:
         yield
@@ -49,6 +49,7 @@ def staged_output(target, events):
         save(pending, data)
         yield
         verify_staged(pending.parent, {pending: data})
+        guard.verify()
         # Same filesystem as target. link() fails if the destination already exists.
         os.link(pending, target)
 
@@ -64,7 +65,7 @@ def verify_inputs(inputs):
             raise ReplayError(seq, f"{label} bytes changed")
 
 
-def execute(args):
+def execute(args, guard):
     inputs = []
 
     def read_input(path, seq, label):
@@ -95,7 +96,7 @@ def execute(args):
         else:
             events = replay(before)
     report = canonical(run_report(events))
-    with staged_output(args.out, events):
+    with staged_output(args.out, events, guard):
         verify_inputs(inputs)
     return report
 
@@ -104,7 +105,8 @@ def main(argv=None):
     args = args_for(argv)
     try:
         with offline() as guard:
-            output = demo(args.out, guard) if args.cmd == "demo" else execute(args)
+            output = demo(args.out, guard) if args.cmd == "demo" else execute(args, guard)
+        guard.verify()
     except (ReplayError, RuntimeError) as exc:
         print(exc, file=sys.stderr)
         return 2

@@ -168,6 +168,7 @@ def demo(out, guard):
             except OSError:
                 raise RuntimeError(f"verification failed: cannot reread {path.name}") from None
             verify(current == original, f"demo input changed: {path.name}")
+        guard.verify()
         _publish(pending, target)
     return f"{report}\n{target / 'compare.html'}"
 
@@ -227,7 +228,7 @@ def _build_demo(target, guard, read_example):
     study = sensitivity(before)
     unchanged = path.read_bytes() == before
     verify(unchanged, "original bytes")
-    verify(not (guard.external_calls or guard.business_writes), "offline execution")
+    guard.verify()
     metrics = dict(passed=len(checked), attempted=len(cases), cases=checked,
                    external_calls=guard.external_calls, business_writes=guard.business_writes,
                    original_unchanged=unchanged, expected_positions=[3, 4],
