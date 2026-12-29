@@ -10,7 +10,7 @@ Download the `ax/one-thin-slice` branch. From the repository root, run `cd one-t
 python3 -B demo.py
 ```
 
-Requires Python 3.9+ and SQLite 3.24+ from the standard library. No install, credentials or server. Each run starts in a fresh temporary directory.
+Requires Python 3.9+, SQLite 3.24+ and a local temporary directory that supports hard links. No install, credentials or server. Each run starts in a fresh temporary directory.
 
 ```text
 10 | booked=1 duplicate=1 rows=1
@@ -52,7 +52,9 @@ python3 -B -m unittest discover -s tests -v
 
 [The room](booking.py) checks maintenance when listing and booking. The rule can change without rewriting reservations. Every caller must use the same policy. The [restart tests](tests/test_storage.py) cover a normal exit and abrupt child process exits just before and after commit. Power loss is untested. The demo deletes its temporary database on exit.
 
-For a new file, call `initialize(path)` once before opening connections. It refuses to replace an existing file. [Reopening](storage.py) with `connect(path)` rejects missing and zero-byte files. Before listing hours, SQLite compiles the booking statement with `EXPLAIN` to check that it can enforce uniqueness on `hour`. This check writes no rows and cannot guarantee write access.
+For a new file, call `initialize(path)` once before opening connections. It builds the table in a temporary database, closes it, then creates a hard link at the requested path. If two callers race to create the same file, one gets `FileExistsError` and both can open the finished database.
+
+[Reopening](storage.py) with `connect(path)` rejects missing and zero-byte files. Before listing hours, SQLite compiles the booking statement with `EXPLAIN` to check that it can enforce uniqueness on `hour`. This check writes no rows and cannot guarantee write access.
 
 A standalone booking commits before returning. Inside a caller’s open transaction, `booked` is provisional until the caller commits. A duplicate at 10 must leave a pending 09 reservation [available for rollback](tests/test_storage.py).
 

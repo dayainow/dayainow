@@ -37,6 +37,29 @@ class DiskBooking(unittest.TestCase):
         with connect(self.path) as store:
             check_first_booking(self, Room(store))
 
+    def test_concurrent_initializers_can_both_open_the_winning_file(self):
+        path = self.path.with_name("new.sqlite")
+        ready = Barrier(2, timeout=10)
+
+        def start():
+            ready.wait()
+            try:
+                initialize(path)
+                created = True
+            except FileExistsError:
+                created = False
+            # The other caller may open the file as soon as it sees it exists.
+            with connect(path) as store:
+                return created, Room(store).book("10")
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            results = [pool.submit(start) for _ in range(2)]
+            created, bookings = zip(*(result.result() for result in results))
+        self.assertCountEqual(created, [True, False])
+        self.assertCountEqual(bookings, ["booked", "already booked"])
+        with connect(path) as store:
+            self.assertEqual(store.occupied(), {"10"})
+
     def test_reopen_rejects_damaged_copies_without_replacing_them(self):
         with connect(self.path) as store:
             self.assertEqual(Room(store).book("10"), "booked")

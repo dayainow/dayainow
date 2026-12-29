@@ -1,8 +1,10 @@
 """Disk-backed reservations in a single-room, single-day database."""
 
+import os
 import sqlite3
 from contextlib import closing, contextmanager
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 CLAIM_SQL = "INSERT INTO reservations(hour) VALUES (?) ON CONFLICT(hour) DO NOTHING"
 
@@ -34,9 +36,12 @@ class SQLite:
 def initialize(path):
     """Create a fresh booking database without adopting an existing file."""
     path = Path(path).absolute()
-    path.touch(exist_ok=False)
-    with closing(sqlite3.connect(path)) as db:
-        db.execute("CREATE TABLE reservations (hour TEXT PRIMARY KEY NOT NULL)")
+    with TemporaryDirectory(dir=path.parent) as folder:
+        staged = Path(folder) / "new.sqlite"
+        with closing(sqlite3.connect(staged)) as db:
+            db.execute("CREATE TABLE reservations (hour TEXT PRIMARY KEY NOT NULL)")
+        # Publish the closed database only if no other creator got there first.
+        os.link(staged, path)
 
 
 @contextmanager
