@@ -175,7 +175,7 @@ class DiskBooking(unittest.TestCase):
                         remaining = [h for h in hours if h not in taken and h != "10"]
                         self.assertEqual(output.getvalue().splitlines(), [
                             "10 | booked=1 duplicate=1 rows=1",
-                            " ".join(["Reopened | open:", *remaining]),
+                            "Reopened | open: " + (" ".join(remaining) if remaining else "none"),
                         ])
 
                 with connect(path) as store:

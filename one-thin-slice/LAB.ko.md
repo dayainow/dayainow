@@ -233,7 +233,9 @@ python3 -B -m unittest discover -s tests -k first_disk_format -v
 **빈 시간 목록이 같으면 신청 결과도 같을까?** 세 시간대가 각각 비어 있거나 예약됐거나 점검 중이면 일정은 27가지다. 그중 8가지는 빈 시간이 하나도 없지만, 직접 신청하면 시간별로 중복 안내와 점검 안내가 달라진다. [모든 조합](tests/test_maintenance.py)에서 매번 처음 상태로 돌아가 09·10·11시를 하나씩 신청했다. 메모리와 SQLite에서 각각 성공 27건, 중복 27건, 점검 차단 27건이었다. 총 162건에서 신청 전후 목록과 점검 해제 후 남은 시간이 모두 예상과 일치했다. 같은 시간에 기존 예약과 점검이 겹치는 경우는 제외했다.
 
 ```sh
-python3 -B -m unittest discover -s tests -k all_slot_states -v
+python3 -B -m unittest discover -s tests -k all_slot_states -k closes_the_last_slot -v
 ```
+
+09시와 10시가 이미 예약된 상태에서 11시 점검을 켜면 `open: none`이 표시된다. 11시 신청은 점검으로 차단되고 10시 재신청은 중복으로 처리된다. 점검을 해제하면 11시만 다시 열린다.
 
 **다른 연결이 쓰기 잠금을 잡고 있다면?** [같은 연결에서 11시를 두 번 신청했다](tests/test_maintenance.py). 점검 중에는 SQL 실행 0건으로 `maintenance`를 받았다. 점검만 해제하자 INSERT를 시도하고 `database is locked`가 발생했다. 잠금까지 풀자 기존 10시 예약을 유지한 채 11시 신청에 성공했다. 이 실험은 두 연결을 미리 열고 신청 쪽의 잠금 대기 시간을 0초로 설정했다.

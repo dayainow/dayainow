@@ -82,6 +82,26 @@ class Maintenance(unittest.TestCase):
             with connect(path) as store:
                 self.assertEqual(store.occupied(), {"10"})
 
+    def test_demo_when_maintenance_closes_the_last_slot(self):
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / "room.sqlite"
+            initialize(path)
+            with connect(path) as store:
+                for hour in ("09", "10"):
+                    self.assertTrue(store.claim(hour))
+
+            with redirect_stdout(StringIO()) as output:
+                maintenance(path)
+            self.assertEqual(output.getvalue().splitlines(), [
+                "Maintenance at 11 | open: none",
+                "11 | direct request: maintenance",
+                "10 | retry: already booked",
+                "Stored: 09 10",
+                "Maintenance off | open: 11",
+            ])
+            with connect(path) as store:
+                self.assertEqual(store.occupied(), {"09", "10"})
+
     def test_direct_request_and_existing_booking(self):
         with TemporaryDirectory() as folder:
             path = Path(folder) / "room.sqlite"

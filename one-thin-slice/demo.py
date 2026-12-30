@@ -8,12 +8,16 @@ from threading import Barrier
 from booking import Memory, Room
 
 
+def show_open(label, room):
+    print(f"{label} | open:", " ".join(room.available()) or "none")
+
+
 def first():
     room = Room(Memory())
-    print("Room A | open:", *room.available())
+    show_open("Room A", room)
     print("10 |", room.book("10"))
     print("10 |", room.book("10"))
-    print("Room A | open:", *room.available())
+    show_open("Room A", room)
 
 
 def race(path, first_hour="10", second_hour="10"):
@@ -49,7 +53,7 @@ def durable(path):
             "SELECT COUNT(*) FROM reservations WHERE hour = ?", ("10",)
         ).fetchone()[0]
         print(f"10 | booked={results.count('booked')} duplicate={results.count('already booked')} rows={rows}")
-        print("Reopened | open:", *Room(store).available())
+        show_open("Reopened", Room(store))
 
 
 def maintenance(path, *, closed_hour="11"):
@@ -57,11 +61,11 @@ def maintenance(path, *, closed_hour="11"):
 
     with connect(path) as store:
         room = Room(store, maintenance={closed_hour})
-        print(f"Maintenance at {closed_hour} | open:", *room.available())
+        show_open(f"Maintenance at {closed_hour}", room)
         print(f"{closed_hour} | direct request:", room.book(closed_hour))
         print("10 | retry:", room.book("10"))
         print("Stored:", *sorted(store.occupied()))
-        print("Maintenance off | open:", *Room(store).available())
+        show_open("Maintenance off", Room(store))
 
 
 if __name__ == "__main__":
