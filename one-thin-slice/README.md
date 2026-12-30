@@ -10,7 +10,7 @@ Download the `ax/one-thin-slice` branch. From the repository root, run `cd one-t
 python3 -B demo.py
 ```
 
-Use Python 3.9+. The full demo and test suite need SQLite 3.24+ and a temporary directory that supports hard links. If your temporary directory lacks that support, set `TMPDIR` to a local folder that allows hard links. You can run `python3 -B demo.py first` without SQLite or hard links.
+Use Python 3.9+. The project folder can be read-only. The full demo and test suite need SQLite 3.24+ and a writable temporary directory that supports hard links. Set `TMPDIR` to choose that directory. You can run `python3 -B demo.py first` without SQLite or hard links.
 
 ```text
 10 | booked=1 duplicate=1 rows=1
@@ -29,6 +29,8 @@ Maintenance off | open: 09 11
 ## 한국어 빠른 시작
 
 `ax/one-thin-slice` 브랜치를 내려받고 저장소 최상위 폴더에서 `cd one-thin-slice`로 이동한 뒤 `python3 -B demo.py`를 실행하세요. 두 신청자가 10시를 빈 시간으로 확인한 뒤 한 명만 성공합니다. 11시 점검을 켜면 직접 신청도 막힙니다. 마지막 두 줄에서 10시 예약이 유지되고 점검 해제 후 11시가 다시 열리는지 확인하세요.
+
+실습 폴더가 읽기 전용이어도 됩니다. 시연과 테스트는 임시 폴더에 예약 DB를 만듭니다. 필요하면 쓰기 권한이 있고 하드 링크를 지원하는 로컬 폴더를 `TMPDIR`로 지정하세요.
 
 ## Reproduce the changes
 
