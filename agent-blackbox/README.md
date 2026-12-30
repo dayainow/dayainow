@@ -4,7 +4,7 @@
 
 No. The agent has seen 80 units, but the final count is unknown. Agent Blackbox is an offline debugger for tool calls. It records a run, replays the failure and lets you replace one response to see which decision changes.
 
-**Python 3.9+ · Standard library only · No API key or server.** Run from the directory containing `blackbox/`. In DayAINow, check out `ax/agent-blackbox` and enter `agent-blackbox/` first.
+**Python 3.9+ · Standard library only · No API key or server.** Run from the directory containing `blackbox/`. From the root of the DayAINow repository, run `cd agent-blackbox` first.
 
 ```sh
 python3 -B -m blackbox demo
