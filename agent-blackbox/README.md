@@ -55,7 +55,9 @@ For a new synthetic fixture, use `record --input` with one object in the shape o
 
 Repeated keys within a JSON object stop processing with `invalid JSON (duplicate key)`, even when both values agree. Two separate receipts with the same ID reach the business rules. Equal quantities count once, and conflicting quantities require review.
 
-For `complete: false`, the recorder uses the supplied synthetic `next_cursor` ID and simulates a timeout on the next request. Omitting the field defaults to `P2`. An explicit `null` means there is no next page, so it conflicts with `complete: false`. A completed page must omit `next_cursor` or set it to `null`. Replay always checks the recorded cursor against the next request.
+Use a JSON boolean for `complete`. With no cursor, a missing flag, a number or a string such as `"false"` leaves completion unknown. The recorder keeps the observed quantity and withholds the final total. Creating or replaying a replacement page requires `complete: true`.
+
+For `complete: false`, the recorder uses the supplied synthetic `next_cursor` ID and simulates a timeout on the next request. Omitting `next_cursor` defaults to `P2`. An explicit `null` means there is no next page, so it conflicts with `complete: false`. A completed page must omit `next_cursor` or set it to `null`. Replay always checks the recorded cursor against the next request.
 
 The fixture sets the case ID. A receipt page or an individual receipt can repeat any of the request fields (`case_id`, `po`, `invoice`, `item`, `cursor`). Each supplied value must match the request, including the cursor for the **current** page. For instance, adding `"item": "B"` to G2 in [the replacement](examples/page-2.json) stops the branch at #3 before counting its 20 units toward item A. Omitted fields remain valid and provide no independent evidence of origin.
 

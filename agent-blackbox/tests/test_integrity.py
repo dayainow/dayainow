@@ -186,6 +186,46 @@ class IntegrityTests(unittest.TestCase):
                     record(dict(CASE, next_cursor=cursor))
         self.assertEqual((guard.external_calls, guard.business_writes), (0, 0))
 
+    def test_unknown_completion_neither_confirms_a_full_quantity_nor_invents_a_timeout(self):
+        case = dict(case_id="T100", ordered=100, billed=100, receipts=[dict(id="G1", qty=100)])
+        with offline() as guard:
+            for flag in (0, 1, 0.0, 1.0, "0", "1", "true", "false", "", None):
+                with self.subTest(flag=flag):
+                    trace = replay(encode(record(dict(case, complete=flag))))
+                    self.assertIsNone(trace[1]["result"]["complete"])
+                    self.assertEqual(trace[2]["step"], "completeness")
+                    result = trace[-2]["result"]
+                    self.assertEqual(result["issues"], ["INVALID_COMPLETE"])
+                    self.assertEqual((result["decision"], result["observed"], result["received"], result["gap"]),
+                                     ("NEEDS_DATA", 100, None, None))
+                    self.assertEqual(trace[-1]["result"], dict(action="VERIFY_RECEIPTS", sent=False))
+            timeout = replay(encode(record(dict(case, complete=False))))
+            self.assertEqual(timeout[2]["error"], "TIMEOUT")
+            self.assertEqual(timeout[-2]["result"]["issues"], ["INCOMPLETE_QUERY"])
+            complete = replay(encode(record(dict(case, complete=True))))
+            self.assertEqual(complete[-2]["result"]["decision"], "MATCHED")
+        self.assertEqual((guard.external_calls, guard.business_writes), (0, 0))
+
+    def test_unconfirmed_replacement_is_not_a_broken_parent_link(self):
+        raw = encode(self.events)
+        with offline() as guard:
+            fork = branch(raw, PAGE)
+            self.assertEqual(replay(encode(fork))[-2]["result"]["decision"], "MATCHED")
+            for fields in ({}, dict(complete=False, next_cursor="P3"), dict(complete=None),
+                           dict(complete=1), dict(complete="true"), dict(complete="false")):
+                with self.subTest(fields=fields):
+                    page = dict(receipts=PAGE["receipts"], **fields)
+                    changed = json.loads(canonical(fork))
+                    changed[2]["result"] = {"next_cursor": None, **page}
+                    reason = "replacement page requires complete=true"
+                    self.assert_rejected(encode(changed), 3, reason)
+                    with self.assertRaisesRegex(ReplayError, f"#3 {reason}"):
+                        branch(raw, page)
+            fork[2]["change"]["parent_run_id"] = fork[0]["run_id"]
+            self.assert_rejected(encode(fork), 3, "invalid branch metadata")
+            self.assertEqual(encode(self.events), raw)
+        self.assertEqual((guard.external_calls, guard.business_writes), (0, 0))
+
     def test_normalization_ignores_object_order_only(self):
         row = self.events[2]
         row["input"] = dict(reversed(list(row["input"].items())))

@@ -88,6 +88,12 @@ def page(raw, request, seq, *, default_cursor=None):
             "complete": complete if type(complete) is bool else None}
 
 
+def require_complete_replacement(result, seq):
+    # A substitution ends pagination, both when created and when replayed.
+    if result["complete"] is not True:
+        raise ReplayError(seq, "replacement page requires complete=true")
+
+
 def invoice(raw):
     return {key: quantity(raw.get(key)) for key in ("ordered", "billed")}
 
@@ -243,9 +249,9 @@ def _build_events(source, run_id, replacement=None):
             meta = saved["change"]
             parent = meta.get("parent_run_id") if isinstance(meta, dict) else None
             if (seq != 3 or step != "receipts" or not valid_run(parent)
-                    or parent == tape.run_id or "result" not in body
-                    or body["result"]["complete"] is not True):
+                    or parent == tape.run_id or "result" not in body):
                 raise ReplayError(seq, "invalid branch metadata")
+            require_complete_replacement(body["result"], seq)
             body["change"] = provenance(parent)
         event = {**header, **body, "status": "error" if "error" in body else "ok"}
         if saved is not None:
@@ -322,8 +328,7 @@ def branch(raw, response, *, read_file=None):
     if not isinstance(response, dict):
         raise ReplayError(3, "invalid replacement")
     change = page(response, original[2]["input"], 3)
-    if change["complete"] is not True:
-        raise ReplayError(3, "expected a complete replacement page")
+    require_complete_replacement(change, 3)
     return run(Tape(raw), replacement=change)
 
 
