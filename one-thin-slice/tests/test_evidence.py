@@ -67,6 +67,15 @@ class SavedOutput(unittest.TestCase):
         self.assertIn("```sh\npython3 -B demo.py\n```", readme)
         self.assertIn(f"```text\n{self.run_demo()}```", readme)
 
+    def test_walkthrough_links_reach_the_readme_heading(self):
+        title = "90-second walkthrough"
+        anchor = "#" + title.replace(" ", "-")
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        lab = (ROOT / "LAB.ko.md").read_text(encoding="utf-8")
+        self.assertEqual(readme.splitlines().count(f"## {title}"), 1)
+        self.assertIn(f"]({anchor})", readme)
+        self.assertIn(f"](README.md{anchor})", lab)
+
     def test_walkthrough_matches_saved_runs(self):
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         section = readme.partition("## 90-second walkthrough\n")[2].split("\n## ", 1)[0]
