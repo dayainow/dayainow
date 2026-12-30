@@ -800,14 +800,43 @@ class OutputTests(unittest.TestCase):
             candidate[2]["change"]["parent_run_id"] = parent_id
             other = encode(candidate)
             replay(other)
-            for left, right in [(self.before, other), (sibling, other), (other, sibling)]:
-                with self.subTest(changes=changes, original=left == self.before, reverse=right == sibling):
+            for left, right in [(self.before, other), (other, self.before), (sibling, other), (other, sibling)]:
+                with self.subTest(changes=changes, original=self.before in (left, right), reverse=left == other):
                     self.source.write_bytes(left)
                     self.target.write_bytes(right)
                     code, out, err = cli("diff", self.source, self.target)
                     self.assertEqual((code, out), (2, ""))
                     self.assertEqual(err.strip(), f"REPLAY_UNAVAILABLE #{seq} branch prefix mismatch")
                     self.assertEqual((self.source.read_bytes(), self.target.read_bytes()), (left, right))
+
+    def test_only_the_actual_parent_or_its_copy_can_be_swapped_with_a_branch(self):
+        copy = self.source.with_name("copy.jsonl")
+        shutil.copyfile(self.source, copy)
+        played = self.source.with_name("replay.jsonl")
+        self.assertEqual(cli("replay", self.source, "--out", played)[0], 0)
+        parents = (self.source, copy, played)
+        ids = {path: json.loads(path.read_bytes().splitlines()[0])["run_id"] for path in parents}
+        self.assertEqual(ids[self.source], ids[copy])
+        self.assertNotEqual(ids[self.source], ids[played])
+        for index, parent in enumerate(parents):
+            fork = self.source.with_name(f"fork-{index}.jsonl")
+            again = self.source.with_name(f"again-{index}.jsonl")
+            fork.write_bytes(encode(branch(parent.read_bytes(), PAGE)))
+            self.assertEqual(cli("replay", fork, "--out", again)[0], 0)
+            for candidate, child in product(parents, (fork, again)):
+                with self.subTest(parent=parent.name, candidate=candidate.name, child=child.name):
+                    change = json.loads(child.read_bytes().splitlines()[2])["change"]
+                    self.assertEqual(change["parent_run_id"], ids[parent])
+                    forward = cli("diff", candidate, child)
+                    code, out, err = cli("diff", child, candidate)
+                    self.assertEqual((code, out), (2, ""))
+                    if ids[candidate] == ids[parent]:
+                        self.assertEqual(forward[0], 0)
+                        self.assertIn("첫 관측 차이 #3", forward[1])
+                        self.assertIn("#3 compare the original on the left", err)
+                    else:
+                        self.assertEqual(err.strip(), "REPLAY_UNAVAILABLE #3 branch parent mismatch")
+                        self.assertEqual(forward, (code, out, err))
 
     def test_diff_distinguishes_unrelated_branches_from_reversed_arguments(self):
         sibling = encode(branch(self.before, dict(PAGE, receipts=[dict(id="Y2", qty=6)])))

@@ -181,6 +181,8 @@ def compare(left, right):
     if change:
         _check_branch(left, right, left_change, change)
     elif left_change:
+        # Only suggest swapping files if doing so would give a valid comparison.
+        _check_branch(right, left, None, left_change)
         raise ReplayError(left_change["changed_seq"],
                           "compare the original on the left and its branch on the right")
     # A verified branch binds executions even when the business case ID is missing.

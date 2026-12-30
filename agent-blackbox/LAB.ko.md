@@ -92,6 +92,8 @@ python3 -B -m blackbox diff evidence/S4.branch.jsonl evidence/S4.branch-g3.jsonl
 
 **같은 가정을 다시 비교하면?** 위 명령의 양쪽에 `evidence/S4.branch.jsonl`을 지정하면 3번에 ‘동일 가정’이 표시된다. [실험 24쌍](tests/test_evidence.py)에서 파일을 복사하거나 재생하거나 같은 응답으로 다시 분기해도 결과는 같았다. 비교 결과만으로는 파일을 만든 방식이나 실제 배송 여부를 알 수 없다.
 
+**원본 대신 재생본을 써도 될까?** S4를 복사하면 실행 ID가 유지되고, 재생하면 새 ID가 생긴다. [원본에서 만든 분기](tests/test_integrity.py)를 다시 재생해도 3번의 `change.parent_run_id`는 원본을 가리킨다. `#3 branch parent mismatch`가 나오면 이 값과 `run_id`가 같은 기록을 찾아 왼쪽에 둔다. 두 파일의 관계가 맞고 좌우가 뒤집혔을 때는 순서를 바꾸라는 안내가 나온다.
+
 **판정 한 줄만 받아도 가정을 구별할 수 있을까?** 1절의 재생 명령에 `evidence/S4.branch.jsonl`을 넣어 본다. `MATCHED` 옆의 `"hypothetical":true`와 `"changed_seq":3`은 3번 응답을 바꿨다는 뜻이다. [터미널 실험](tests/test_integrity.py)에서는 같은 사례·수량·판정의 일반 기록과 구별되지 않던 분기 출력 20건 모두에 이 표시가 남았다.
 
 [비교 화면](evidence/compare.html)을 로컬에서 열고 ‘중복 전표 대조’를 선택한다. S1과 S3에서 같은 숫자 세 개와 다른 숫자 한 개를 찾는다. 청구 100, 유효 입고 80, 차이 20은 같고 중복 제외 건수는 0과 1이다. 최종 판정만 저장했다면 중복 전표가 온 경로를 설명할 수 없다.
