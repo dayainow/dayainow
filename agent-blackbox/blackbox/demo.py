@@ -90,6 +90,27 @@ def negative_controls(source):
     return results
 
 
+def _check_legacy_rules(name, tape):
+    """Check the old recorder's saved answers, including the facts it lost."""
+    check = dict(complete=False, duplicates=0, issues=["INVALID_RECEIPTS"], observed=None)
+    decision = dict(check, case_id=tape.case_id, decision="NEEDS_DATA",
+                    evidence_ids=[], received=None, gap=None)
+    rules = (
+        ("completeness", "validate", {"receipt_events": 2}, check),
+        ("decision", "reconcile", {"ordered": 100, "billed": 100}, decision),
+        ("draft", "prepare_review", {"decision": "NEEDS_DATA"}, {"action": "VERIFY_RECEIPTS", "sent": False}),
+    )
+    for seq, (step, tool, request, result) in enumerate(rules, 4):
+        expected = dict(version=1, seq=seq, run_id=tape.run_id, kind="rule", step=step,
+                        tool=tool, input=request, result=result, status="ok")
+        try:
+            actual = tape.at(seq)
+        except ReplayError as exc:
+            raise RuntimeError(f"verification failed: {name} {exc.reason} at #{seq}") from None
+        verify(canonical(actual) == canonical(expected), f"{name} {step} mismatch at #{seq}")
+    verify(len(tape.lines) == 6, f"{name} trailing event at #7")
+
+
 def check_legacy(read_example):
     """Replay unchanged outputs of the old recorder separately from today's fixtures."""
     g1, g2 = {"id": "G1", "qty": 80}, {"id": "G2", "qty": 20}
@@ -103,6 +124,10 @@ def check_legacy(read_example):
             verify(isinstance(result, dict) and "receipts" in result
                    and canonical(result["receipts"]) == canonical(expected),
                    f"{name} receipts mismatch at #{seq}")
+        # A replay stops at #4 or #5 for these cases. Independently check
+        # the archived rules through the unsent draft without resuming replay.
+        if first is None or last is None:
+            _check_legacy_rules(name, tape)
         return data
 
     valid = replay(source("empty-last", [g1], []))[-2]["result"]

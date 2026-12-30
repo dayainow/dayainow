@@ -1176,6 +1176,39 @@ class OutputTests(unittest.TestCase):
                     self.assertEqual(err.strip(), f"verification failed: {name} receipts mismatch at #{seq}")
                     self.assertFalse(dest.exists())
 
+    def test_expected_legacy_error_cannot_hide_other_changes_to_saved_rules(self):
+        fixtures = self.source.with_name("fixtures")
+        shutil.copytree(ROOT / "examples", fixtures)
+        with patch("blackbox.demo.EXAMPLES", fixtures):
+            for name in ("duplicate-before-missing", "missing-first", "missing-last"):
+                path = fixtures / "legacy" / f"{name}.jsonl"
+                raw = path.read_bytes()
+                first_error = cli("replay", path)
+                self.assertEqual(first_error[:2], (2, ""))
+                rows = [json.loads(line) for line in raw.splitlines()]
+                changes = [(encode(rows[:-1]), 6), (raw[:-5], 6), (encode(rows + rows[-1:]), 7)]
+                # A different wrong value can produce the very same replay error.
+                edits = [(5, "evidence_ids", [CANARY]), (6, "sent", True), (6, "sent", 0), (6, "sent", None)]
+                if name == "duplicate-before-missing":
+                    edits.append((4, "duplicates", 2))
+                for seq, field, value in edits:
+                    rows = [json.loads(line) for line in raw.splitlines()]
+                    rows[seq - 1]["result"][field] = value
+                    changes.append((encode(rows), seq))
+                for index, (changed, seq) in enumerate(changes):
+                    with self.subTest(name=name, index=index):
+                        path.write_bytes(changed)
+                        self.assertEqual(cli("replay", path), first_error)
+                        dest = self.target.with_name(f"{name}-{index}")
+                        code, out, err = cli("demo", "--out", dest)
+                        self.assertEqual((code, out), (2, ""))
+                        self.assertIn(name, err)
+                        self.assertIn(f"#{seq}", err)
+                        self.assertNotIn("synthetic-canary", err)
+                        self.assertFalse(dest.exists())
+                        self.assertEqual(path.read_bytes(), changed)
+                path.write_bytes(raw)
+
     def test_old_recorder_stops_at_first_lost_fact_even_with_unchanged_verdict(self):
         folder = ROOT / "examples" / "legacy"
         for name, seq, field in (("duplicate-before-missing", 4, "duplicates"),
