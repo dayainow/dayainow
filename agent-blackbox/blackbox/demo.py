@@ -92,6 +92,14 @@ def negative_controls(source):
     return results
 
 
+def _check_demo_amounts(name, amounts):
+    """A matching verdict or an expected replay failure can hide a different starting quantity."""
+    verify(isinstance(amounts, dict), f"{name} invoice mismatch at #1")
+    for field in ("ordered", "billed"):
+        value = amounts.get(field)
+        verify(type(value) is int and value == 100, f"{name} {field} mismatch at #1")
+
+
 def _check_legacy_rules(name, tape):
     """Check the old recorder's saved answers, including the facts it lost."""
     check = dict(complete=False, duplicates=0, issues=["INVALID_RECEIPTS"], observed=None)
@@ -121,6 +129,7 @@ def check_legacy(read_example):
         # Missing either page produces the same error at #5. Check the observations first.
         data = read_example(f"legacy/{name}.jsonl")
         tape = Tape(data)
+        _check_demo_amounts(name, tape.at(1).get("result"))
         for seq, expected in enumerate((first, last), 2):
             result = tape.at(seq).get("result")
             verify(isinstance(result, dict) and "receipts" in result
@@ -239,10 +248,7 @@ def _build_demo(target, guard, read_example):
     originals, checked = {}, []
     for key, case in cases.items():
         rows = record(case)
-        # The demo promises 100 of each. Two HOLD cases can drift together
-        # without changing their receipt gaps or their first difference.
-        for field in ("ordered", "billed"):
-            verify(rows[0]["result"][field] == 100, f"{key} {field} mismatch at #1")
+        _check_demo_amounts(key, rows[0]["result"])
         result = rows[-2]["result"]
         verify(canonical(result) == canonical(expected[key]), "case oracle")
         path = write_trace(f"{key}.jsonl", rows)

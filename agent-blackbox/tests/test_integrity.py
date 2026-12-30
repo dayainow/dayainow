@@ -1233,6 +1233,34 @@ class OutputTests(unittest.TestCase):
                     self.assertEqual(self.source.read_bytes(), self.before)
                     self.assertTrue(output.samefile(self.source))
 
+    def test_legacy_invoice_changes_cannot_hide_behind_a_hold_or_an_expected_replay_error(self):
+        fixtures = self.source.with_name("fixtures")
+        shutil.copytree(ROOT / "examples", fixtures)
+        with patch("blackbox.demo.EXAMPLES", fixtures):
+            for name in ("empty-last", "duplicate-before-missing", "missing-first", "missing-last"):
+                path = fixtures / "legacy" / f"{name}.jsonl"
+                raw = path.read_bytes()
+                for field, value, align in [
+                    ("ordered", 99, True), ("billed", 101, False),
+                    ("ordered", 100.0, False), ("billed", CANARY, True),
+                ]:
+                    with self.subTest(name=name, field=field, align=align):
+                        rows = [json.loads(line) for line in raw.splitlines()]
+                        rows[0]["result"][field] = value
+                        if align:
+                            rows[4]["input"][field] = value
+                        data = encode(rows)
+                        path.write_bytes(data)
+                        if name == "empty-last" and value == 99:
+                            self.assertEqual(replay(data)[-2]["result"]["decision"], "HOLD")
+                        dest = self.source.with_name(f"{name}-{field}-{align}")
+                        code, out, err = cli("demo", "--out", dest)
+                        self.assertEqual((code, out), (2, ""))
+                        self.assertEqual(err.strip(), f"verification failed: {name} {field} mismatch at #1")
+                        self.assertFalse(dest.exists())
+                        self.assertEqual(path.read_bytes(), data)
+                path.write_bytes(raw)
+
     def test_demo_checks_which_page_was_missing_even_when_replay_errors_match(self):
         fixtures = self.source.with_name("fixtures")
         shutil.copytree(ROOT / "examples", fixtures)
