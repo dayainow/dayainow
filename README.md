@@ -71,17 +71,19 @@ AI Workflow  Cursor · MCP · Figma MCP · 역할 분리 에이전트 · Skill/R
 <!-- one-thin-slice:start -->
 ## 역량 개발
 
-### [One Thin Slice](./one-thin-slice/README.md) · 요구사항이 바뀌어도 지켜야 할 동작
+### [One Thin Slice](./one-thin-slice/README.md) · 요구가 바뀔 때 무엇을 다시 만들었나
 
-두 사람이 같은 회의실의 10시를 빈 시간으로 보고 동시에 신청하면 어떻게 될까요? 첫 예약에서 출발해 재시작, 동시 신청, 시설 점검을 차례로 실험했습니다. 두 연결에서 **성공 1건, 중복 안내 1건, 저장 1행**을 확인하고, 점검 중인 11시를 직접 신청해도 차단되는지 검증했습니다.
+첫 시연에서는 한 사람이 빈 시간을 보고 회의실을 예약한 뒤 결과를 확인했습니다. 이후 저장 방식을 메모리에서 SQLite로 바꾸고 두 사람이 동시에 10시를 신청하게 했습니다. 결과는 **성공 1건, 중복 안내 1건, 저장 1행**이었습니다.
 
-`ax/one-thin-slice` 브랜치를 내려받고 저장소 최상위 폴더에서 실행하세요.
+**점검 시간인 11시를 목록에서 숨기면 예약도 막힐까요?** 목록만 바꾼 실험에서는 기존 테스트 6개가 모두 통과했지만 11시를 직접 신청하면 예약됐습니다. 직접 신청을 검사하는 테스트를 추가하고 조회와 신청에 같은 점검 규칙을 적용했습니다. 이때 저장 코드는 그대로 유지했습니다.
+
+`ax/one-thin-slice` 브랜치의 저장소 최상위 폴더에서 Python 3.9 이상으로 실행하세요.
 
 ```sh
 cd one-thin-slice && python3 -B demo.py
 ```
 
-[90초 시연](./one-thin-slice/README.md#90-second-walkthrough) · [설계와 실측](./one-thin-slice/LAB.ko.md) · [실행 결과](./one-thin-slice/evidence/final.txt) · [업무에 쓰는 한 장 양식](./one-thin-slice/ONE_DEPTH.md)
+[90초 시연](./one-thin-slice/README.md#90-second-walkthrough) · [변경 전후 비교](./one-thin-slice/LAB.ko.md) · [실행 결과](./one-thin-slice/evidence/final.txt) · [복사용 업무 양식](./one-thin-slice/ONE_DEPTH.md)
 <!-- one-thin-slice:end -->
 
 ---
