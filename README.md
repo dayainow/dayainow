@@ -1,13 +1,80 @@
-# dayainow · Personal Projects
+# dayainow
 
-**React·TypeScript를 주력으로 웹·모바일과 AI 관련 서비스를 개발하는 프론트엔드 중심 풀스택 개발자입니다.**
-기획부터 디자인, UI·API 구현, QA와 배포까지 연결하고, 그 과정에서 반복되는 작업을 개발 도구와 재사용 가능한 템플릿으로 정리합니다.
+I build web and mobile products with React and TypeScript. My recent AI projects explore how people can check an answer against the records behind it.
 
-[포트폴리오 사이트](https://candid-blini-c6f102.netlify.app/) · [프로젝트 상세 문서](./personal-projects.md) · [문의](https://github.com/dayainow/dayainow/issues)
+프론트엔드에서 출발해 API와 배포까지 직접 다룹니다. 요즘은 AI의 판단을 사용자가 어떤 근거로 확인할 수 있을지 실험하고, 개발 중 반복하는 검증을 도구로 만듭니다.
+
+- **AI · [Enterprise AI Sandbox](https://github.com/dayainow/enterprise-ai-sandbox)** — An invoice lists 100 units. The screen shows 80. Is the delivery short, or did the lookup stop early?
+- **Product · [Folio](https://github.com/dayainow/folio)** — Move a task on a Kanban board and see the same task on the schedule.
+- **Developer tools · [WebView Bridge](https://github.com/dayainow/webview-bridge-harness)** — Test how a web screen responds to a Flutter app without a device.
+
+[이전 포트폴리오](https://candid-blini-c6f102.netlify.app/) · [프로젝트 상세 문서](./personal-projects.md) · [문의](https://github.com/dayainow/dayainow/issues)
+
+## GitHub timeline · 2026
+
+4월의 첫 저장소는 지금 문을 연 도서관을 찾는 앱입니다. 6~7월에는 웹과 앱을 검증하는 도구가 많습니다. 12월의 두 프로젝트에서는 문장을 다듬을 때 달라지는 의미와 청구서를 검토할 때 빠진 근거를 다룹니다.
+
+<details>
+<summary><strong>공개 저장소 42개 보기 · Browse 42 public repositories</strong></summary>
+
+2026년 12월 30일 기준으로 이 계정에 만든 공개 저장소를 최신순으로 정리했습니다. 날짜는 한국 시간 기준 GitHub 생성일입니다. 포크 1개와 프로필 백업도 포함합니다.
+
+Sorted by repository creation date in Korea, newest first. Includes one fork and one profile backup.
+
+| 생성일 | 저장소 | 분야 | 한 줄 소개 |
+| --- | --- | --- | --- |
+| 12.30 | [Enterprise AI Sandbox](https://github.com/dayainow/enterprise-ai-sandbox) | AI·데이터 | 발주·입고·청구 내역을 대조해 수량 부족과 조회 중단 구분 |
+| 12.28 | [AI Got Kinder](https://github.com/dayainow/ai-got-kinder) | AI·데이터 | 글을 다듬기 전후의 의도 변화 검토 |
+| 10.26 | [Moamon](https://github.com/dayainow/lorehatch) | 앱·게임 | 집중할수록 자라는 도트 정원 |
+| 09.24 | [Classjinu Mockup](https://github.com/dayainow/classjinu-mockup) | 웹 서비스 | 교육 상담 사이트 첫 화면 시안 |
+| 09.02 | [YouthRx](https://github.com/dayainow/youthrx-app) | 웹 서비스 | 축제 부스에서 받은 청년정책 추천을 QR로 전달 |
+| 08.06 | [Obsidian Chat Bot](https://github.com/dayainow/obsidian_chat_bot) | AI·데이터 | 로컬 마크다운 노트 기반 질의응답 |
+| 08.06 | [On-It](https://github.com/dayainow/On-It) | 웹 서비스 · Fork | 고민 정리와 상담사 찾기 |
+| 07.31 | [AI Test Guard](https://github.com/dayainow/ai-test-guard) | 개발 도구 | 단위·화면·브라우저 테스트 조합 |
+| 07.31 | [Figma-to-Code Harness](https://github.com/dayainow/figma-to-code-harness) | 개발 도구 | Figma 레이어에서 React 코드와 PR 생성 |
+| 07.29 | [CARE ID](https://github.com/dayainow/care-id-dpp-platform) | 웹 서비스 | 의류 이력을 확인하는 디지털 제품 여권 시뮬레이션 |
+| 07.25 | [Folio](https://github.com/dayainow/folio) | 웹 서비스 | 간트 차트와 칸반에서 같은 업무 편집 |
+| 07.15 | [Beacon](https://github.com/dayainow/beacon-project-os) | 개발 도구 | 프로젝트 폴더에서 빠진 기록 찾기 |
+| 07.08 | [Goodz](https://github.com/dayainow/goodz) | 웹 서비스 | 프로젝트 단계별 작업과 산출물 관리 |
+| 07.03 | [Zarami](https://github.com/dayainow/zarami) | AI·데이터 | 채용 공고와 GitHub 활동으로 학습 주제 찾기 |
+| 07.02 | [Frontend Performance Lab](https://github.com/dayainow/frontend-performance-lab) | 기술 실습 | 웹 번들 최적화와 모바일 빌드 실습 |
+| 07.02 | [Frontend Security Suite](https://github.com/dayainow/frontend-security-harness) | 개발 도구 | 프론트엔드 보안 점검 |
+| 07.01 | [Evidence Triage Plugin](https://github.com/dayainow/samil-pwc-evidence-triage-plugin) | 개발 도구 | 내부통제 증빙 누락을 검토하는 해커톤 시제품 |
+| 07.01 | [CorpBrain](https://github.com/dayainow/corp-brain) | AI·데이터 | 열람 권한에 따른 문서 검색과 답변 근거 확인 |
+| 07.01 | [GA Analytics Harness](https://github.com/dayainow/ga-analytics-harness) | 개발 도구 | GA4 이벤트가 명세에 맞는지 검증 |
+| 07.01 | [Mobile Permission Harness](https://github.com/dayainow/mobile-permission-harness) | 개발 도구 | 앱 권한 상태별 화면 확인 |
+| 07.01 | [Deep Link Harness](https://github.com/dayainow/deep-link-harness) | 개발 도구 | 앱의 외부 링크와 도착 화면 검증 |
+| 07.01 | [Offline Sync Harness](https://github.com/dayainow/offline-sync-harness) | 개발 도구 | 오프라인 요청의 재시도와 동기화 |
+| 07.01 | [Expo Release Harness](https://github.com/dayainow/expo-release-harness) | 개발 도구 | Expo 빌드와 업데이트 준비 점검 |
+| 06.30 | [Frontend Agent Orchestrator Kit](https://github.com/dayainow/frontend-agent-orchestrator-kit) | 개발 도구 | 디자인 구현과 검증을 에이전트별로 분담 |
+| 06.30 | [Mind Guide MCP](https://github.com/dayainow/mind-guide-mcp) | AI·데이터 | 카카오톡에서 지역 상담·복지 정보 찾기 |
+| 06.30 | [Form Validation Harness](https://github.com/dayainow/form-validation-harness) | 개발 도구 | 입력 오류와 폼 유효성 검사 재현 |
+| 06.30 | [CI/CD Harness](https://github.com/dayainow/ci-cd-harness) | 개발 도구 | 빌드·테스트·배포 결과를 한 보고서에 정리 |
+| 06.29 | [Frontend Collab Kit](https://github.com/dayainow/frontend-collab-kit) | 개발 도구 | 컴포넌트 생성과 커밋 전 규칙 확인 |
+| 06.29 | [WebView Bridge Harness](https://github.com/dayainow/webview-bridge-harness) | 개발 도구 | 브라우저에서 Flutter 앱 응답 재현 |
+| 06.29 | [Audio Player Harness](https://github.com/dayainow/audio-player-harness) | 개발 도구 | 오디오 플레이어 상태와 재생 동작 확인 |
+| 06.29 | [Auth Permission Harness](https://github.com/dayainow/auth-permission-harness) | 개발 도구 | 사용자 권한에 따른 메뉴와 접근 범위 점검 |
+| 06.29 | [Component Harness](https://github.com/dayainow/component-harness) | 개발 도구 | 컴포넌트를 독립적인 환경에서 개발 |
+| 06.29 | [Web Vitals RUM Harness](https://github.com/dayainow/web-vitals-rum-harness) | 개발 도구 | 실사용자의 웹 성능 지표 수집 |
+| 06.29 | [Web Performance Audit Skill](https://github.com/dayainow/web-performance-audit-skill) | 개발 도구 | 웹 성능 문제 진단 |
+| 06.29 | [Figma Publish Harness](https://github.com/dayainow/figma-publish) | 개발 도구 | Figma에서 Next.js 화면으로 옮기는 작업 절차 |
+| 06.26 | [Profile backup](https://github.com/dayainow/profile-repo-backup) | 프로필·기록 | 이전 프로필 README 보관 |
+| 06.26 | [dayainow](https://github.com/dayainow/dayainow) | 프로필·기록 | 이 프로필과 하위 프로젝트 |
+| 06.11 | [Humanity Association](https://github.com/dayainow/humanity-association) | 웹 서비스 | 일상의 친절을 나누는 익명 게시판 |
+| 05.26 | [HarnessHub](https://github.com/dayainow/harness-hub) | AI·데이터 | 에이전트와 평가 도구 비교 |
+| 05.07 | [3-Layer Harness](https://github.com/dayainow/3-layer-harness) | 개발 도구 | AI 개발 규칙과 훅을 묶은 템플릿 |
+| 05.07 | [Zero Won](https://github.com/dayainow/zero-won-poomgyeok) | 앱·게임 | 무료 문화행사와 전시 탐색 |
+| 04.22 | [Today’s Library](https://github.com/dayainow/today-library) | 앱·게임 | 지금 문을 연 가까운 도서관 찾기 |
+
+</details>
+
+**프로필 안의 프로젝트 · Projects in this repository**
+
+[Agent Blackbox](./agent-blackbox/) · [One Thin Slice](./one-thin-slice/) · [Aurora](./aurora-w05/) · [Inquiry Desk](./inquiry-desk/) · [API Layer Codegen MCP](./api-layer-codegen-mcp/) · [Capsule Chess](./capsule-chess/) · [Mini Chess](./minichess-prototype/)
 
 ## 프로젝트
 
-웹 서비스, 모바일 앱, MCP 및 개발 도구를 분야별로 정리했습니다.
+직접 실행할 수 있는 실험과 웹·모바일 프로젝트를 분야별로 모았습니다.
 
 <!-- agent-blackbox:start -->
 ### AX 실험 · 에이전트 신뢰성
@@ -35,12 +102,10 @@
 | [**Aurora · 공급 약속 검토실**](https://github.com/dayainow/dayainow/tree/main/aurora-w05) | 삼일PwC AX 인재전쟁 W05 참가 — 고객별 납기 검증·설비/수락 물량 대안 비교 → AI 검토 → 모의 승인·부서 작업. 조건 변경 시 승인 무효화 | 기획·구현·QA / Python · SQLite · JavaScript · Codex | [README·실행·검증](https://github.com/dayainow/dayainow/tree/main/aurora-w05) · v3 |
 | [**청년정책 처방전**](https://github.com/dayainow/youthrx-app) | 오프라인 마포청년축제 부스 운영(80여 명 체험) — 맞춤형 청년정책 약봉투 처방 진단 앱 | React · Vite · TypeScript · Tailwind | [GitHub](https://github.com/dayainow/youthrx-app) |
 | [**CorpBrain**](https://github.com/dayainow/corp-brain) | RBAC 기반 로컬 RAG 사내 문서 챗봇 — 문서 트리 탐색·Slack 연동·품질 게이트(Hit@3 80%)·옵션형 Cross-encoder 리랭킹 | Next.js · Ollama · AI SDK · PgVector · Redis | [GitHub](https://github.com/dayainow/corp-brain) |
-| [**OlaLab**](https://github.com/dayainow/ola) | 100+ AI 도구 큐레이션·커뮤니티 플랫폼 | Next.js · NestJS · Prisma · Supabase | [GitHub](https://github.com/dayainow/ola) |
 | [**HarnessHub**](https://github.com/dayainow/harness-hub) | AI 에이전트·하네스 **발견·평가·설치** 카탈로그 (3D UI, CLI) | Next.js · NestJS · R3F · Redis | [GitHub](https://github.com/dayainow/harness-hub) |
 | [**Folio**](https://github.com/dayainow/folio) | 일지·문서·칸반·프로세스를 한 화면에서 연결하는 **local-first 개발자 워크스페이스** — Writing-first UI · `[[위키링크]]` 그래프 · MCP 자동기록 · Beacon 연동 | Next.js · React · TypeScript · Supabase · MCP | [GitHub](https://github.com/dayainow/folio) · v1.7.0 |
 | [Zarami](https://zarami-iota.vercel.app/) | 실제 채용 데이터 기반 AI 커리어 로드맵 및 퀘스트 가이드 플랫폼 (개인화 스킬 트리·GitHub 잔디 연동 인증) | Next.js · TypeScript · Supabase · React Flow · Gemini & Groq | [GitHub](https://github.com/dayainow/zarami) · [v1.0](https://zarami-iota.vercel.app/) |
 | [**Beacon**](https://github.com/dayainow/beacon-project-os) | 프로젝트 폴더의 파일·Git을 자동 관찰해 부족한 근거, P0–P4 Gate, 산출물·변경 이력을 보여주고 Project Book으로 남기는 **로컬 우선 Project Navigation OS** | TypeScript · Node.js · SQLite · esbuild · pnpm | [GitHub](https://github.com/dayainow/beacon-project-os) · [v0.2.0](https://github.com/dayainow/beacon-project-os/releases/tag/v0.2.0) |
-| [**Critter**](https://github.com/dayainow/critter) | AI 행동 에이전트 크루가 웹 랜딩페이지와 온보딩을 출시 전에 점검하고 행동 근거를 Mission Report로 정리하는 사전 검증 플랫폼 | Product Planning · UX Research · AI Agent Design | [GitHub](https://github.com/dayainow/critter) |
 | [**Goodz**](https://github.com/dayainow/goodz) | 기획→배포를 Template·Project Run·Stage·Task·GO/HOLD/KILL Gate·증거·감사 이력으로 관리하는 **Process Control Plane**. Commerce와 Internal Service는 이식성 Reference | TypeScript · Turborepo · React · Express · SQLite · GHA CI | [GitHub](https://github.com/dayainow/goodz) |
 | [**Astra Forge · 아스트라포지**](https://github.com/dayainow/dayainow/tree/main/inquiry-desk) | 문의 데스크(Inquiry Desk) — 문의 원문·요구사항·확인 질문 분리, 상담 상태 관리, JSON 백업·검증·중복 복원 방지 | 기획·UI·검증·QA / Vanilla JS · HTML · CSS · Node.js | [README·아키텍처·스크린샷](https://github.com/dayainow/dayainow/tree/main/inquiry-desk) |
 
@@ -52,7 +117,6 @@
 | [**캡슐체스 (Capsule Chess)**](https://github.com/dayainow/dayainow/tree/main/capsule-chess) | 5×5 체스를 몬스터 배틀 RPG 감성으로 만든 모바일 앱. 캡슐 리그 20단계 · 오늘의 퍼즐 · 퍼즐 도장 120문제 · 폰 진화 · 배지·업적 | Expo · React Native | [소스·README](https://github.com/dayainow/dayainow/tree/main/capsule-chess) · 스토어 출시 준비 중 |
 | [**오늘의 도서관**](https://github.com/dayainow/today-library) | 전국 공공도서관 **지금 열린 곳** 검색·즐겨찾기·길찾기 | Expo · TypeScript · Vercel API | [**배포**](https://today-library-sigma.vercel.app) |
 | [**0원의품격**](https://github.com/dayainow/zero-won-poomgyeok) | 0원 문화행사·전시 정보 앱 | Expo · TypeScript · Vercel API | [**배포**](https://zero-won-poomgyeok.vercel.app) |
-| [**메모빌**](https://github.com/dayainow/memoville) | 감정 일기 → **3D 마을** 성장 인터랙션 | Expo · Three.js · R3F | [**프로토타입**](https://prototype-web-eosin.vercel.app) |
 
 ---
 
@@ -100,7 +164,7 @@ cd one-thin-slice && python3 -B demo.py
 
 ---
 
-## 오픈소스 — 개발 자동화 & 워크플로
+## 공개 개발 도구
 
 제품 개발 중 만들어 검증한 도구입니다. 팀에 **이식 가능한 패키지·템플릿** 형태로 공개합니다.
 
@@ -118,7 +182,6 @@ cd one-thin-slice && python3 -B demo.py
 | --- | --- |
 | [**Figma-to-Code Harness**](https://github.com/dayainow/figma-to-code-harness) | Figma REST API Node → TypeScript React AST 파이프라인 & Webhook 자동 PR & 4대 업계 엔진(Figma Code Connect, Visual Copilot, Locofy, MCP AST) 샌드박스 |
 | [**Figma Publish Harness**](https://github.com/dayainow/figma-publish) | Figma ↔ Next.js **양방향** 퍼블·동기화 (Skill · Rule · MCP 순서 표준화) |
-| [**Role-Based AI Harness**](https://github.com/dayainow/ai-agent-harness-methodology) | planner → 설계 → 구현 → QA **역할·핸드오프** 방법론 |
 | [**3-Layer Harness**](https://github.com/dayainow/3-layer-harness) | Hooks · 공유 지침 · 전문 에이전트 템플릿 |
 | [**Web Performance Audit Skill**](https://github.com/dayainow/web-performance-audit-skill) | Lighthouse → 병목 진단 → 개선안 → 재검증 루프 |
 
