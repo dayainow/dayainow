@@ -73,7 +73,9 @@ def negative_controls(source):
         elif name == "version":
             rows[1]["version"] = 999
         elif name == "cursor":
-            rows[1]["result"]["next_cursor"] = "P9"
+            # P9 itself is a valid continuation. Change only the first page's pointer.
+            first_page = rows[1]["result"]
+            first_page["next_cursor"] = "P2" if first_page["next_cursor"] == "P9" else "P9"
         elif name == "tool":
             rows[2]["tool"] = "read_invoice"
         elif name == "decision":

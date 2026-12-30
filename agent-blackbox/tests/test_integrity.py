@@ -443,6 +443,30 @@ class OutputTests(unittest.TestCase):
             self.assertIn("정상 재생 4/4", out)
             self.assertIn("<span>품목 A · 발주 100개 · 청구 100개</span>", (self.target / "compare.html").read_text())
 
+    def test_demo_cursor_control_changes_the_page_even_if_it_already_points_to_p9(self):
+        fixtures = self.source.with_name("fixtures")
+        shutil.copytree(ROOT / "examples", fixtures)
+        catalog = fixtures / "cases.json"
+        cases = json.loads(catalog.read_bytes())
+        case = next(row for row in cases if row["case_id"] == "S4")
+        for cursor in ("P2", "P9", "P-9"):
+            with self.subTest(cursor=cursor), patch("blackbox.demo.EXAMPLES", fixtures):
+                case["next_cursor"] = cursor
+                data = canonical(cases).encode()
+                catalog.write_bytes(data)
+                target = self.source.with_name(cursor)
+                code, out, err = cli("demo", "--out", target)
+                self.assertEqual((code, err), (0, ""))
+                self.assertIn("정상 재생 4/4", out)
+                metrics = json.loads((target / "metrics.json").read_bytes())
+                self.assertEqual(len(metrics["negative_controls"]), 7)
+                self.assertEqual(metrics["negative_controls"]["cursor"], "REPLAY_UNAVAILABLE #3 input mismatch")
+                for suffix in ("", ".replay", ".branch", ".branch-g3"):
+                    rows = replay((target / f"S4{suffix}.jsonl").read_bytes())
+                    self.assertEqual(rows[1]["result"]["next_cursor"], cursor)
+                    self.assertEqual(rows[2]["input"]["cursor"], cursor)
+                self.assertEqual(catalog.read_bytes(), data)
+
     def test_demo_rejects_a_branch_reusing_an_unrelated_replay_id(self):
         replay_ids = []
 
