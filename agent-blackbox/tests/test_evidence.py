@@ -360,6 +360,36 @@ class EvidenceTests(unittest.TestCase):
         self.assertEqual(read("S4.jsonl"), source)
         self.assertEqual((guard.external_calls, guard.business_writes), (0, 0))
 
+    def test_sorting_quantities_can_hide_both_a_new_receipt_and_a_changed_quantity(self):
+        source = read("S4.jsonl")
+
+        def splits(other):
+            for qty, reverse in product(range(21), (False, True)):
+                rows = [dict(id="G2", qty=qty), dict(id=other, qty=20 - qty)]
+                if reverse:
+                    rows.reverse()
+                trace = replay(encode(branch(source, dict(complete=True, receipts=rows))))
+                self.assertEqual(trace[2]["result"]["receipts"], rows)
+                result = trace[-2]["result"]
+                self.assertEqual((result["decision"], result["received"], result["gap"]), ("MATCHED", 100, 0))
+                yield qty, sorted(row["qty"] for row in rows), trace
+
+        indistinguishable = changed = 0
+        with offline() as guard:
+            for (a, old, left), (b, new, right) in product(splits("G3"), splits("G4")):
+                if old != new:
+                    continue
+                indistinguishable += 1
+                changed += a != b
+                diff = compare(left, right)
+                self.assertEqual((diff["first_observation"], diff["first_impact"]), (3, 5))
+                self.assertEqual((diff["left_only"], diff["right_only"]), (["G3"], ["G4"]))
+                note = f"전표별 수량 변화 · G2 {a}→{b}개" if a != b else ""
+                self.assertEqual(diff["receipt_note"], note)
+        self.assertEqual((indistinguishable, changed), (164, 80))
+        self.assertEqual(read("S4.jsonl"), source)
+        self.assertEqual((guard.external_calls, guard.business_writes), (0, 0))
+
     def test_lab_redistribution_preserves_the_reversed_order_and_per_id_changes(self):
         case = dict(case_id="R100", ordered=100, billed=100, complete=True,
                     receipts=[dict(id="G2", qty=30), dict(id="G1", qty=70)])
