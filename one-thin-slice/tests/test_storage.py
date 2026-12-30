@@ -7,6 +7,7 @@ from concurrent.futures import ThreadPoolExecutor, wait
 from contextlib import closing, contextmanager, redirect_stdout
 from io import StringIO
 from itertools import product
+from multiprocessing.connection import wait as wait_for_exit
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import Barrier, Event
@@ -24,6 +25,10 @@ def apply_in_process(path, ready, results):
         available = room.available()
         ready.wait(timeout=10)
         results.put((available, room.book("10")))
+
+
+def exit_before_ready(path, ready, results):
+    raise SystemExit(23)
 
 
 class DiskBooking(unittest.TestCase):
@@ -265,27 +270,45 @@ class DiskBooking(unittest.TestCase):
             store.connection.execute("DROP TRIGGER fail_repeat")
             self.assertEqual(Room(store).book("10"), "already booked")
 
-    def test_two_processes_see_free_then_race(self):
+    def run_processes(self, first, second):
         ctx = multiprocessing.get_context("spawn")
         ready = ctx.Barrier(2)
         results = ctx.Queue()
         self.addCleanup(results.close)
         workers = []
         try:
-            for _ in range(2):
-                worker = ctx.Process(target=apply_in_process, args=(self.path, ready, results))
+            for index, target in enumerate((first, second), 1):
+                worker = ctx.Process(
+                    name=f"applicant-{index}", target=target, args=(self.path, ready, results)
+                )
                 worker.start()
                 workers.append(worker)
-            attempts = [results.get(timeout=20) for _ in workers]
-            for worker in workers:
-                worker.join(timeout=5)
-                self.assertEqual(worker.exitcode, 0)
+            # Each worker sends one tiny result. Check exits first so a missing
+            # result cannot hide the first failure behind a queue timeout.
+            pending = {worker.sentinel: worker for worker in workers}
+            while pending:
+                finished = wait_for_exit(pending, timeout=20)
+                self.assertTrue(finished, "Timed out waiting for booking processes")
+                for handle in finished:
+                    worker = pending.pop(handle)
+                    worker.join(timeout=5)
+                    if worker.exitcode != 0:
+                        self.fail(f"{worker.name} exited with code {worker.exitcode}")
+            return [results.get_nowait() for _ in workers]
         finally:
             for worker in workers:
                 if worker.is_alive():
                     worker.terminate()
                 worker.join()
 
+    def test_two_processes_report_early_exit(self):
+        with self.assertRaisesRegex(AssertionError, "applicant-2 exited with code 23"):
+            self.run_processes(apply_in_process, exit_before_ready)
+        with connect(self.path) as store:
+            self.assertEqual(store.occupied(), set())
+
+    def test_two_processes_see_free_then_race(self):
+        attempts = self.run_processes(apply_in_process, apply_in_process)
         for available, _ in attempts:
             self.assertEqual(available, ["09", "10", "11"])
         self.assertCountEqual([result for _, result in attempts], ["booked", "already booked"])

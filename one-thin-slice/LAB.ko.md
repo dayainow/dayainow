@@ -88,6 +88,8 @@ python3 -B -m unittest discover -s tests -k two_connections -v
 
 **두 프로세스가 실제로 경쟁하려면** [같은 DB 파일을 열어야 한다](tests/test_storage.py). 두 프로세스 모두 09·10·11시를 읽고 나서 10시를 신청했다. Python 3.9와 3.10에서 각각 10회씩 실행했고, 20회 모두 성공 1건과 중복 안내 1건이 나왔다. 두 프로세스가 끝난 뒤 다시 연 DB에는 매번 10시 한 행만 남았다.
 
+두 번째 프로세스가 준비 신호를 보내기 직전에 코드 23으로 종료되자 부모 프로세스는 20초 뒤 결과 큐가 비었다는 오류를 냈다. 이제 테스트는 먼저 끝난 프로세스의 이름과 종료 코드를 확인한다. 아래 명령은 정상 경합과 함께, 한쪽이 준비 신호를 보내지 못하고 종료되면 예약이 한 건도 남지 않는지도 검사한다.
+
 ```sh
 python3 -B -m unittest discover -s tests -k shared_temp_parent -k two_processes -v
 ```
