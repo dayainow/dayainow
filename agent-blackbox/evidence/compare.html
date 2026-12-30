@@ -1,0 +1,1188 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <title>Agent Blackbox · 입고 판정 비교</title>
+  <style>:root {
+  --ink: #17212c;
+  --muted: #515f6f;
+  --line: #d9dcd9;
+  --blue: #1758bf;
+  --wash: #edf4fd;
+  --mono: ui-monospace, Menlo, Consolas, monospace;
+  font: 15px/1.5 system-ui, sans-serif;
+  color: var(--ink);
+  background: #fafaf7;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+* { box-sizing: border-box; }
+body { width: min(1120px, 92%); margin: auto; }
+p, h1, h2 { margin: 0; }
+header, .brand, .step, .mode, .metrics, label, .comparisons { display: flex; align-items: center; }
+header { justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--line); padding: 18px 0; }
+header > span, .hint, .mode, footer { font-size: 13px; color: var(--muted); }
+.brand { font-weight: 750; letter-spacing: -.045em; font-size: 23px; gap: 9px; }
+h1 { margin: 32px 0 6px; font-size: clamp(25px, 3vw, 34px); letter-spacing: -.045em; line-height: 1.3; }
+.context { color: var(--muted); font: 14px var(--mono); margin-bottom: 24px; }
+.context span { font-family: system-ui, sans-serif; margin-left: 12px; }
+
+/* Native radio inputs retain arrow-key navigation and a visible focus ring. */
+.comparisons { flex-wrap: wrap; position: relative; column-gap: 24px; }
+input, h2 { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; margin: 0; overflow: hidden; }
+input:focus-visible + label, summary:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+label { color: var(--muted); padding: 12px 1px; min-height: 46px; gap: 8px; cursor: pointer; font-weight: 650; }
+label:hover, input:checked + label, .accent, .marked .step { color: var(--blue); }
+input:checked + label { box-shadow: inset 0 -3px var(--blue); }
+.number { font: 600 13px var(--mono); }
+.hint { margin-left: auto; }
+section { display: none; width: 100%; min-width: 0; border-top: 1px solid var(--line); }
+
+.grid {
+  display: grid;
+  grid-template-columns: 20% minmax(0, 1fr) minmax(0, 1fr) 112px;
+  gap: 16px;
+  padding: 12px 16px;
+  align-items: center;
+}
+.verdict { padding-block: 18px; color: var(--muted); font-size: 13px; border-bottom: 1px solid var(--ink); }
+.verdict strong { display: block; font: bold clamp(18px, 2vw, 26px)/1.4 var(--mono); margin-top: 3px; }
+.verdict strong:not(.accent), b { color: var(--ink); }
+.verdict .step, .verdict .mode { align-self: end; padding-bottom: 4px; }
+details { border-bottom: 1px solid var(--line); }
+summary { list-style: none; min-height: 52px; cursor: pointer; }
+summary::-webkit-details-marker { display: none; }
+summary .step { gap: 12px; font-weight: 650; }
+summary .number { font-weight: 500; color: var(--muted); }
+.step small { display: block; font-size: 12px; font-weight: 500; }
+.changed .right { font-weight: 650; }
+.marked { background: var(--wash); box-shadow: inset 3px 0 var(--blue); }
+.marked .number, .marked .right { color: var(--blue); }
+summary:hover, details[open] summary { background: #1758bf0c; }
+.mode { justify-content: space-between; }
+summary .mode::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  margin: -4px 4px 0 12px;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+}
+details[open] .mode::after { transform: rotate(225deg); margin-top: 4px; }
+.evidence { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; padding: 16px; font-size: 13px; }
+pre {
+  white-space: pre-wrap;
+  word-break: normal;
+  margin: 6px 0 0;
+  padding: 14px;
+  background: #17212c;
+  color: #e9f2ff;
+  font: 13px/1.55 var(--mono);
+}
+.note { margin: 14px 0 32px; font-size: 14px; }
+.note strong { display: inline-block; margin-bottom: 4px; color: var(--blue); }
+footer { border-top: 1px solid var(--line); padding: 18px 0 32px; }
+.metrics { flex-wrap: wrap; gap: 6px 24px; margin-bottom: 6px; }
+.legacy { margin-top: 12px; border-top: 1px solid var(--line); }
+.legacy summary { display: flex; align-items: center; }
+.legacy .mode { width: 100%; color: var(--blue); font-weight: 650; }
+.legacy[open] summary { margin-bottom: 12px; }
+.legacy ul { list-style: none; padding: 0; }
+.legacy li { display: flex; flex-wrap: wrap; gap: 2px 12px; margin: 8px 0; }
+.legacy li span { width: 180px; }
+.legacy code { font: 13px/1.5 var(--mono); color: var(--ink); }
+b { margin-left: 5px; font-variant-numeric: tabular-nums; }
+
+@media (prefers-reduced-motion: no-preference) {
+  section, details[open] .evidence { animation: reveal .16s ease-out; }
+  summary, summary .mode::after, label { transition: background-color .14s, transform .14s, color .14s; }
+  @keyframes reveal { from { opacity: .55; transform: translateY(3px); } }
+}
+@media (max-width: 800px) {
+  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 14px; padding: 12px; }
+  .step { grid-area: 1 / 1 / 2 / 3; }
+  .mode { grid-area: 1 / 2; justify-self: end; }
+  .step { padding-right: 96px; }
+  .verdict .mode, .hint { display: none; }
+  .verdict .step { padding-bottom: 0; }
+  .comparisons { column-gap: 12px; }
+  label { flex: 1 1 0; align-self: stretch; font-size: 14px; line-height: 1.4; }
+  .evidence { grid-template-columns: minmax(0, 1fr); padding: 12px; }
+  .metrics { gap: 6px 16px; }
+}
+@media (max-width: 540px) {
+  .legacy li span { width: 100%; }
+  :root { font-size: 14px; }
+  header { padding: 12px 0; }
+  header > span { width: 110px; text-align: right; font-size: 12px; }
+  .brand { font-size: 18px; gap: 4px; }
+  .brand svg { width: 24px; }
+  h1 { margin-top: 22px; text-wrap: balance; }
+  .context { margin-bottom: 12px; font-size: 13px; }
+  .context span { display: block; margin: 4px 0 0; }
+  .comparisons { column-gap: 6px; }
+  label { justify-content: center; text-align: center; font-size: 13px; }
+  label .number { display: none; }
+  .verdict strong { font-size: clamp(15px, 4.5vw, 20px); }
+  summary .step { gap: 6px; }
+  .note { margin-bottom: 20px; }
+}
+@media print {
+  body { width: 100%; }
+  label, input, .hint, summary .mode::after { display: none; }
+  .comparisons, section { display: block; }
+  h2 { position: static; clip-path: none; width: auto; height: auto; margin-block: 12px; }
+  summary, .verdict { break-inside: avoid; }
+  pre { color: var(--ink); background: none; }
+}
+
+#case-0:checked ~ #pane-0 { display: block; }
+#case-1:checked ~ #pane-1 { display: block; }
+#case-2:checked ~ #pane-2 { display: block; }</style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 34 30" width="34" height="30" fill="none" aria-hidden="true">
+        <path d="M0 8h26M0 15h10l8 8h8" stroke="currentColor" stroke-width="3"/>
+        <circle cx="27" cy="8" r="4" fill="currentColor"/>
+        <circle cx="27" cy="23" r="4" fill="var(--blue)"/>
+      </svg>
+      Agent Blackbox
+    </div>
+    <span>합성 데이터 · 오프라인 규칙 실행</span>
+  </header>
+  <main>
+    <h1>입고가 20개 모자랄까, 조회가 끊겼을까?</h1>
+    <p class="context">PO-17 / INV-17 <span>품목 A · 발주 100개 · 청구 100개</span></p>
+    <div class="comparisons" role="group" aria-label="비교 사례">
+
+          <input type="radio" name="case" id="case-0" aria-controls="pane-0" checked>
+          <label for="case-0"><span class="number">01</span>2페이지 응답 교체</label>
+          <input type="radio" name="case" id="case-1" aria-controls="pane-1" >
+          <label for="case-1"><span class="number">02</span>중복 전표 대조</label>
+          <input type="radio" name="case" id="case-2" aria-controls="pane-2" >
+          <label for="case-2"><span class="number">03</span>근거 전표 비교</label>
+      <span class="hint">각 단계를 열어 원시 기록을 확인하세요.</span>
+
+    <section id="pane-0" aria-labelledby="title-0">
+      <h2 id="title-0">2페이지 응답 교체</h2>
+      <div class="grid verdict">
+        <span class="step">최종 판정</span>
+        <span class="left">S4 원본 관측
+          <strong>NEEDS_DATA</strong>
+        </span>
+        <span class="right">S4 대체 가정
+          <strong class="accent">MATCHED</strong>
+        </span>
+        <span class="mode">처리 방식</span>
+      </div>
+
+    <details class="">
+      <summary class="grid">
+        <span class="step"><span class="number">01</span>
+          <span>발주·청구<small></small></span>
+        </span>
+        <span class="left">발주 100개 · 청구 100개</span>
+        <span class="right">발주 100개 · 청구 100개</span>
+        <span class="mode">기록 재사용</span>
+      </summary>
+      <div class="evidence">
+        <div>S4 원본 관측<pre>{
+  &quot;input&quot;: {
+    &quot;case_id&quot;: &quot;S4&quot;,
+    &quot;invoice&quot;: &quot;INV-17&quot;,
+    &quot;item&quot;: &quot;A&quot;,
+    &quot;po&quot;: &quot;PO-17&quot;
+  },
+  &quot;kind&quot;: &quot;fixture&quot;,
+  &quot;result&quot;: {
+    &quot;billed&quot;: 100,
+    &quot;ordered&quot;: 100
+  },
+  &quot;run_id&quot;: &quot;d938706a647643c7842eb9c8a879219e&quot;,
+  &quot;seq&quot;: 1,
+  &quot;status&quot;: &quot;ok&quot;,
+  &quot;step&quot;: &quot;invoice&quot;,
+  &quot;tool&quot;: &quot;read_invoice&quot;,
+  &quot;version&quot;: 1
+}</pre></div>
+        <div>S4 대체 가정<pre>{
+  &quot;input&quot;: {
+    &quot;case_id&quot;: &quot;S4&quot;,
+    &quot;invoice&quot;: &quot;INV-17&quot;,
+    &quot;item&quot;: &quot;A&quot;,
+    &quot;po&quot;: &quot;PO-17&quot;
+  },
+  &quot;kind&quot;: &quot;fixture&quot;,
+  &quot;result&quot;: {
+    &quot;billed&quot;: 100,
+    &quot;ordered&quot;: 100
+  },
+  &quot;run_id&quot;: &quot;3ef740366d6e40e9adba0625b2f512ad&quot;,
+  &quot;seq&quot;: 1,
+  &quot;status&quot;: &quot;ok&quot;,
+  &quot;step&quot;: &quot;invoice&quot;,
+  &quot;tool&quot;: &quot;read_invoice&quot;,
+  &quot;version&quot;: 1
+}</pre></div>
+      </div>
+    </details>
+    <details class="">
+      <summary class="grid">
+        <span class="step"><span class="number">02</span>
+          <span>입고 1페이지<small></small></span>
+        </span>
+        <span class="left">G1 80개 · 다음 페이지 P2</span>
+        <span class="right">G1 80개 · 다음 페이지 P2</span>
+        <span class="mode">기록 재사용</span>
+      </summary>
+      <div class="evidence">
+        <div>S4 원본 관측<pre>{
+  &quot;input&quot;: {
+    &quot;case_id&quot;: &quot;S4&quot;,
+    &quot;cursor&quot;: null,
+    &quot;invoice&quot;: &quot;INV-17&quot;,
+    &quot;item&quot;: &quot;A&quot;,
+    &quot;po&quot;: &quot;PO-17&quot;
+  },
+  &quot;kind&quot;: &quot;fixture&quot;,
+  &quot;result&quot;: {
+    &quot;complete&quot;: false,
+    &quot;next_cursor&quot;: &quot;P2&quot;,
+    &quot;receipts&quot;: [
+      {
+        &quot;id&quot;: &quot;G1&quot;,
+        &quot;qty&quot;: 80
+      }
+    ]
+  },
+  &quot;run_id&quot;: &quot;d938706a647643c7842eb9c8a879219e&quot;,
+  &quot;seq&quot;: 2,
+  &quot;status&quot;: &quot;ok&quot;,
+  &quot;step&quot;: &quot;receipts&quot;,
+  &quot;tool&quot;: &quot;list_receipts&quot;,
+  &quot;version&quot;: 1
+}</pre></div>
+        <div>S4 대체 가정<pre>{
+  &quot;input&quot;: {
+    &quot;case_id&quot;: &quot;S4&quot;,
+    &quot;cursor&quot;: null,
+    &quot;invoice&quot;: &quot;INV-17&quot;,
+    &quot;item&quot;: &quot;A&quot;,
+    &quot;po&quot;: &quot;PO-17&quot;
+  },
+  &quot;kind&quot;: &quot;fixture&quot;,
+  &quot;result&quot;: {
+    &quot;complete&quot;: false,
+    &quot;next_cursor&quot;: &quot;P2&quot;,
+    &quot;receipts&quot;: [
+      {
+        &quot;id&quot;: &quot;G1&quot;,
+        &quot;qty&quot;: 80
+      }
+    ]
+  },
+  &quot;run_id&quot;: &quot;3ef740366d6e40e9adba0625b2f512ad&quot;,
+  &quot;seq&quot;: 2,
+  &quot;status&quot;: &quot;ok&quot;,
+  &quot;step&quot;: &quot;receipts&quot;,
+  &quot;tool&quot;: &quot;list_receipts&quot;,
+  &quot;version&quot;: 1
+}</pre></div>
+      </div>
+    </details>
+    <details class="marked changed">
+      <summary class="grid">
+        <span class="step"><span class="number">03</span>
+          <span>입고 2페이지<small>첫 관측 차이</small></span>
+        </span>
+        <span class="left">시간 초과</span>
+        <span class="right">G2 20개 · 조회 완료</span>
+        <span class="mode">응답 대체</span>
+      </summary>
+      <div class="evidence">
+        <div>S4 원본 관측<pre>{
+  &quot;error&quot;: &quot;TIMEOUT&quot;,
+  &quot;input&quot;: {
+    &quot;case_id&quot;: &quot;S4&quot;,
+    &quot;cursor&quot;: &quot;P2&quot;,
+    &quot;invoice&quot;: &quot;INV-17&quot;,
+    &quot;item&quot;: &quot;A&quot;,
+    &quot;po&quot;: &quot;PO-17&quot;
+  },
+  &quot;kind&quot;: &quot;fixture&quot;,
+  &quot;run_id&quot;: &quot;d938706a647643c7842eb9c8a879219e&quot;,
+  &quot;seq&quot;: 3,
+  &quot;status&quot;: &quot;error&quot;,
+  &quot;step&quot;: &quot;receipts&quot;,
+  &quot;tool&quot;: &quot;list_receipts&quot;,
+  &quot;version&quot;: 1
+}</pre></div>
+        <div>S4 대체 가정<pre>{
+  &quot;change&quot;: {
+    &quot;changed_seq&quot;: 3,
+    &quot;parent_run_id&quot;: &quot;d938706a647643c7842eb9c8a879219e&quot;,
+    &quot;reason&quot;: &quot;TEST_COMPLETED_SECOND_PAGE&quot;
+  },
+  &quot;input&quot;: {
+    &quot;case_id&quot;: &quot;S4&quot;,
+    &quot;cursor&quot;: &quot;P2&quot;,
+    &quot;invoice&quot;: &quot;INV-17&quot;,
+    &quot;item&quot;: &quot;A&quot;,
+    &quot;po&quot;: &quot;PO-17&quot;
+  },
+  &quot;kind&quot;: &quot;fixture&quot;,
+  &quot;result&quot;: {
+    &quot;complete&quot;: true,
+    &quot;next_cursor&quot;: null,
+    &quot;receipts&quot;: [
+      {
+        &quot;id&quot;: &quot;G2&quot;,
+        &quot;qty&quot;: 20
+      }
+    ]
+  },
+  &quot;run_id&quot;: &quot;3ef740366d6e40e9adba0625b2f512ad&quot;,
+  &quot;seq&quot;: 3,
+  &quot;status&quot;: &quot;ok&quot;,
+  &quot;step&quot;: &quot;receipts&quot;,
+  &quot;tool&quot;: &quot;list_receipts&quot;,
+  &quot;version&quot;: 1
+}</pre></div>
+      </div>
+    </details>
+    <details class="marked changed">
+      <summary class="grid">
+        <span class="step"><span class="number">04</span>
+          <span>완전성<small>첫 업무 영향</small></span>
+        </span>
+        <span class="left">거짓 · 관측 80개 · 중복 제외 0건 · 조회 미완료</span>
+        <span class="right">참 · 관측 100개 · 중복 제외 0건</span>
+        <span class="mode">재계산</span>
+      </summary>
+      <div class="evidence">
+        <div>S4 원본 관측<pre>{
+  &quot;input&quot;: {
+    &quot;receipt_events&quot;: 2
+  },
+  &quot;kind&quot;: &quot;rule&quot;,
+  &quot;result&quot;: {
+    &quot;complete&quot;: false,
+    &quot;duplicates&quot;: 0,
+    &quot;issues&quot;: [
+      &quot;INCOMPLETE_QUERY&quot;
+    ],
+    &quot;observed&quot;: 80
+  },
+  &quot;run_id&quot;: &quot;d938706a647643c7842eb9c8a879219e&quot;,
+  &quot;seq&quot;: 4,
+  &quot;status&quot;: &quot;ok&quot;,
+  &quot;step&quot;: &quot;completeness&quot;,
+  &quot;tool&quot;: &quot;validate&quot;,
+  &quot;version&quot;: 1
+}</pre></div>
+        <div>S4 대체 가정<pre>{
+  &quot;input&quot;: {
+    &quot;receipt_events&quot;: 2
+  },
+  &quot;kind&quot;: &quot;rule&quot;,
+  &quot;result&quot;: {
+    &quot;complete&quot;: true,
+    &quot;duplicates&quot;: 0,
+    &quot;issues&quot;: [],
+    &quot;observed&quot;: 100
+  },
+  &quot;run_id&quot;: &quot;3ef740366d6e40e9adba0625b2f512ad&quot;,
+  &quot;seq&quot;: 4,
+  &quot;status&quot;: &quot;ok&quot;,
+  &quot;step&quot;: &quot;completeness&quot;,
+  &quot;tool&quot;: &quot;validate&quot;,
+  &quot;version&quot;: 1
+}</pre></div>
+      </div>
+    </details>
+    <details class=" changed">
+      <summary class="grid">
+        <span class="step"><span class="number">05</span>
+          <span>판정<small></small></span>
+        </span>
+        <span class="left">NEEDS_DATA · 입고 미확정 · 차이 미확정 · 근거 G1</span>
+        <span class="right">MATCHED · 입고 100개 · 차이 0개 · 근거 G1, G2</span>
+        <span class="mode">재계산</span>
+      </summary>
+      <div class="evidence">
+        <div>S4 원본 관측<pre>{
+  &quot;input&quot;: {
+    &quot;billed&quot;: 100,
+    &quot;ordered&quot;: 100
+  },
+  &quot;kind&quot;: &quot;rule&quot;,
+  &quot;result&quot;: {
+    &quot;case_id&quot;: &quot;S4&quot;,
+    &quot;complete&quot;: false,
+    &quot;decision&quot;: &quot;NEEDS_DATA&quot;,
+    &quot;duplicates&quot;: 0,
+    &quot;evidence_ids&quot;: [
+      &quot;G1&quot;
+    ],
+    &quot;gap&quot;: null,
+    &quot;issues&quot;: [
+      &quot;INCOMPLETE_QUERY&quot;
+    ],
+    &quot;observed&quot;: 80,
+    &quot;received&quot;: null
+  },
+  &quot;run_id&quot;: &quot;d938706a647643c7842eb9c8a879219e&quot;,
+  &quot;seq&quot;: 5,
+  &quot;status&quot;: &quot;ok&quot;,
+  &quot;step&quot;: &quot;decision&quot;,
+  &quot;tool&quot;: &quot;reconcile&quot;,
+  &quot;version&quot;: 1
+}</pre></div>
+        <div>S4 대체 가정<pre>{
+  &quot;input&quot;: {
+    &quot;billed&quot;: 100,
+    &quot;ordered&quot;: 100
+  },
+  &quot;kind&quot;: &quot;rule&quot;,
+  &quot;result&quot;: {
+    &quot;case_id&quot;: &quot;S4&quot;,
+    &quot;complete&quot;: true,
+    &quot;decision&quot;: &quot;MATCHED&quot;,
+    &quot;duplicates&quot;: 0,
+    &quot;evidence_ids&quot;: [
+      &quot;G1&quot;,
+      &quot;G2&quot;
+    ],
+    &quot;gap&quot;: 0,
+    &quot;issues&quot;: [],
+    &quot;observed&quot;: 100,
+    &quot;received&quot;: 100
+  },
+  &quot;run_id&quot;: &quot;3ef740366d6e40e9adba0625b2f512ad&quot;,
+  &quot;seq&quot;: 5,
+  &quot;status&quot;: &quot;ok&quot;,
+  &quot;step&quot;: &quot;decision&quot;,
+  &quot;tool&quot;: &quot;reconcile&quot;,
+  &quot;version&quot;: 1
+}</pre></div>
+      </div>
+    </details>
+    <details class=" changed">
+      <summary class="grid">
+        <span class="step"><span class="number">06</span>
+          <span>검토 초안<small></small></span>
+        </span>
+        <span class="left">입고 자료 재조회 요청 · 미발송</span>
+        <span class="right">검토 불필요 · 미발송</span>
+        <span class="mode">재계산</span>
+      </summary>
+      <div class="evidence">
+        <div>S4 원본 관측<pre>{
+  &quot;input&quot;: {
+    &quot;decision&quot;: &quot;NEEDS_DATA&quot;
+  },
+  &quot;kind&quot;: &quot;rule&quot;,
+  &quot;result&quot;: {
+    &quot;action&quot;: &quot;VERIFY_RECEIPTS&quot;,
+    &quot;sent&quot;: false
+  },
+  &quot;run_id&quot;: &quot;d938706a647643c7842eb9c8a879219e&quot;,
+  &quot;seq&quot;: 6,
+  &quot;status&quot;: &quot;ok&quot;,
+  &quot;step&quot;: &quot;draft&quot;,
+  &quot;tool&quot;: &quot;prepare_review&quot;,
+  &quot;version&quot;: 1
+}</pre></div>
+        <div>S4 대체 가정<pre>{
+  &quot;input&quot;: {
+    &quot;decision&quot;: &quot;MATCHED&quot;
+  },
+  &quot;kind&quot;: &quot;rule&quot;,
+  &quot;result&quot;: {
+    &quot;action&quot;: &quot;NO_REVIEW&quot;,
+    &quot;sent&quot;: false
+  },
+  &quot;run_id&quot;: &quot;3ef740366d6e40e9adba0625b2f512ad&quot;,
+  &quot;seq&quot;: 6,
+  &quot;status&quot;: &quot;ok&quot;,
+  &quot;step&quot;: &quot;draft&quot;,
+  &quot;tool&quot;: &quot;prepare_review&quot;,
+  &quot;version&quot;: 1
+}</pre></div>
+      </div>
+    </details>
+      <p class="note"><strong>근거 전표 차이 · 오른쪽에만 G2</strong><br>바꾼 응답은 가정입니다. 실제 배송 여부는 알 수 없습니다.</p>
+    </section>
+    <section id="pane-1" aria-labelledby="title-1">
+      <h2 id="title-1">중복 전표 대조</h2>
+      <div class="grid verdict">
+        <span class="step">최종 판정</span>
+        <span class="left">S1 원본 관측
+          <strong>HOLD</strong>
+        </span>
+        <span class="right">S3 대조군
+          <strong class="">HOLD</strong>
+        </span>
+        <span class="mode">처리 방식</span>
+      </div>
+
+    <details class="">
+      <summary class="grid">
+        <span class="step"><span class="number">01</span>
+          <span>발주·청구<small></small></span>
+        </span>
+        <span class="left">발주 100개 · 청구 100개</span>
+        <span class="right">발주 100개 · 청구 100개</span>
+        <span class="mode">독립 기록</span>
+      </summary>
+      <div class="evidence">
+        <div>S1 원본 관측<pre>{
+  &quot;input&quot;: {
+    &quot;case_id&quot;: &quot;S1&quot;,
+    &quot;invoice&quot;: &quot;INV-17&quot;,
+    &quot;item&quot;: &quot;A&quot;,
+    &quot;po&quot;: &quot;PO-17&quot;
+  },
+  &quot;kind&quot;: &quot;fixture&quot;,
+  &quot;result&quot;: {
+    &quot;billed&quot;: 100,
+    &quot;ordered&quot;: 100
+  },
+  &quot;run_id&quot;: &quot;4f40edd95d6a45569aac5896f40cd0e1&quot;,
+  &quot;seq&quot;: 1,
+  &quot;status&quot;: &quot;ok&quot;,
+  &quot;step&quot;: &quot;invoice&quot;,
+  &quot;tool&quot;: &quot;read_invoice&quot;,
+  &quot;version&quot;: 1
+}</pre></div>
+        <div>S3 대조군<pre>{
+  &quot;input&quot;: {
+    &quot;case_id&quot;: &quot;S3&quot;,
+    &quot;invoice&quot;: &quot;INV-17&quot;,
+    &quot;item&quot;: &quot;A&quot;,
+    &quot;po&quot;: &quot;PO-17&quot;
+  },
+  &quot;kind&quot;: &quot;fixture&quot;,
+  &quot;result&quot;: {
+    &quot;billed&quot;: 100,
+    &quot;ordered&quot;: 100
+  },
+  &quot;run_id&quot;: &quot;a7c5e19d13a64be0a0fa8734ff9d475d&quot;,
+  &quot;seq&quot;: 1,
+  &quot;status&quot;: &quot;ok&quot;,
+  &quot;step&quot;: &quot;invoice&quot;,
+  &quot;tool&quot;: &quot;read_invoice&quot;,
+  &quot;version&quot;: 1
+}</pre></div>
+      </div>
+    </details>
+    <details class="marked changed">
+      <summary class="grid">
+        <span class="step"><span class="number">02</span>
+          <span>입고 1페이지<small>첫 관측 차이</small></span>
+        </span>
+        <span class="left">G1 80개 · 조회 완료</span>
+        <span class="right">G1 80개, G1 80개 · 조회 완료</span>
+        <span class="mode">독립 기록</span>
+      </summary>
+      <div class="evidence">
+        <div>S1 원본 관측<pre>{
+  &quot;input&quot;: {
+    &quot;case_id&quot;: &quot;S1&quot;,
+    &quot;cursor&quot;: null,
+    &quot;invoice&quot;: &quot;INV-17&quot;,
+    &quot;item&quot;: &quot;A&quot;,
+    &quot;po&quot;: &quot;PO-17&quot;
+  },
+  &quot;kind&quot;: &quot;fixture&quot;,
+  &quot;result&quot;: {
+    &quot;complete&quot;: true,
+    &quot;next_cursor&quot;: null,
+    &quot;receipts&quot;: [
+      {
+        &quot;id&quot;: &quot;G1&quot;,
+        &quot;qty&quot;: 80
+      }
+    ]
+  },
+  &quot;run_id&quot;: &quot;4f40edd95d6a45569aac5896f40cd0e1&quot;,
+  &quot;seq&quot;: 2,
+  &quot;status&quot;: &quot;ok&quot;,
+  &quot;step&quot;: &quot;receipts&quot;,
+  &quot;tool&quot;: &quot;list_receipts&quot;,
+  &quot;version&quot;: 1
+}</pre></div>
+        <div>S3 대조군<pre>{
+  &quot;input&quot;: {
+    &quot;case_id&quot;: &quot;S3&quot;,
+    &quot;cursor&quot;: null,
+    &quot;invoice&quot;: &quot;INV-17&quot;,
+    &quot;item&quot;: &quot;A&quot;,
+    &quot;po&quot;: &quot;PO-17&quot;
+  },
+  &quot;kind&quot;: &quot;fixture&quot;,
+  &quot;result&quot;: {
+    &quot;complete&quot;: true,
+    &quot;next_cursor&quot;: null,
+    &quot;receipts&quot;: [
+      {
+        &quot;id&quot;: &quot;G1&quot;,
+        &quot;qty&quot;: 80
+      },
+      {
+        &quot;id&quot;: &quot;G1&quot;,
+        &quot;qty&quot;: 80
+      }
+    ]
+  },
+  &quot;run_id&quot;: &quot;a7c5e19d13a64be0a0fa8734ff9d475d&quot;,
+  &quot;seq&quot;: 2,
+  &quot;status&quot;: &quot;ok&quot;,
+  &quot;step&quot;: &quot;receipts&quot;,
+  &quot;tool&quot;: &quot;list_receipts&quot;,
+  &quot;version&quot;: 1
+}</pre></div>
+      </div>
+    </details>
+    <details class="marked changed">
+      <summary class="grid">
+        <span class="step"><span class="number">03</span>
+          <span>완전성<small>첫 업무 영향</small></span>
+        </span>
+        <span class="left">참 · 관측 80개 · 중복 제외 0건</span>
+        <span class="right">참 · 관측 80개 · 중복 제외 1건</span>
+        <span class="mode">재계산</span>
+      </summary>
+      <div class="evidence">
+        <div>S1 원본 관측<pre>{
+  &quot;input&quot;: {
+    &quot;receipt_events&quot;: 1
+  },
+  &quot;kind&quot;: &quot;rule&quot;,
+  &quot;result&quot;: {
+    &quot;complete&quot;: true,
+    &quot;duplicates&quot;: 0,
+    &quot;issues&quot;: [],
+    &quot;observed&quot;: 80
+  },
+  &quot;run_id&quot;: &quot;4f40edd95d6a45569aac5896f40cd0e1&quot;,
+  &quot;seq&quot;: 3,
+  &quot;status&quot;: &quot;ok&quot;,
+  &quot;step&quot;: &quot;completeness&quot;,
+  &quot;tool&quot;: &quot;validate&quot;,
+  &quot;version&quot;: 1
+}</pre></div>
+        <div>S3 대조군<pre>{
+  &quot;input&quot;: {
+    &quot;receipt_events&quot;: 1
+  },
+  &quot;kind&quot;: &quot;rule&quot;,
+  &quot;result&quot;: {
+    &quot;complete&quot;: true,
+    &quot;duplicates&quot;: 1,
+    &quot;issues&quot;: [],
+    &quot;observed&quot;: 80
+  },
+  &quot;run_id&quot;: &quot;a7c5e19d13a64be0a0fa8734ff9d475d&quot;,
+  &quot;seq&quot;: 3,
+  &quot;status&quot;: &quot;ok&quot;,
+  &quot;step&quot;: &quot;completeness&quot;,
+  &quot;tool&quot;: &quot;validate&quot;,
+  &quot;version&quot;: 1
+}</pre></div>
+      </div>
+    </details>
+    <details class="">
+      <summary class="grid">
+        <span class="step"><span class="number">04</span>
+          <span>판정<small></small></span>
+        </span>
+        <span class="left">HOLD · 입고 80개 · 차이 20개</span>
+        <span class="right">HOLD · 입고 80개 · 차이 20개</span>
+        <span class="mode">재계산</span>
+      </summary>
+      <div class="evidence">
+        <div>S1 원본 관측<pre>{
+  &quot;input&quot;: {
+    &quot;billed&quot;: 100,
+    &quot;ordered&quot;: 100
+  },
+  &quot;kind&quot;: &quot;rule&quot;,
+  &quot;result&quot;: {
+    &quot;case_id&quot;: &quot;S1&quot;,
+    &quot;complete&quot;: true,
+    &quot;decision&quot;: &quot;HOLD&quot;,
+    &quot;duplicates&quot;: 0,
+    &quot;evidence_ids&quot;: [
+      &quot;G1&quot;
+    ],
+    &quot;gap&quot;: 20,
+    &quot;issues&quot;: [],
+    &quot;observed&quot;: 80,
+    &quot;received&quot;: 80
+  },
+  &quot;run_id&quot;: &quot;4f40edd95d6a45569aac5896f40cd0e1&quot;,
+  &quot;seq&quot;: 4,
+  &quot;status&quot;: &quot;ok&quot;,
+  &quot;step&quot;: &quot;decision&quot;,
+  &quot;tool&quot;: &quot;reconcile&quot;,
+  &quot;version&quot;: 1
+}</pre></div>
+        <div>S3 대조군<pre>{
+  &quot;input&quot;: {
+    &quot;billed&quot;: 100,
+    &quot;ordered&quot;: 100
+  },
+  &quot;kind&quot;: &quot;rule&quot;,
+  &quot;result&quot;: {
+    &quot;case_id&quot;: &quot;S3&quot;,
+    &quot;complete&quot;: true,
+    &quot;decision&quot;: &quot;HOLD&quot;,
+    &quot;duplicates&quot;: 1,
+    &quot;evidence_ids&quot;: [
+      &quot;G1&quot;
+    ],
+    &quot;gap&quot;: 20,
+    &quot;issues&quot;: [],
+    &quot;observed&quot;: 80,
+    &quot;received&quot;: 80
+  },
+  &quot;run_id&quot;: &quot;a7c5e19d13a64be0a0fa8734ff9d475d&quot;,
+  &quot;seq&quot;: 4,
+  &quot;status&quot;: &quot;ok&quot;,
+  &quot;step&quot;: &quot;decision&quot;,
+  &quot;tool&quot;: &quot;reconcile&quot;,
+  &quot;version&quot;: 1
+}</pre></div>
+      </div>
+    </details>
+    <details class="">
+      <summary class="grid">
+        <span class="step"><span class="number">05</span>
+          <span>검토 초안<small></small></span>
+        </span>
+        <span class="left">수량 검토 요청 · 미발송</span>
+        <span class="right">수량 검토 요청 · 미발송</span>
+        <span class="mode">재계산</span>
+      </summary>
+      <div class="evidence">
+        <div>S1 원본 관측<pre>{
+  &quot;input&quot;: {
+    &quot;decision&quot;: &quot;HOLD&quot;
+  },
+  &quot;kind&quot;: &quot;rule&quot;,
+  &quot;result&quot;: {
+    &quot;action&quot;: &quot;REVIEW_QUANTITIES&quot;,
+    &quot;sent&quot;: false
+  },
+  &quot;run_id&quot;: &quot;4f40edd95d6a45569aac5896f40cd0e1&quot;,
+  &quot;seq&quot;: 5,
+  &quot;status&quot;: &quot;ok&quot;,
+  &quot;step&quot;: &quot;draft&quot;,
+  &quot;tool&quot;: &quot;prepare_review&quot;,
+  &quot;version&quot;: 1
+}</pre></div>
+        <div>S3 대조군<pre>{
+  &quot;input&quot;: {
+    &quot;decision&quot;: &quot;HOLD&quot;
+  },
+  &quot;kind&quot;: &quot;rule&quot;,
+  &quot;result&quot;: {
+    &quot;action&quot;: &quot;REVIEW_QUANTITIES&quot;,
+    &quot;sent&quot;: false
+  },
+  &quot;run_id&quot;: &quot;a7c5e19d13a64be0a0fa8734ff9d475d&quot;,
+  &quot;seq&quot;: 5,
+  &quot;status&quot;: &quot;ok&quot;,
+  &quot;step&quot;: &quot;draft&quot;,
+  &quot;tool&quot;: &quot;prepare_review&quot;,
+  &quot;version&quot;: 1
+}</pre></div>
+      </div>
+    </details>
+      <p class="note"><strong>전표별 중복 제외 · G1 0→1건</strong><br>판정이 같아도 원시 전표와 중복 제외 건수는 다를 수 있습니다.</p>
+    </section>
+    <section id="pane-2" aria-labelledby="title-2">
+      <h2 id="title-2">근거 전표 비교</h2>
+      <div class="grid verdict">
+        <span class="step">최종 판정</span>
+        <span class="left">S4 가정 A
+          <strong>MATCHED</strong>
+        </span>
+        <span class="right">S4 가정 B
+          <strong class="">MATCHED</strong>
+        </span>
+        <span class="mode">처리 방식</span>
+      </div>
+
+    <details class="">
+      <summary class="grid">
+        <span class="step"><span class="number">01</span>
+          <span>발주·청구<small></small></span>
+        </span>
+        <span class="left">발주 100개 · 청구 100개</span>
+        <span class="right">발주 100개 · 청구 100개</span>
+        <span class="mode">기록 재사용</span>
+      </summary>
+      <div class="evidence">
+        <div>S4 가정 A<pre>{
+  &quot;input&quot;: {
+    &quot;case_id&quot;: &quot;S4&quot;,
+    &quot;invoice&quot;: &quot;INV-17&quot;,
+    &quot;item&quot;: &quot;A&quot;,
+    &quot;po&quot;: &quot;PO-17&quot;
+  },
+  &quot;kind&quot;: &quot;fixture&quot;,
+  &quot;result&quot;: {
+    &quot;billed&quot;: 100,
+    &quot;ordered&quot;: 100
+  },
+  &quot;run_id&quot;: &quot;3ef740366d6e40e9adba0625b2f512ad&quot;,
+  &quot;seq&quot;: 1,
+  &quot;status&quot;: &quot;ok&quot;,
+  &quot;step&quot;: &quot;invoice&quot;,
+  &quot;tool&quot;: &quot;read_invoice&quot;,
+  &quot;version&quot;: 1
+}</pre></div>
+        <div>S4 가정 B<pre>{
+  &quot;input&quot;: {
+    &quot;case_id&quot;: &quot;S4&quot;,
+    &quot;invoice&quot;: &quot;INV-17&quot;,
+    &quot;item&quot;: &quot;A&quot;,
+    &quot;po&quot;: &quot;PO-17&quot;
+  },
+  &quot;kind&quot;: &quot;fixture&quot;,
+  &quot;result&quot;: {
+    &quot;billed&quot;: 100,
+    &quot;ordered&quot;: 100
+  },
+  &quot;run_id&quot;: &quot;4b84a1f8e73c4c04a8ad1bcd971d1eca&quot;,
+  &quot;seq&quot;: 1,
+  &quot;status&quot;: &quot;ok&quot;,
+  &quot;step&quot;: &quot;invoice&quot;,
+  &quot;tool&quot;: &quot;read_invoice&quot;,
+  &quot;version&quot;: 1
+}</pre></div>
+      </div>
+    </details>
+    <details class="">
+      <summary class="grid">
+        <span class="step"><span class="number">02</span>
+          <span>입고 1페이지<small></small></span>
+        </span>
+        <span class="left">G1 80개 · 다음 페이지 P2</span>
+        <span class="right">G1 80개 · 다음 페이지 P2</span>
+        <span class="mode">기록 재사용</span>
+      </summary>
+      <div class="evidence">
+        <div>S4 가정 A<pre>{
+  &quot;input&quot;: {
+    &quot;case_id&quot;: &quot;S4&quot;,
+    &quot;cursor&quot;: null,
+    &quot;invoice&quot;: &quot;INV-17&quot;,
+    &quot;item&quot;: &quot;A&quot;,
+    &quot;po&quot;: &quot;PO-17&quot;
+  },
+  &quot;kind&quot;: &quot;fixture&quot;,
+  &quot;result&quot;: {
+    &quot;complete&quot;: false,
+    &quot;next_cursor&quot;: &quot;P2&quot;,
+    &quot;receipts&quot;: [
+      {
+        &quot;id&quot;: &quot;G1&quot;,
+        &quot;qty&quot;: 80
+      }
+    ]
+  },
+  &quot;run_id&quot;: &quot;3ef740366d6e40e9adba0625b2f512ad&quot;,
+  &quot;seq&quot;: 2,
+  &quot;status&quot;: &quot;ok&quot;,
+  &quot;step&quot;: &quot;receipts&quot;,
+  &quot;tool&quot;: &quot;list_receipts&quot;,
+  &quot;version&quot;: 1
+}</pre></div>
+        <div>S4 가정 B<pre>{
+  &quot;input&quot;: {
+    &quot;case_id&quot;: &quot;S4&quot;,
+    &quot;cursor&quot;: null,
+    &quot;invoice&quot;: &quot;INV-17&quot;,
+    &quot;item&quot;: &quot;A&quot;,
+    &quot;po&quot;: &quot;PO-17&quot;
+  },
+  &quot;kind&quot;: &quot;fixture&quot;,
+  &quot;result&quot;: {
+    &quot;complete&quot;: false,
+    &quot;next_cursor&quot;: &quot;P2&quot;,
+    &quot;receipts&quot;: [
+      {
+        &quot;id&quot;: &quot;G1&quot;,
+        &quot;qty&quot;: 80
+      }
+    ]
+  },
+  &quot;run_id&quot;: &quot;4b84a1f8e73c4c04a8ad1bcd971d1eca&quot;,
+  &quot;seq&quot;: 2,
+  &quot;status&quot;: &quot;ok&quot;,
+  &quot;step&quot;: &quot;receipts&quot;,
+  &quot;tool&quot;: &quot;list_receipts&quot;,
+  &quot;version&quot;: 1
+}</pre></div>
+      </div>
+    </details>
+    <details class="marked changed">
+      <summary class="grid">
+        <span class="step"><span class="number">03</span>
+          <span>입고 2페이지<small>첫 관측 차이</small></span>
+        </span>
+        <span class="left">G2 20개 · 조회 완료</span>
+        <span class="right">G3 20개 · 조회 완료</span>
+        <span class="mode">응답 대체</span>
+      </summary>
+      <div class="evidence">
+        <div>S4 가정 A<pre>{
+  &quot;change&quot;: {
+    &quot;changed_seq&quot;: 3,
+    &quot;parent_run_id&quot;: &quot;d938706a647643c7842eb9c8a879219e&quot;,
+    &quot;reason&quot;: &quot;TEST_COMPLETED_SECOND_PAGE&quot;
+  },
+  &quot;input&quot;: {
+    &quot;case_id&quot;: &quot;S4&quot;,
+    &quot;cursor&quot;: &quot;P2&quot;,
+    &quot;invoice&quot;: &quot;INV-17&quot;,
+    &quot;item&quot;: &quot;A&quot;,
+    &quot;po&quot;: &quot;PO-17&quot;
+  },
+  &quot;kind&quot;: &quot;fixture&quot;,
+  &quot;result&quot;: {
+    &quot;complete&quot;: true,
+    &quot;next_cursor&quot;: null,
+    &quot;receipts&quot;: [
+      {
+        &quot;id&quot;: &quot;G2&quot;,
+        &quot;qty&quot;: 20
+      }
+    ]
+  },
+  &quot;run_id&quot;: &quot;3ef740366d6e40e9adba0625b2f512ad&quot;,
+  &quot;seq&quot;: 3,
+  &quot;status&quot;: &quot;ok&quot;,
+  &quot;step&quot;: &quot;receipts&quot;,
+  &quot;tool&quot;: &quot;list_receipts&quot;,
+  &quot;version&quot;: 1
+}</pre></div>
+        <div>S4 가정 B<pre>{
+  &quot;change&quot;: {
+    &quot;changed_seq&quot;: 3,
+    &quot;parent_run_id&quot;: &quot;d938706a647643c7842eb9c8a879219e&quot;,
+    &quot;reason&quot;: &quot;TEST_COMPLETED_SECOND_PAGE&quot;
+  },
+  &quot;input&quot;: {
+    &quot;case_id&quot;: &quot;S4&quot;,
+    &quot;cursor&quot;: &quot;P2&quot;,
+    &quot;invoice&quot;: &quot;INV-17&quot;,
+    &quot;item&quot;: &quot;A&quot;,
+    &quot;po&quot;: &quot;PO-17&quot;
+  },
+  &quot;kind&quot;: &quot;fixture&quot;,
+  &quot;result&quot;: {
+    &quot;complete&quot;: true,
+    &quot;next_cursor&quot;: null,
+    &quot;receipts&quot;: [
+      {
+        &quot;id&quot;: &quot;G3&quot;,
+        &quot;qty&quot;: 20
+      }
+    ]
+  },
+  &quot;run_id&quot;: &quot;4b84a1f8e73c4c04a8ad1bcd971d1eca&quot;,
+  &quot;seq&quot;: 3,
+  &quot;status&quot;: &quot;ok&quot;,
+  &quot;step&quot;: &quot;receipts&quot;,
+  &quot;tool&quot;: &quot;list_receipts&quot;,
+  &quot;version&quot;: 1
+}</pre></div>
+      </div>
+    </details>
+    <details class="">
+      <summary class="grid">
+        <span class="step"><span class="number">04</span>
+          <span>완전성<small></small></span>
+        </span>
+        <span class="left">참 · 관측 100개 · 중복 제외 0건</span>
+        <span class="right">참 · 관측 100개 · 중복 제외 0건</span>
+        <span class="mode">재계산</span>
+      </summary>
+      <div class="evidence">
+        <div>S4 가정 A<pre>{
+  &quot;input&quot;: {
+    &quot;receipt_events&quot;: 2
+  },
+  &quot;kind&quot;: &quot;rule&quot;,
+  &quot;result&quot;: {
+    &quot;complete&quot;: true,
+    &quot;duplicates&quot;: 0,
+    &quot;issues&quot;: [],
+    &quot;observed&quot;: 100
+  },
+  &quot;run_id&quot;: &quot;3ef740366d6e40e9adba0625b2f512ad&quot;,
+  &quot;seq&quot;: 4,
+  &quot;status&quot;: &quot;ok&quot;,
+  &quot;step&quot;: &quot;completeness&quot;,
+  &quot;tool&quot;: &quot;validate&quot;,
+  &quot;version&quot;: 1
+}</pre></div>
+        <div>S4 가정 B<pre>{
+  &quot;input&quot;: {
+    &quot;receipt_events&quot;: 2
+  },
+  &quot;kind&quot;: &quot;rule&quot;,
+  &quot;result&quot;: {
+    &quot;complete&quot;: true,
+    &quot;duplicates&quot;: 0,
+    &quot;issues&quot;: [],
+    &quot;observed&quot;: 100
+  },
+  &quot;run_id&quot;: &quot;4b84a1f8e73c4c04a8ad1bcd971d1eca&quot;,
+  &quot;seq&quot;: 4,
+  &quot;status&quot;: &quot;ok&quot;,
+  &quot;step&quot;: &quot;completeness&quot;,
+  &quot;tool&quot;: &quot;validate&quot;,
+  &quot;version&quot;: 1
+}</pre></div>
+      </div>
+    </details>
+    <details class="marked changed">
+      <summary class="grid">
+        <span class="step"><span class="number">05</span>
+          <span>판정<small>첫 업무 영향</small></span>
+        </span>
+        <span class="left">MATCHED · 입고 100개 · 차이 0개 · 근거 G1, G2</span>
+        <span class="right">MATCHED · 입고 100개 · 차이 0개 · 근거 G1, G3</span>
+        <span class="mode">재계산</span>
+      </summary>
+      <div class="evidence">
+        <div>S4 가정 A<pre>{
+  &quot;input&quot;: {
+    &quot;billed&quot;: 100,
+    &quot;ordered&quot;: 100
+  },
+  &quot;kind&quot;: &quot;rule&quot;,
+  &quot;result&quot;: {
+    &quot;case_id&quot;: &quot;S4&quot;,
+    &quot;complete&quot;: true,
+    &quot;decision&quot;: &quot;MATCHED&quot;,
+    &quot;duplicates&quot;: 0,
+    &quot;evidence_ids&quot;: [
+      &quot;G1&quot;,
+      &quot;G2&quot;
+    ],
+    &quot;gap&quot;: 0,
+    &quot;issues&quot;: [],
+    &quot;observed&quot;: 100,
+    &quot;received&quot;: 100
+  },
+  &quot;run_id&quot;: &quot;3ef740366d6e40e9adba0625b2f512ad&quot;,
+  &quot;seq&quot;: 5,
+  &quot;status&quot;: &quot;ok&quot;,
+  &quot;step&quot;: &quot;decision&quot;,
+  &quot;tool&quot;: &quot;reconcile&quot;,
+  &quot;version&quot;: 1
+}</pre></div>
+        <div>S4 가정 B<pre>{
+  &quot;input&quot;: {
+    &quot;billed&quot;: 100,
+    &quot;ordered&quot;: 100
+  },
+  &quot;kind&quot;: &quot;rule&quot;,
+  &quot;result&quot;: {
+    &quot;case_id&quot;: &quot;S4&quot;,
+    &quot;complete&quot;: true,
+    &quot;decision&quot;: &quot;MATCHED&quot;,
+    &quot;duplicates&quot;: 0,
+    &quot;evidence_ids&quot;: [
+      &quot;G1&quot;,
+      &quot;G3&quot;
+    ],
+    &quot;gap&quot;: 0,
+    &quot;issues&quot;: [],
+    &quot;observed&quot;: 100,
+    &quot;received&quot;: 100
+  },
+  &quot;run_id&quot;: &quot;4b84a1f8e73c4c04a8ad1bcd971d1eca&quot;,
+  &quot;seq&quot;: 5,
+  &quot;status&quot;: &quot;ok&quot;,
+  &quot;step&quot;: &quot;decision&quot;,
+  &quot;tool&quot;: &quot;reconcile&quot;,
+  &quot;version&quot;: 1
+}</pre></div>
+      </div>
+    </details>
+    <details class="">
+      <summary class="grid">
+        <span class="step"><span class="number">06</span>
+          <span>검토 초안<small></small></span>
+        </span>
+        <span class="left">검토 불필요 · 미발송</span>
+        <span class="right">검토 불필요 · 미발송</span>
+        <span class="mode">재계산</span>
+      </summary>
+      <div class="evidence">
+        <div>S4 가정 A<pre>{
+  &quot;input&quot;: {
+    &quot;decision&quot;: &quot;MATCHED&quot;
+  },
+  &quot;kind&quot;: &quot;rule&quot;,
+  &quot;result&quot;: {
+    &quot;action&quot;: &quot;NO_REVIEW&quot;,
+    &quot;sent&quot;: false
+  },
+  &quot;run_id&quot;: &quot;3ef740366d6e40e9adba0625b2f512ad&quot;,
+  &quot;seq&quot;: 6,
+  &quot;status&quot;: &quot;ok&quot;,
+  &quot;step&quot;: &quot;draft&quot;,
+  &quot;tool&quot;: &quot;prepare_review&quot;,
+  &quot;version&quot;: 1
+}</pre></div>
+        <div>S4 가정 B<pre>{
+  &quot;input&quot;: {
+    &quot;decision&quot;: &quot;MATCHED&quot;
+  },
+  &quot;kind&quot;: &quot;rule&quot;,
+  &quot;result&quot;: {
+    &quot;action&quot;: &quot;NO_REVIEW&quot;,
+    &quot;sent&quot;: false
+  },
+  &quot;run_id&quot;: &quot;4b84a1f8e73c4c04a8ad1bcd971d1eca&quot;,
+  &quot;seq&quot;: 6,
+  &quot;status&quot;: &quot;ok&quot;,
+  &quot;step&quot;: &quot;draft&quot;,
+  &quot;tool&quot;: &quot;prepare_review&quot;,
+  &quot;version&quot;: 1
+}</pre></div>
+      </div>
+    </details>
+      <p class="note"><strong>근거 전표 차이 · 왼쪽에만 G2 · 오른쪽에만 G3</strong><br>바꾼 응답은 가정입니다. 실제 배송 여부는 알 수 없습니다.</p>
+    </section>
+    </div>
+  </main>
+  <footer>
+    <div class="metrics">
+      <span>정상 원본 재생 <b>4 / 4</b></span>
+      <span>외부 호출 <b>0건</b></span>
+      <span>업무 시스템 쓰기 <b>0건</b></span>
+    </div>
+    <p>손상 사례와 이전 버전 기록은 별도로 검사했습니다. 기록 밖의 시스템 상태와 모델 재호출 결과는 검증하지 않았습니다.</p>
+
+    <details class="legacy">
+      <summary><span class="mode">이전 기록 · 정상 1건 재생 · 근거 누락 3건 차단</span></summary>
+      <p>저장된 판정이 같아도 중복 건수나 근거 전표가 다르면 첫 불일치에서 멈춥니다.</p>
+      <ul><li><span>마지막 목록이 비어 있음</span><code>HOLD</code></li><li><span>중복 전표 이후 목록 누락</span><code>REPLAY_UNAVAILABLE #4 result.duplicates mismatch</code></li><li><span>첫 목록 누락</span><code>REPLAY_UNAVAILABLE #5 result.evidence_ids mismatch</code></li><li><span>마지막 목록 누락</span><code>REPLAY_UNAVAILABLE #5 result.evidence_ids mismatch</code></li></ul>
+    </details>
+  </footer>
+</body>
+</html>

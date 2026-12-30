@@ -1,0 +1,22 @@
+[
+  {
+    "case_id": "S1", "ordered": 100, "billed": 100,
+    "receipts": [{"id": "G1", "qty": 80}],
+    "complete": true
+  },
+  {
+    "case_id": "S2", "ordered": 100, "billed": 100,
+    "receipts": [{"id": "G1", "qty": 80}, {"id": "G2", "qty": 20}],
+    "complete": true
+  },
+  {
+    "case_id": "S3", "ordered": 100, "billed": 100,
+    "receipts": [{"id": "G1", "qty": 80}, {"id": "G1", "qty": 80}],
+    "complete": true
+  },
+  {
+    "case_id": "S4", "ordered": 100, "billed": 100,
+    "receipts": [{"id": "G1", "qty": 80}],
+    "complete": false
+  }
+]

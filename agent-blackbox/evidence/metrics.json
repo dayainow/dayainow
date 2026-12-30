@@ -1,0 +1,52 @@
+{
+  "passed": 4,
+  "attempted": 4,
+  "cases": [
+    "S1",
+    "S2",
+    "S3",
+    "S4"
+  ],
+  "external_calls": 0,
+  "business_writes": 0,
+  "original_unchanged": true,
+  "expected_positions": [
+    3,
+    4
+  ],
+  "detected_positions": [
+    3,
+    4
+  ],
+  "negative_controls": {
+    "missing": "REPLAY_UNAVAILABLE #3 seq mismatch",
+    "duplicate": "REPLAY_UNAVAILABLE #3 seq mismatch",
+    "version": "REPLAY_UNAVAILABLE #2 version mismatch",
+    "cursor": "REPLAY_UNAVAILABLE #3 input mismatch",
+    "tool": "REPLAY_UNAVAILABLE #3 tool mismatch",
+    "decision": "REPLAY_UNAVAILABLE #5 result.decision mismatch",
+    "truncated": "REPLAY_UNAVAILABLE #6 missing event"
+  },
+  "legacy_replay": {
+    "accepted": {
+      "empty-last": "HOLD"
+    },
+    "rejected": {
+      "duplicate-before-missing": "REPLAY_UNAVAILABLE #4 result.duplicates mismatch",
+      "missing-first": "REPLAY_UNAVAILABLE #5 result.evidence_ids mismatch",
+      "missing-last": "REPLAY_UNAVAILABLE #5 result.evidence_ids mismatch"
+    }
+  },
+  "evidence_comparison": {
+    "first_observation": 3,
+    "first_impact": 5,
+    "left_only": [
+      "G2"
+    ],
+    "right_only": [
+      "G3"
+    ],
+    "left_decision": "MATCHED",
+    "right_decision": "MATCHED"
+  }
+}

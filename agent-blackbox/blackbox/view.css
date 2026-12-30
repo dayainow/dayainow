@@ -1,0 +1,133 @@
+:root {
+  --ink: #17212c;
+  --muted: #515f6f;
+  --line: #d9dcd9;
+  --blue: #1758bf;
+  --wash: #edf4fd;
+  --mono: ui-monospace, Menlo, Consolas, monospace;
+  font: 15px/1.5 system-ui, sans-serif;
+  color: var(--ink);
+  background: #fafaf7;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+* { box-sizing: border-box; }
+body { width: min(1120px, 92%); margin: auto; }
+p, h1, h2 { margin: 0; }
+header, .brand, .step, .mode, .metrics, label, .comparisons { display: flex; align-items: center; }
+header { justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--line); padding: 18px 0; }
+header > span, .hint, .mode, footer { font-size: 13px; color: var(--muted); }
+.brand { font-weight: 750; letter-spacing: -.045em; font-size: 23px; gap: 9px; }
+h1 { margin: 32px 0 6px; font-size: clamp(25px, 3vw, 34px); letter-spacing: -.045em; line-height: 1.3; }
+.context { color: var(--muted); font: 14px var(--mono); margin-bottom: 24px; }
+.context span { font-family: system-ui, sans-serif; margin-left: 12px; }
+
+/* Native radio inputs retain arrow-key navigation and a visible focus ring. */
+.comparisons { flex-wrap: wrap; position: relative; column-gap: 24px; }
+input, h2 { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; margin: 0; overflow: hidden; }
+input:focus-visible + label, summary:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+label { color: var(--muted); padding: 12px 1px; min-height: 46px; gap: 8px; cursor: pointer; font-weight: 650; }
+label:hover, input:checked + label, .accent, .marked .step { color: var(--blue); }
+input:checked + label { box-shadow: inset 0 -3px var(--blue); }
+.number { font: 600 13px var(--mono); }
+.hint { margin-left: auto; }
+section { display: none; width: 100%; min-width: 0; border-top: 1px solid var(--line); }
+
+.grid {
+  display: grid;
+  grid-template-columns: 20% minmax(0, 1fr) minmax(0, 1fr) 112px;
+  gap: 16px;
+  padding: 12px 16px;
+  align-items: center;
+}
+.verdict { padding-block: 18px; color: var(--muted); font-size: 13px; border-bottom: 1px solid var(--ink); }
+.verdict strong { display: block; font: bold clamp(18px, 2vw, 26px)/1.4 var(--mono); margin-top: 3px; }
+.verdict strong:not(.accent), b { color: var(--ink); }
+.verdict .step, .verdict .mode { align-self: end; padding-bottom: 4px; }
+details { border-bottom: 1px solid var(--line); }
+summary { list-style: none; min-height: 52px; cursor: pointer; }
+summary::-webkit-details-marker { display: none; }
+summary .step { gap: 12px; font-weight: 650; }
+summary .number { font-weight: 500; color: var(--muted); }
+.step small { display: block; font-size: 12px; font-weight: 500; }
+.changed .right { font-weight: 650; }
+.marked { background: var(--wash); box-shadow: inset 3px 0 var(--blue); }
+.marked .number, .marked .right { color: var(--blue); }
+summary:hover, details[open] summary { background: #1758bf0c; }
+.mode { justify-content: space-between; }
+summary .mode::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  margin: -4px 4px 0 12px;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+}
+details[open] .mode::after { transform: rotate(225deg); margin-top: 4px; }
+.evidence { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; padding: 16px; font-size: 13px; }
+pre {
+  white-space: pre-wrap;
+  word-break: normal;
+  margin: 6px 0 0;
+  padding: 14px;
+  background: #17212c;
+  color: #e9f2ff;
+  font: 13px/1.55 var(--mono);
+}
+.note { margin: 14px 0 32px; font-size: 14px; }
+.note strong { display: inline-block; margin-bottom: 4px; color: var(--blue); }
+footer { border-top: 1px solid var(--line); padding: 18px 0 32px; }
+.metrics { flex-wrap: wrap; gap: 6px 24px; margin-bottom: 6px; }
+.legacy { margin-top: 12px; border-top: 1px solid var(--line); }
+.legacy summary { display: flex; align-items: center; }
+.legacy .mode { width: 100%; color: var(--blue); font-weight: 650; }
+.legacy[open] summary { margin-bottom: 12px; }
+.legacy ul { list-style: none; padding: 0; }
+.legacy li { display: flex; flex-wrap: wrap; gap: 2px 12px; margin: 8px 0; }
+.legacy li span { width: 180px; }
+.legacy code { font: 13px/1.5 var(--mono); color: var(--ink); }
+b { margin-left: 5px; font-variant-numeric: tabular-nums; }
+
+@media (prefers-reduced-motion: no-preference) {
+  section, details[open] .evidence { animation: reveal .16s ease-out; }
+  summary, summary .mode::after, label { transition: background-color .14s, transform .14s, color .14s; }
+  @keyframes reveal { from { opacity: .55; transform: translateY(3px); } }
+}
+@media (max-width: 800px) {
+  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 14px; padding: 12px; }
+  .step { grid-area: 1 / 1 / 2 / 3; }
+  .mode { grid-area: 1 / 2; justify-self: end; }
+  .step { padding-right: 96px; }
+  .verdict .mode, .hint { display: none; }
+  .verdict .step { padding-bottom: 0; }
+  .comparisons { column-gap: 12px; }
+  label { flex: 1 1 0; align-self: stretch; font-size: 14px; line-height: 1.4; }
+  .evidence { grid-template-columns: minmax(0, 1fr); padding: 12px; }
+  .metrics { gap: 6px 16px; }
+}
+@media (max-width: 540px) {
+  .legacy li span { width: 100%; }
+  :root { font-size: 14px; }
+  header { padding: 12px 0; }
+  header > span { width: 110px; text-align: right; font-size: 12px; }
+  .brand { font-size: 18px; gap: 4px; }
+  .brand svg { width: 24px; }
+  h1 { margin-top: 22px; text-wrap: balance; }
+  .context { margin-bottom: 12px; font-size: 13px; }
+  .context span { display: block; margin: 4px 0 0; }
+  .comparisons { column-gap: 6px; }
+  label { justify-content: center; text-align: center; font-size: 13px; }
+  label .number { display: none; }
+  .verdict strong { font-size: clamp(15px, 4.5vw, 20px); }
+  summary .step { gap: 6px; }
+  .note { margin-bottom: 20px; }
+}
+@media print {
+  body { width: 100%; }
+  label, input, .hint, summary .mode::after { display: none; }
+  .comparisons, section { display: block; }
+  h2 { position: static; clip-path: none; width: auto; height: auto; margin-block: 12px; }
+  summary, .verdict { break-inside: avoid; }
+  pre { color: var(--ink); background: none; }
+}
