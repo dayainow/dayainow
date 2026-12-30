@@ -4,9 +4,12 @@ import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 import { track } from '../src/analytics';
+import type { PieceSkin } from '../src/campaign/skins';
+import { SkinContext } from '../src/ui/PieceImage';
+import { PLAYTEST, beginPlaytest } from '../src/playtest';
 import { AchievementToast } from '../src/components/AchievementToast';
 import { RulesButton } from '../src/components/RulesButton';
 import { initFeedback } from '../src/feedback/feedback';
@@ -32,15 +35,20 @@ export default function RootLayout() {
 
 function GameLayout() {
   const { language } = useLanguage();
-  const strings = useStrings();
   // 시작할 때의 언어에 필요한 글꼴까지 불러옴. 설정에서 언어를 바꿀 때는 LanguageProvider가 먼저 불러옴
   const [fontsLoaded, fontError] = useFonts({ ...FONTS, ...extraFonts(language) });
-  const ready = fontsLoaded || !!fontError;
+  const [skin, setSkin] = useState<PieceSkin | null>(null);
+  const ready = skin !== null && (fontsLoaded || !!fontError);
 
   useEffect(() => {
+    const stop = PLAYTEST ? beginPlaytest() : undefined;
     initFeedback();
     backfillAchievements();
-    loadProgress().then(progress => track('app_open', { first_open: !progress.onboarded }));
+    loadProgress().then(progress => {
+      setSkin(progress.pieceSkin);
+      track('app_open', { first_open: !progress.onboarded });
+    });
+    return stop;
   }, []);
 
   useEffect(() => {
@@ -53,6 +61,16 @@ function GameLayout() {
 
   if (!ready) return null;
 
+  return (
+    <SkinContext.Provider value={{ skin, setSkin }}>
+      <GameStack />
+    </SkinContext.Provider>
+  );
+}
+
+function GameStack() {
+  const { language } = useLanguage();
+  const strings = useStrings();
   return (
     <RulesProvider>
       <StatusBar style="dark" />
@@ -78,7 +96,10 @@ function GameLayout() {
         <Stack.Screen name="settings" options={{ title: strings.screens.settings }} />
         <Stack.Screen name="achievements" options={{ title: strings.achievements.title }} />
         <Stack.Screen name="practice/index" options={{ title: strings.practice.title }} />
+        <Stack.Screen name="highlights" options={{ title: strings.review.myPuzzles }} />
         <Stack.Screen name="themes" options={{ title: strings.themes.title }} />
+        <Stack.Screen name="skins" options={{ title: strings.skins.title }} />
+        <Stack.Screen name="skin-trial" options={{ title: strings.skins.trial }} />
         <Stack.Screen name="practice/[id]" options={{ title: '' }} />
       </Stack>
       <AchievementToast />

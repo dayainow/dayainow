@@ -1,21 +1,21 @@
 import { type Href, router, useFocusEffect } from 'expo-router';
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ACHIEVEMENTS } from '../src/achievements/list';
 import { track } from '../src/analytics';
-import { DEMO_PUZZLES, DEMO_STAGES, FULL_GAME } from '../src/demo/edition';
-import { CAPSULES, STAGES_PER_CAPSULE, earnedBadges, opponentFor } from '../src/campaign/league';
+import { AVAILABLE_PUZZLES, DEMO_STAGES, FULL_GAME } from '../src/demo/edition';
+import { CAPSULES, STAGES_PER_CAPSULE, earnedBadges, hasGoldBadge, opponentFor } from '../src/campaign/league';
 import { getStage, nextStageId } from '../src/campaign/stages';
 import { RulesButton } from '../src/components/RulesButton';
 import { OpeningCapsule } from '../src/components/OpeningCapsule';
+import { StreakTrack } from '../src/components/StreakTrack';
 import { useStrings } from '../src/i18n/LanguageProvider';
-import { getDailyPuzzle } from '../src/puzzles/daily';
-import { type Progress, applySeason, currentStreak, emptyProgress, isRankedUnlocked, loadProgress, recordOnboarded, totalStars } from '../src/storage/progress';
+import { dailyPuzzleForKey } from '../src/puzzles/daily';
+import { type Progress, applySeason, currentStreak, emptyProgress, isRankedUnlocked, loadLatestProgress, recordOnboarded, totalStars } from '../src/storage/progress';
 import { seasonKey, tierFor, tierProgress } from '../src/game/ranked';
 import { TierBadge } from '../src/ui/TierBadge';
 import { palette } from '../src/theme';
-import { PRACTICE_COUNT } from '../src/puzzles/practice';
 import { LESSONS } from '../src/tutorial/lessons';
 import { Alive } from '../src/ui/Alive';
 import { CapsuleBadge } from '../src/ui/CapsuleBadge';
@@ -25,21 +25,19 @@ import { MascotFace } from '../src/ui/MascotFace';
 import { Panel } from '../src/ui/Panel';
 import { PieceImage } from '../src/ui/PieceImage';
 import { Text } from '../src/ui/Text';
-import { formatCountdown, msUntilNextDay } from '../src/utils/date';
+import { useLocalDay, useMidnightCountdown } from '../src/utils/useLocalDay';
 
 export default function HomeScreen() {
   const strings = useStrings();
   const [progress, setProgress] = useState<Progress>(emptyProgress);
   // 저장된 기록을 읽기 전에는 환영 안내를 띄우지 않음 (이미 본 사람에게 깜빡 보이지 않게)
   const [loaded, setLoaded] = useState(false);
-  // 앱을 켜 둔 채 날짜가 바뀌어도 맞도록 화면에 돌아올 때마다 다시 계산
-  const [daily, setDaily] = useState(() => getDailyPuzzle());
-  const [countdown, setCountdown] = useState(() => formatCountdown(msUntilNextDay(new Date())));
+  const today = useLocalDay();
+  const daily = useMemo(() => dailyPuzzleForKey(today), [today]);
 
   useFocusEffect(
     useCallback(() => {
-      setDaily(getDailyPuzzle());
-      loadProgress().then(saved => {
+      loadLatestProgress().then(saved => {
         setProgress(saved);
         setLoaded(true);
       });
@@ -47,6 +45,8 @@ export default function HomeScreen() {
   );
 
   const solvedToday = !!progress.daily.records[daily.dateKey]?.solved;
+  const inProgress = !solvedToday && progress.daily.pending?.dateKey === today;
+  const countdown = useMidnightCountdown(solvedToday);
   const streak = currentStreak(progress, daily.dateKey);
   const stars = totalStars(progress);
   const badges = earnedBadges(progress.campaign);
@@ -59,13 +59,6 @@ export default function HomeScreen() {
   const rankUnlocked = isRankedUnlocked(progress);
   const rating = applySeason(progress.ranked, seasonKey(new Date())).rating;
   const rankTier = tierFor(rating);
-
-  // 오늘 퍼즐을 풀었으면 다음 퍼즐까지 남은 시간 표시
-  useEffect(() => {
-    if (!solvedToday) return;
-    const tick = setInterval(() => setCountdown(formatCountdown(msUntilNextDay(new Date()))), 1000);
-    return () => clearInterval(tick);
-  }, [solvedToday]);
 
   // 첫 캡슐 열기는 한 번만: 고르면 바로 기록하고 해당 화면으로 이동
   const finishOnboarding = (choice: 'battle' | 'learn' | 'later', href?: Href) => {
@@ -80,7 +73,7 @@ export default function HomeScreen() {
   const dailyCard = (
     <Pressable key="daily" onPress={() => router.push('/daily')}>
       <Panel color={palette.sun} style={styles.daily}>
-        {!solvedToday && (
+        {!solvedToday && !inProgress && (
           <Alive kind="pulse" style={styles.newTag}>
             <Text style={styles.newTagText}>NEW!</Text>
           </Alive>
@@ -93,8 +86,9 @@ export default function HomeScreen() {
           <Text style={styles.dailySub}>
             {solvedToday ? strings.home.nextPuzzleIn(countdown) : streak > 0 ? strings.home.keepStreak(streak) : strings.home.startStreak}
           </Text>
-          <GameButton label={solvedToday ? '✓' : `${strings.home.play} ▶`} onPress={() => router.push('/daily')} variant="white" size="sm" />
+          <GameButton label={solvedToday ? '✓' : `${inProgress ? strings.daily.resume : strings.home.play} ▶`} onPress={() => router.push('/daily')} variant="white" size="sm" />
         </View>
+        {loaded && <StreakTrack streak={streak} achievements={progress.achievements} />}
       </Panel>
     </Pressable>
   );
@@ -124,7 +118,8 @@ export default function HomeScreen() {
           )}
         </View>
         <GameButton
-          label={nextStage && nextStage.id > DEMO_STAGES && !FULL_GAME ? strings.demo.more : strings.league.battle}
+          label={nextStage && nextStage.id > DEMO_STAGES && !FULL_GAME ? strings.demo.more
+            : nextStage && progress.rivals[nextStage.id]?.last === 'lose' ? strings.rivalry.revenge : strings.league.battle}
           onPress={openLeague}
           variant="blue"
           size="sm"
@@ -139,28 +134,29 @@ export default function HomeScreen() {
       {/* 작은 휴대폰에서는 스크롤 (메뉴가 잘리지 않게) */}
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         <View style={styles.column}>
-          {/* 트레이너 카드: 마스코트 + 연속 기록·별 + 규칙·설정 */}
-          <Panel style={styles.trainer}>
-            <Pressable style={styles.trainerMain} onPress={() => router.push('/achievements')} accessibilityLabel={strings.achievements.title}>
-              <Alive kind="hop">
-                <MascotFace mood="happy" size={60} />
-              </Alive>
-              <View style={styles.trainerBody}>
-                <Text style={styles.trainerName} numberOfLines={1}>
-                  {strings.league.trainer}
-                </Text>
-                <View style={styles.chips}>
-                  <Chip label={`🔥 ${streak}`} />
-                  <Chip label={`★ ${stars}`} />
-                  <Chip label={strings.achievements.count(achieved, ACHIEVEMENTS.length)} color={palette.sunLight} />
-                </View>
+          <View style={styles.trainer}>
+            <Alive kind="hop">
+              <MascotFace mood="happy" size={58} />
+            </Alive>
+            <View style={styles.trainerBody}>
+              <View style={styles.rowBetween}>
+                <Pressable style={styles.nameLink} onPress={() => router.push('/achievements')} accessibilityLabel={strings.achievements.title}>
+                  <Text style={styles.trainerName}>{strings.league.trainer}</Text>
+                </Pressable>
+                <RulesButton source="home" />
+                <Pressable style={styles.gear} onPress={() => router.push('/settings')} accessibilityLabel={strings.home.settings}>
+                  <Text style={styles.gearText}>⚙️</Text>
+                </Pressable>
               </View>
-            </Pressable>
-            <RulesButton source="home" />
-            <Pressable style={styles.gear} onPress={() => router.push('/settings')} accessibilityLabel={strings.home.settings}>
-              <Text style={styles.gearText}>⚙️</Text>
-            </Pressable>
-          </Panel>
+              <Pressable style={styles.chips} onPress={() => router.push('/achievements')} accessibilityRole="button">
+                <Chip label={`🔥 ${streak}`} />
+                <Chip label={`★ ${stars}`} />
+                <Chip label={strings.achievements.count(achieved, ACHIEVEMENTS.length)} color={palette.sunLight} />
+              </Pressable>
+            </View>
+          </View>
+
+          {progress.campaign[1] ? [dailyCard, leagueCard] : [leagueCard, dailyCard]}
 
           {/* 배지 케이스 */}
           <Panel style={styles.badges}>
@@ -173,13 +169,28 @@ export default function HomeScreen() {
               </Pressable>
             </View>
             <View style={styles.badgeRow}>
-              {CAPSULES.map(c => (
-                <CapsuleBadge key={c.id} capsule={c.id} earned={badges.includes(c.id)} size={54} />
-              ))}
+              {CAPSULES.map(c => {
+                const gold = hasGoldBadge(progress.campaign, c.id);
+                return (
+                  <View key={c.id} accessible={gold}
+                    accessibilityLabel={gold ? strings.league.badgeNames[c.id - 1] + ' · ' + strings.league.goldBadge : undefined}>
+                    <CapsuleBadge capsule={c.id} earned={badges.includes(c.id)} gold={gold} size={54} />
+                  </View>
+                );
+              })}
+            </View>
+            <View style={styles.collection}>
+              <Pressable accessibilityRole="button" onPress={() => router.push('/skins')} style={styles.albumLink}>
+                <PieceImage piece="wQ" size={30} />
+                <Text style={styles.link}>{strings.skins.title} ›</Text>
+              </Pressable>
+              {progress.campaign[1] > 0 && (
+                <Pressable accessibilityRole="button" onPress={() => router.push('/campaign')} style={styles.albumLink}>
+                  <Text style={styles.link}>{strings.stickers.back} ›</Text>
+                </Pressable>
+              )}
             </View>
           </Panel>
-
-          {progress.campaign[1] ? [dailyCard, leagueCard] : [leagueCard, dailyCard]}
 
           {/* 캡슐 랭크: 티어와 점수 (리그 캡슐 1을 깨면 열림) */}
           <Pressable onPress={() => router.push(rankUnlocked ? '/ranked' : '/campaign')}>
@@ -223,8 +234,8 @@ export default function HomeScreen() {
                 piece: 'wQ',
                 label: strings.practice.tile,
                 sub: strings.practice.tileInfo(
-                  Object.keys(progress.practice).filter(n => FULL_GAME || Number(n) <= DEMO_PUZZLES).length,
-                  FULL_GAME ? PRACTICE_COUNT : DEMO_PUZZLES
+                  Object.keys(progress.practice).filter(n => Number(n) <= AVAILABLE_PUZZLES).length,
+                  AVAILABLE_PUZZLES
                 ),
                 color: palette.white,
               },
@@ -257,18 +268,20 @@ export default function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
+  collection: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', columnGap: 16 },
+  albumLink: { flexDirection: 'row', alignItems: 'center', paddingVertical: 6 },
   container: { flex: 1, backgroundColor: palette.bg },
   scroll: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: 16, paddingVertical: 14 },
   column: { alignSelf: 'center', width: '100%', maxWidth: 460, gap: 14 },
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
   muted: { flexShrink: 1, fontSize: 14, color: palette.inkSoft },
   link: { fontSize: 14, color: palette.blueDark },
-  sectionTitle: { fontSize: 17 },
+  sectionTitle: { fontSize: 17, flexShrink: 1 },
 
-  trainer: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, paddingVertical: 10 },
-  trainerMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  trainer: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  nameLink: { flex: 1, justifyContent: 'center', minHeight: 40 },
   trainerBody: { flex: 1, gap: 4 },
-  trainerName: { fontSize: 20 },
+  trainerName: { fontSize: 19 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 5 },
   gear: { width: 38, height: 38, borderRadius: 19, borderWidth: 2.5, borderColor: palette.ink, backgroundColor: palette.white, alignItems: 'center', justifyContent: 'center' },
   gearText: { fontSize: 17 },

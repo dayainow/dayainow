@@ -1,4 +1,5 @@
 import React from 'react';
+import type { PieceSkin } from '../campaign/skins';
 import { StyleSheet, View } from 'react-native';
 import { palette, sideColors } from '../theme';
 import { PieceImage } from '../ui/PieceImage';
@@ -11,6 +12,7 @@ export type SquareMark = Square & { color: string; fill?: boolean };
 type Props = {
   board: (string | null)[][];
   size: number;
+  skin?: PieceSkin;
   moves?: Square[]; // 갈 수 있는 칸 (점)
   captures?: Square[]; // 잡을 수 있는 칸 (빨간 테두리)
   focus?: Square; // 눈에 띄게 할 칸 (설명하는 기물)
@@ -21,7 +23,7 @@ type Props = {
 const has = (list: Square[], r: number, c: number) => list.some(sq => sq.r === r && sq.c === c);
 
 // 규칙 안내용 작은 판 (누를 수 없음). 실제 게임 판과 같은 색을 씀
-export function MiniBoard({ board, size, moves = [], captures = [], focus, theme = currentBoardTheme(), marks = [] }: Props) {
+export function MiniBoard({ board, size, skin, moves = [], captures = [], focus, theme = currentBoardTheme(), marks = [] }: Props) {
   const border = Math.max(2, Math.round(size / 60));
   const cell = (size - border * 2) / board.length;
 
@@ -45,7 +47,7 @@ export function MiniBoard({ board, size, moves = [], captures = [], focus, theme
                 ))}
               {has(captures, r, c) && <View style={[styles.capture, { borderRadius: cell / 2, borderWidth: Math.max(2, cell / 14) }]} />}
               {has(moves, r, c) && <View style={[styles.dot, { width: cell * 0.3, height: cell * 0.3, borderRadius: cell * 0.15 }]} />}
-              {piece && <PieceImage piece={piece} size={cell * 0.94} />}
+              {piece && <PieceImage piece={piece} size={cell * 0.94} skin={skin} />}
             </View>
           ))}
         </View>

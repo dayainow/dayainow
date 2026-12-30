@@ -52,12 +52,23 @@ const OPPONENTS: { rating: number; ai: AiPolicy; avatar: string }[] = [
 ];
 
 export type Opponent = { rating: number; ai: AiPolicy; avatar: string };
+export type RankedDefeat = { opponent: number; repeated: boolean };
+
+export const readRankedDefeat = (value: unknown): RankedDefeat | undefined => {
+  if (!value || typeof value !== 'object' || !('opponent' in value) || !('repeated' in value)) return;
+  const { opponent, repeated } = value;
+  if (typeof opponent === 'number' && typeof repeated === 'boolean' && OPPONENTS.some(o => o.rating === opponent)) {
+    return { opponent, repeated };
+  }
+};
+
+const RATING_SPREAD = 80;
+const closestOpponent = (target: number): Opponent =>
+  OPPONENTS.reduce((best, o) => (Math.abs(o.rating - target) < Math.abs(best.rating - target) ? o : best));
 
 // 내 점수 근처의 상대 (매번 조금씩 위아래로 흔들어 같은 상대만 나오지 않게)
-export const opponentFor = (rating: number, random: () => number = Math.random): Opponent => {
-  const target = rating + (random() - 0.5) * 160;
-  return OPPONENTS.reduce((best, o) => (Math.abs(o.rating - target) < Math.abs(best.rating - target) ? o : best));
-};
+export const opponentFor = (rating: number, random: () => number = Math.random): Opponent =>
+  closestOpponent(rating + (random() * 2 - 1) * RATING_SPREAD);
 
 export const expectedScore = (player: number, opponent: number): number => 1 / (1 + 10 ** ((opponent - player) / 400));
 
@@ -73,6 +84,21 @@ export const ratingChange = (player: number, opponent: number, outcome: RankedOu
   if (outcome === 'win') return Math.max(1, change);
   if (outcome === 'loss') return Math.min(-1, change);
   return change;
+};
+
+// 한 판 동안 같은 추첨값을 써서 결과 창과 로비, 실제 대국의 상대를 맞춘다.
+export const rankedPreview = (rating: number, games: number, roll: number, lastDefeat?: RankedDefeat) => {
+  // 체크메이트를 당하면 직전 상대와 새 점수 중 낮은 쪽에 맞춘다.
+  // 같은 상대에게 또 지면 평소 매칭 범위의 하단을 노린다. 기권으로는 발동하지 않는다.
+  const opponent = lastDefeat
+    ? closestOpponent(Math.min(lastDefeat.opponent, rating - (lastDefeat.repeated ? RATING_SPREAD : 0)))
+    : opponentFor(rating, () => roll);
+  const revenge = lastDefeat?.opponent === opponent.rating;
+  const gain = ratingChange(rating, opponent.rating, 'win', games);
+  const winRating = rating + gain;
+  const next = nextTier(rating);
+  const promotion = next && winRating >= next.min ? next.id : null;
+  return { opponent, gain, winRating, promotion, shuffle: usesShuffle(rating), revenge };
 };
 
 // 시즌 = 달력의 한 달 ('2026-11'). 시즌 번호는 첫 오늘의 퍼즐이 나온 달부터 1

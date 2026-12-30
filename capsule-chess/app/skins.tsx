@@ -1,0 +1,300 @@
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import React, { useCallback, useEffect, useState } from 'react';
+import { Image, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { track } from '../src/analytics';
+import { opponentFor } from '../src/campaign/league';
+import { SKINS, type PieceSkin, hasGrove, medalMatch, skinMatch } from '../src/campaign/skins';
+import { MiniBoard } from '../src/components/MiniBoard';
+import { DEMO_STAGES, FULL_GAME } from '../src/demo/edition';
+import { INITIAL_BOARD } from '../src/engine/chessEngine';
+import { feedback } from '../src/feedback/feedback';
+import { useStrings } from '../src/i18n/LanguageProvider';
+import { type Progress, equipSkin, loadLatestProgress } from '../src/storage/progress';
+import { palette } from '../src/theme';
+import { GameButton } from '../src/ui/GameButton';
+import { Panel } from '../src/ui/Panel';
+import { PieceImage, usePieceSkin } from '../src/ui/PieceImage';
+import { SkinMedal } from '../src/ui/SkinMedal';
+import { Alive } from '../src/ui/Alive';
+import { skinScene } from '../src/ui/skinScenes';
+import { useReducedMotion } from '../src/ui/useReducedMotion';
+import { Text } from '../src/ui/Text';
+
+const TYPES = ['K', 'Q', 'R', 'B', 'N', 'P'] as const;
+const colors: Record<PieceSkin, string> = {
+  dragon: '#FFEBC0', fox: '#F6E1F0', mech: '#D6F2FF',
+  classic: palette.cream, stellar: '#E6E0FF', grove: palette.mintLight,
+};
+
+export default function SkinsScreen() {
+  const s = useStrings();
+  const { skin, setSkin } = usePieceSkin();
+  const { preview } = useLocalSearchParams<{ preview?: string }>();
+  const [selected, select] = useState<PieceSkin>(SKINS.find(id => id === preview) ?? (skin === 'classic' ? 'dragon' : skin));
+  const [type, setType] = useState<typeof TYPES[number]>('K');
+  const [board, setBoard] = useState(false);
+  const [progress, setProgress] = useState<Progress | null>(null);
+  const [saving, setSaving] = useState(false);
+  const medals = Object.keys(progress?.skinFirstWins ?? {}).length;
+  const limit = FULL_GAME ? undefined : DEMO_STAGES;
+  const rematch = progress && medalMatch(progress, selected, limit);
+  const firstWin = progress?.skinFirstWins[selected];
+  const firstOpponent = firstWin ? s.skins.firstOpponent(s.league.opponents[firstWin - 1]) : s.skins.firstWins;
+  const rematchLabel = s.skins.rematchWith(s.skins.names[selected]) + ' ›';
+  const { width, height } = useWindowDimensions();
+  const reduced = useReducedMotion();
+  const desktop = width >= 840;
+  const compact = height < (desktop ? 680 : 820);
+  const short = !desktop && height < 730;
+  const smallCase = !desktop && height < 620 && medals > 0;
+  const dock = !desktop && (compact || width >= 420);
+  const wide = desktop ? 462 : Math.min(width - (compact ? 20 : 28), 460);
+  // 고정 버튼 위로 두 줄짜리 스킨 이름도 보이도록 작은 화면에서는 전시 공간을 줄인다.
+  const pairLimit = smallCase ? 112 : height < 620 ? Math.max(112, height * 0.21) : height * 0.24;
+  const pairHeight = Math.round(Math.min((wide - 6) * 0.6, dock ? pairLimit : wide));
+  const hero = Math.round(pairHeight * 0.64);
+  const buttonSize = short ? 'sm' : 'md';
+  const cardSize = desktop ? 89 : smallCase ? 32 : height < 620 ? 36 : short ? 45 : compact ? 54 : 65;
+  const icon = Math.floor((wide - 43) / 6);
+  const scene = skinScene(selected);
+  const unlocked = !!progress && hasGrove(progress);
+  const canShuffle = !!progress && progress.campaign[1] > 0;
+  const match = progress && skinMatch(progress, limit, rematch?.stage.id);
+  const rival = match && opponentFor(match.stage);
+  const locked = selected === 'grove' && !unlocked;
+  const equipped = skin === selected;
+  const count = (
+    <Text style={[styles.medalCount, short && styles.smallNote]}>
+      {medals === SKINS.length ? '✓ ' : ''}{medals}/{SKINS.length}
+    </Text>
+  );
+
+  useFocusEffect(useCallback(() => {
+    let active = true;
+    loadLatestProgress().then(p => {
+      if (active) setProgress(p);
+    });
+    return () => { active = false; };
+  }, []));
+
+  useEffect(() => {
+    track('skin_preview', { skin: selected });
+  }, [selected]);
+
+  const equip = async () => {
+    setSaving(true);
+    try {
+      const saved = await equipSkin(selected);
+      if (saved === selected) track('skin_equip', { skin: saved });
+      setSkin(saved);
+      feedback.select();
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const actions = !progress ? null : equipped && !locked && match && rival ? (
+    <View style={styles.action}>
+      <View style={styles.opponent}>
+        <Text style={[styles.note, short && styles.smallNote, styles.inUse]} accessibilityLiveRegion="polite">{s.themes.inUse}</Text>
+        <View style={styles.divider} />
+        <PieceImage skin={selected} piece={rival.avatar} size={short ? 24 : 30} />
+        <Text style={[styles.rivalName, short && styles.smallNote]}>{s.league.nextOpponent(s.league.opponents[rival.index])}</Text>
+      </View>
+      <View style={styles.buttons}>
+        <GameButton size={buttonSize} style={styles.album} label={s.skins.album} accessibilityLabel={s.stickers.back}
+          variant="white" onPress={() => router.dismissTo('/campaign')} />
+        <GameButton size={buttonSize} style={styles.play} label={match.shuffle ? '✦ ' + s.stickers.rematch : s.skins.play}
+          onPress={() => router.push({ pathname: '/campaign/[stage]', params: { stage: match.stage.id, entry: match.shuffle ? 'album' : 'skins' } })} />
+      </View>
+    </View>
+  ) : (
+    <View style={styles.action}>
+      <Text style={[styles.note, short && styles.smallNote]} accessibilityLiveRegion="polite">
+        {locked ? s.skins.locked : scene ? s.skins.bundle : s.skins.info}
+      </Text>
+      {locked ? (
+        <GameButton size={buttonSize} label={(canShuffle ? s.stickers.rematch : s.league.title) + ' ›'} variant="white"
+          onPress={() => canShuffle
+            ? router.push({ pathname: '/campaign/[stage]', params: { stage: 1, entry: 'album' } })
+            : router.push('/campaign/1')} />
+      ) : (
+        <GameButton size={buttonSize} label={s.skins.use} disabled={saving} onPress={equip} />
+      )}
+    </View>
+  );
+
+  return (
+    <SafeAreaView edges={['bottom']} style={styles.page}>
+      <ScrollView contentContainerStyle={[styles.content, compact && styles.tight, smallCase && styles.smallCase, dock && styles.spread, desktop && styles.desktop]}>
+        <Panel style={[styles.case, { width: wide }]}>
+          <View style={[styles.display, { backgroundColor: colors[selected] }]}>
+            {scene && <Image resizeMode="stretch" source={scene.stage} style={styles.art} />}
+            {board ? (
+              <View style={styles.onBoard}>
+                <MiniBoard size={Math.min(wide - 44, compact ? 184 : 278)} board={INITIAL_BOARD} skin={selected} />
+              </View>
+            ) : (
+              <View style={[styles.pair, { height: pairHeight }]}>
+                {(['w', 'b'] as const).map(side => {
+                  const figure = <PieceImage skin={selected} piece={side + type} size={hero} />;
+                  return (
+                    <View key={side} style={styles.figure}>
+                      {scene ? (
+                        <View style={[styles.shadow, { width: hero * (type === 'P' ? 0.47 : 0.63), height: hero * 0.09 }]} />
+                      ) : <>
+                        <View style={[styles.halo, { width: hero, height: hero, borderRadius: hero / 2,
+                          backgroundColor: side === 'w' ? palette.blueLight : palette.redLight }]} />
+                        <View style={[styles.base, { width: hero * 0.82, backgroundColor: side === 'w' ? palette.blue : palette.red }]} />
+                      </>}
+                      {reduced ? figure : <Alive kind="bob" delay={side === 'w' ? 0 : 600}>{figure}</Alive>}
+                    </View>
+                  );
+                })}
+                <Text style={styles.caption}>{s.pieces[type]}</Text>
+              </View>
+            )}
+            <Text numberOfLines={1} style={[styles.heading, { fontSize: width < 360 ? 19 : 23 }, smallCase && styles.smallHeading]}>
+              {s.skins.names[selected]}
+            </Text>
+          </View>
+          {!board && (
+            <View style={styles.tray}>
+              {TYPES.map(id => (
+                <Pressable key={id} accessibilityRole="button" accessibilityLabel={s.pieces[id]}
+                  accessibilityState={{ selected: type === id }} onPress={() => setType(id)}
+                  style={[styles.piece, type === id && styles.chosen]}>
+                  <PieceImage skin={selected} piece={'w' + id} size={icon} />
+                </Pressable>
+              ))}
+            </View>
+          )}
+          <View style={styles.links}>
+            <Pressable style={styles.toggle} accessibilityRole="button" onPress={() => setBoard(!board)}>
+              <Text style={styles.link}>{board ? s.skins.pieces : s.skins.board} ›</Text>
+            </Pressable>
+            <View style={styles.divider} />
+            <Pressable style={styles.toggle} accessibilityRole="button"
+              onPress={() => router.push({ pathname: '/skin-trial', params: { id: selected } })}>
+              {scene && <Image source={scene.spark} style={styles.emblem} />}
+              <Text style={styles.link}>{s.skins.trial} ›</Text>
+            </Pressable>
+          </View>
+        </Panel>
+
+        <View style={[styles.catalog, short && styles.tightCatalog, { width: desktop ? Math.min(424, width - wide - 60) : wide }]}>
+          {rematch ? (
+            <Pressable accessibilityRole="button" accessibilityLabel={rematchLabel}
+              accessibilityHint={firstOpponent + ' · ' + s.stickers.rematch}
+              disabled={saving} style={({ pressed }) => [styles.medalRow, styles.rematch, pressed && styles.pressed]}
+              onPress={() => router.push({ pathname: '/campaign/[stage]',
+                params: { stage: rematch.stage.id, entry: 'medal', skin: rematch.skin } })}>
+              <PieceImage skin={selected} piece={opponentFor(rematch.stage).avatar} size={short ? 32 : 40} />
+              <View style={styles.rematchText}>
+                <Text style={[styles.rematchTitle, short && styles.smallNote]}>{firstOpponent}</Text>
+                <Text style={[styles.rematchLink, short && styles.smallNote]}>{rematchLabel}</Text>
+              </View>
+              <View style={[styles.medalTotal, short && styles.stackTotal]}>
+                <SkinMedal size={short ? 18 : 24} />
+                {count}
+              </View>
+            </Pressable>
+          ) : (
+            <View style={[styles.medalRow, medals > 0 && styles.medalSpace]} accessibilityLiveRegion="polite">
+              <SkinMedal size={short ? 19 : 24} />
+              <Text style={[styles.collection, short && styles.smallNote]}>{firstOpponent}</Text>
+              {count}
+            </View>
+          )}
+          <View style={[styles.grid, smallCase && styles.tightCatalog]}>
+            {SKINS.map(id => {
+              const active = selected === id;
+              const beaten = progress?.skinFirstWins[id];
+              return (
+                <Pressable key={id} accessibilityRole="button" accessibilityLabel={s.skins.names[id]}
+                  accessibilityHint={beaten ? s.skins.firstOpponent(s.league.opponents[beaten - 1]) : undefined}
+                  accessibilityState={{ selected: active }} onPress={() => select(id)}
+                  style={[styles.tile, active && styles.selected]}>
+                  <View style={[styles.portrait, { backgroundColor: colors[id] }]}>
+                    <PieceImage piece="wP" skin={id} size={cardSize} />
+                    {!!beaten && <View style={styles.medal}><SkinMedal size={short ? 19 : 24} /></View>}
+                    {skin === id && <Text style={styles.check}>✓</Text>}
+                    {id === 'grove' && !unlocked && <Text style={styles.lock}>🔒</Text>}
+                  </View>
+                  <Text style={[styles.name, width < 360 && styles.smallName, short && styles.shortName]}>{s.skins.names[id]}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+          {!dock && actions}
+        </View>
+      </ScrollView>
+      {dock && <View style={[styles.dock, { width: wide }]}>{actions}</View>}
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  page: { flex: 1, backgroundColor: palette.bg },
+  content: { width: '100%', alignItems: 'center', paddingVertical: 12, gap: 16 },
+  tight: { gap: 8, paddingVertical: 5 },
+  smallCase: { gap: 4, paddingVertical: 2 },
+  spread: { flexGrow: 1, justifyContent: 'space-evenly' },
+  desktop: { flexDirection: 'row', flexGrow: 1, justifyContent: 'center', alignItems: 'center', gap: 24 },
+  case: { overflow: 'hidden' },
+  display: { alignItems: 'center' },
+  art: { position: 'absolute', width: '100%', height: '100%', left: 0, top: 0 },
+  heading: { position: 'absolute', top: 6, textAlign: 'center', maxWidth: '96%' },
+  smallHeading: { top: 2, fontSize: 17 },
+  onBoard: { paddingTop: 39, paddingBottom: 10 },
+  pair: { flexDirection: 'row', alignSelf: 'stretch', alignItems: 'flex-end' },
+  figure: { flex: 1, alignItems: 'center', bottom: '15%' },
+  shadow: { position: 'absolute', bottom: '-1%', borderRadius: '50%', backgroundColor: 'rgba(46,42,58,0.15)' },
+  halo: { position: 'absolute', top: 0, borderWidth: 4, borderColor: palette.white },
+  base: { position: 'absolute', bottom: -4, height: '18%', borderRadius: '50%', borderWidth: 3, borderColor: palette.ink },
+  caption: { position: 'absolute', bottom: 4, alignSelf: 'center', left: '33%', width: '34%', fontSize: 15, textAlign: 'center' },
+  tray: { flexDirection: 'row', paddingHorizontal: 6, paddingTop: 6, gap: 3 },
+  piece: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 12, borderWidth: 2, borderColor: 'transparent' },
+  chosen: { borderColor: palette.ink, backgroundColor: palette.sunLight },
+  links: { flexDirection: 'row', alignItems: 'center' },
+  divider: { height: 20, width: 1, backgroundColor: palette.line },
+  toggle: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', minHeight: 44, paddingHorizontal: 4 },
+  link: { flexShrink: 1, color: '#225FA6', textAlign: 'center', fontSize: 16 },
+  emblem: { width: 20, height: 20, marginRight: 4 },
+  catalog: { gap: 10 },
+  tightCatalog: { gap: 4 },
+  medalRow: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 3 },
+  medalSpace: { minHeight: 44 },
+  medalTotal: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  stackTotal: { flexDirection: 'column', gap: 0 },
+  rematch: { minHeight: 44, paddingHorizontal: 8, paddingVertical: 3, backgroundColor: palette.sunLight, borderRadius: 13 },
+  pressed: { backgroundColor: palette.sun },
+  rematchText: { flex: 1 },
+  rematchTitle: { fontSize: 15 },
+  rematchLink: { fontSize: 15, color: '#225FA6' },
+  collection: { flex: 1, fontSize: 16 },
+  medalCount: { color: palette.mintDark, fontSize: 16 },
+  medal: { position: 'absolute', left: 3, top: 3, transform: [{ rotate: '-10deg' }] },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 8 },
+  tile: { width: '32%', overflow: 'hidden', alignItems: 'center', backgroundColor: palette.white, borderWidth: 2,
+    borderBottomWidth: 4, borderColor: palette.ink, borderRadius: 15 },
+  selected: { backgroundColor: palette.sun },
+  portrait: { width: '100%', alignItems: 'center', justifyContent: 'center', paddingVertical: 2 },
+  check: { position: 'absolute', right: 3, top: 3, color: palette.white, backgroundColor: palette.mintDark,
+    textAlign: 'center', width: 20, height: 20, borderRadius: 10, fontSize: 15, lineHeight: 20 },
+  lock: { position: 'absolute', right: 4, top: 4, fontSize: 14 },
+  name: { flexGrow: 1, paddingVertical: 4, paddingHorizontal: 1, fontSize: 15, textAlign: 'center' },
+  smallName: { fontSize: 13 },
+  shortName: { fontSize: 12, paddingVertical: 2 },
+  note: { fontSize: 15, textAlign: 'center', color: '#534F62' },
+  smallNote: { fontSize: 13 },
+  action: { gap: 6 },
+  opponent: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
+  rivalName: { flexShrink: 1, fontSize: 15 },
+  buttons: { flexDirection: 'row', gap: 8 },
+  album: { flex: 1, minHeight: 44, paddingHorizontal: 4 },
+  play: { flex: 1.9, minHeight: 44, paddingHorizontal: 4 },
+  dock: { alignSelf: 'center', paddingVertical: 6 },
+  inUse: { color: palette.mintDark },
+});

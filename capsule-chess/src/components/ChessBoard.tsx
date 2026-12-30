@@ -1,12 +1,14 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Animated, Easing, Platform, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { Animated, Easing, Image, Platform, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { type Move, BOARD_SIZE, getGameStatus, getLegalMovesForPiece } from '../engine/chessEngine';
 import { feedback } from '../feedback/feedback';
 import { moveFeedbackKind } from '../feedback/moveKind';
 import { useStrings } from '../i18n/LanguageProvider';
 import { palette } from '../theme';
 import { Text } from '../ui/Text';
-import { PieceImage } from '../ui/PieceImage';
+import { PieceImage, usePieceSkin } from '../ui/PieceImage';
+import { skinScene } from '../ui/skinScenes';
+import { useReducedMotion } from '../ui/useReducedMotion';
 import { currentBoardTheme } from '../ui/boardThemes';
 import { fonts } from '../ui/fonts';
 
@@ -19,7 +21,6 @@ const USE_NATIVE_DRIVER = Platform.OS !== 'web';
 const BREATH_MS = 1700; // 기물이 숨 쉬듯 살짝 오르내리는 주기의 절반
 const BURST_MS = 520; // 잡을 때 반짝이가 터지는 시간
 const STAMP_HOLD_MS = 750; // "체크!" 도장이 머무는 시간 (체크메이트는 계속)
-const SPARKS = 8;
 
 type Square = { r: number; c: number };
 type Board = (string | null)[][];
@@ -34,6 +35,7 @@ type Props = {
   markers?: Square[]; // 튜토리얼 ★ 표시
   hint?: Square | null; // 퍼즐 힌트: 움직일 기물을 빛나게
   pointer?: Square | null; // 첫 배틀 가이드: 이 칸을 손가락으로 가리키며 빛나게
+  comparison?: { threat?: Move }; // 한 수 연습 비교에서는 도장 없이 다음 공격을 표시
   onSelect?: (square: Square | null) => void; // 기물을 고르거나 선택을 풀 때 (가이드가 다음 칸을 가리키도록)
 };
 
@@ -43,8 +45,11 @@ type Slide = { move: Move; mover: string; captured: string | null };
 type Stamp = { key: number; final: boolean };
 
 // 탭으로 기물 선택 → 이동. 남는 공간에 맞춰 크기가 정해짐 (최대 400)
-export function ChessBoard({ board, sideToMove, interactive, lastMove, checkedKing, onMove, markers = [], hint = null, pointer = null, onSelect }: Props) {
+export function ChessBoard({ board, sideToMove, interactive, lastMove, checkedKing, onMove, markers = [], hint = null, pointer = null, comparison, onSelect }: Props) {
   const strings = useStrings();
+  const scene = skinScene(usePieceSkin().skin);
+  const sparks = scene ? 5 : 8;
+  const reduced = useReducedMotion();
   const [selected, setSelected] = useState<Square | null>(null);
   const [targets, setTargets] = useState<Square[]>([]);
   const [size, setSize] = useState(MAX_BOARD_SIZE);
@@ -79,7 +84,7 @@ export function ChessBoard({ board, sideToMove, interactive, lastMove, checkedKi
 
   // 가이드 손가락이 콕콕 누르듯 위아래로 움직임
   useEffect(() => {
-    if (!pointer) return;
+    if (!pointer || reduced) return;
     const loop = Animated.loop(
       Animated.sequence([
         Animated.timing(bounce, { toValue: 1, duration: 380, easing: Easing.out(Easing.quad), useNativeDriver: USE_NATIVE_DRIVER }),
@@ -88,7 +93,7 @@ export function ChessBoard({ board, sideToMove, interactive, lastMove, checkedKi
     );
     loop.start();
     return () => loop.stop();
-  }, [pointer?.r, pointer?.c]);
+  }, [pointer?.r, pointer?.c, reduced]);
   useEffect(
     () => () => {
       clearTimeout(slideTimer.current);
@@ -99,6 +104,7 @@ export function ChessBoard({ board, sideToMove, interactive, lastMove, checkedKi
 
   // 판 위의 몬스터들이 살아 있는 것처럼 번갈아 살짝 숨 쉬기
   useEffect(() => {
+    if (reduced) return;
     const loop = Animated.loop(
       Animated.sequence([
         Animated.timing(breath, { toValue: 1, duration: BREATH_MS, easing: Easing.inOut(Easing.sin), useNativeDriver: USE_NATIVE_DRIVER }),
@@ -107,7 +113,7 @@ export function ChessBoard({ board, sideToMove, interactive, lastMove, checkedKi
     );
     loop.start();
     return () => loop.stop();
-  }, []);
+  }, [reduced]);
 
   const later = (fn: () => void, ms: number) => {
     effectTimers.current.push(setTimeout(fn, ms));
@@ -151,8 +157,8 @@ export function ChessBoard({ board, sideToMove, interactive, lastMove, checkedKi
 
         // 착지하는 순간에 맞춰 잡기 반짝이와 체크 도장
         const square = { r: lastMove.toR, c: lastMove.toC };
-        if (captured) later(() => playBurst(square), SLIDE_MS * 0.8);
-        if (checkedKing) {
+        if (captured && !reduced) later(() => playBurst(square), SLIDE_MS * 0.8);
+        if (checkedKing && !comparison) {
           const victim = board[checkedKing.r][checkedKing.c]?.[0] as 'w' | 'b' | undefined;
           const mate = !!victim && getGameStatus(victim, board) === 'checkmate';
           later(() => playStamp({ key: Date.now(), final: mate }), SLIDE_MS + 60);
@@ -258,6 +264,7 @@ export function ChessBoard({ board, sideToMove, interactive, lastMove, checkedKi
           </View>
         ))}
 
+        {comparison?.threat && <ThreatArrow move={comparison.threat} cell={cellSize} />}
         {pointer && (
           <Animated.View
             style={[
@@ -278,6 +285,7 @@ export function ChessBoard({ board, sideToMove, interactive, lastMove, checkedKi
             <Animated.View
               style={[
                 styles.burstRing,
+                scene && { borderColor: scene.ring },
                 {
                   width: cellSize * 0.9,
                   height: cellSize * 0.9,
@@ -287,27 +295,28 @@ export function ChessBoard({ board, sideToMove, interactive, lastMove, checkedKi
                 },
               ]}
             />
-            {Array.from({ length: SPARKS }, (_, i) => {
-              const angle = (i / SPARKS) * Math.PI * 2;
-              const reach = cellSize * 0.75;
+            {Array.from({ length: sparks }, (_, i) => {
+              const angle = (i / sparks) * Math.PI * 2;
+              const reach = cellSize * (scene && i % 2 ? 0.85 : 0.75);
+              const diameter = cellSize * (i % 2 ? 0.27 : 0.34);
               return (
-                <Animated.Text
+                <Animated.View
                   key={i}
                   style={[
-                    styles.spark,
+                    styles.particle,
                     {
-                      fontSize: cellSize * (i % 2 ? 0.22 : 0.3),
-                      color: i % 3 === 0 ? palette.white : palette.sun,
                       opacity: burst.interpolate({ inputRange: [0, 0.6, 1], outputRange: [1, 1, 0] }),
                       transform: [
                         { translateX: burst.interpolate({ inputRange: [0, 1], outputRange: [0, Math.cos(angle) * reach] }) },
                         { translateY: burst.interpolate({ inputRange: [0, 1], outputRange: [0, Math.sin(angle) * reach] }) },
+                        { rotate: burst.interpolate({ inputRange: [0, 1], outputRange: ['0deg', (scene ? i * 12 - 24 : 0) + 'deg'] }) },
                       ],
                     },
                   ]}
                 >
-                  ✦
-                </Animated.Text>
+                  {scene ? <Image source={scene.spark} style={{ width: diameter, height: diameter }} />
+                    : <Text style={[styles.spark, { fontSize: diameter, color: i % 3 === 0 ? palette.white : palette.sun }]}>✦</Text>}
+                </Animated.View>
               );
             })}
           </View>
@@ -375,6 +384,25 @@ export function ChessBoard({ board, sideToMove, interactive, lastMove, checkedKi
   );
 }
 
+// 양 끝 기물의 얼굴을 가리지 않게 칸 중심에서 조금 띄워 그린다.
+function ThreatArrow({ move, cell }: { move: Move; cell: number }) {
+  const { fromC, fromR, toC, toR } = move;
+  const dx = toC - fromC, dy = toR - fromR;
+  const width = (Math.hypot(dx, dy) - 0.58) * cell;
+  return (
+    <View aria-hidden style={styles.threat}>
+      <View style={[styles.target, { width: cell - 2, height: cell - 2, top: toR * cell + 1, left: toC * cell + 1 }]} />
+      <View style={{ position: 'absolute', width, height: 20,
+        left: ((fromC + toC + 1) * cell - width) / 2, top: (fromR + toR + 1) * cell / 2 - 10,
+        transform: [{ rotate: `${Math.atan2(dy, dx)}rad` }] }}>
+        <View style={styles.shaft} />
+        <View style={styles.tip} />
+        <View style={[styles.tip, styles.tipFill]} />
+      </View>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   area: { flex: 1, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center', marginVertical: 12 },
   // 잉크색 굵은 외곽선 + 두꺼운 아래 테두리 (장난감 판처럼)
@@ -382,6 +410,13 @@ const styles = StyleSheet.create({
   row: { flex: 1, flexDirection: 'row' },
   cell: { flex: 1, justifyContent: 'center', alignItems: 'center', position: 'relative' },
   lastMoveCell: { backgroundColor: palette.sunLight },
+  threat: { position: 'absolute', top: 0, left: 0, bottom: 0, right: 0, pointerEvents: 'none', zIndex: 5 },
+  target: { position: 'absolute', borderWidth: 3, borderColor: palette.redDark, borderRadius: 9 },
+  shaft: { position: 'absolute', left: 0, right: 10, top: 5, height: 10, backgroundColor: palette.redDark,
+    borderRadius: 5, borderWidth: 2, borderColor: palette.white },
+  tip: { position: 'absolute', right: 0, width: 0, height: 0, borderLeftWidth: 15, borderTopWidth: 10, borderBottomWidth: 10,
+    borderColor: 'transparent', borderLeftColor: palette.white },
+  tipFill: { top: 3, right: 3, borderLeftWidth: 11, borderTopWidth: 7, borderBottomWidth: 7, borderLeftColor: palette.redDark },
   checkCell: { backgroundColor: palette.coralLight },
   selectedCell: { backgroundColor: palette.sun },
   hintCell: { borderWidth: 4, borderColor: palette.star, backgroundColor: palette.butterLight },
@@ -397,7 +432,8 @@ const styles = StyleSheet.create({
   pointer: { position: 'absolute', zIndex: 20, pointerEvents: 'none' },
   burst: { position: 'absolute', alignItems: 'center', justifyContent: 'center', zIndex: 15, pointerEvents: 'none' },
   burstRing: { position: 'absolute', borderWidth: 4, borderColor: palette.sun },
-  spark: { position: 'absolute', fontFamily: fonts.number },
+  particle: { position: 'absolute' },
+  spark: { fontFamily: fonts.number },
   stampLayer: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', zIndex: 25, pointerEvents: 'none' },
   stamp: { backgroundColor: palette.red, borderWidth: 4, borderBottomWidth: 7, borderColor: palette.ink, borderRadius: 18, paddingHorizontal: 18, paddingVertical: 4 },
   stampFinal: { backgroundColor: palette.sun },

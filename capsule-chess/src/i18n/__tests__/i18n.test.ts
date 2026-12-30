@@ -61,6 +61,7 @@ describe('i18n', () => {
   it('keeps the same number of league opponents and lesson texts everywhere', () => {
     for (const dictionary of Object.values(TRANSLATIONS)) {
       expect(dictionary.league.opponents).toHaveLength(ko.league.opponents.length);
+      expect(new Set(dictionary.stickers.taunts).size).toBe(ko.league.opponents.length);
       expect(dictionary.league.capsuleNames).toHaveLength(ko.league.capsuleNames.length);
       expect(dictionary.rules.diffs).toHaveLength(ko.rules.diffs.length);
     }

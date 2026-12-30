@@ -1,17 +1,22 @@
-import { router } from 'expo-router';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { router, useFocusEffect } from 'expo-router';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { track } from '../src/analytics';
 import { nextStageId } from '../src/campaign/stages';
 import { ChessBoard } from '../src/components/ChessBoard';
+import { MiniBoard } from '../src/components/MiniBoard';
 import { ResultModal } from '../src/components/ResultModal';
+import { StreakTrack } from '../src/components/StreakTrack';
 import { MODAL_SWAP_MS, ShareCardModal } from '../src/components/ShareCard';
+import { AVAILABLE_PUZZLES } from '../src/demo/edition';
+import { resumePuzzle } from '../src/game/puzzleCheckpoint';
 import { usePuzzle } from '../src/game/usePuzzle';
 import { useStrings } from '../src/i18n/LanguageProvider';
 import { enableDailyReminder, isReminderSupported } from '../src/notifications';
-import { getDailyPuzzle } from '../src/puzzles/daily';
-import { type Progress, currentStreak, loadProgress, recordDailySolve } from '../src/storage/progress';
+import { type DailyPuzzle, dailyPuzzleForKey } from '../src/puzzles/daily';
+import { type PracticePuzzle, getPracticePuzzle, nextPracticeNumber, warmupNumber } from '../src/puzzles/practice';
+import { type Progress, currentStreak, loadLatestProgress, recordDailySolve, saveDailyCheckpoint } from '../src/storage/progress';
 import { DEFAULT_SETTINGS, type Settings, loadSettings, updateSettings } from '../src/storage/settings';
 import { isReviewStreak, requestReviewLater } from '../src/review';
 import { palette } from '../src/theme';
@@ -21,28 +26,75 @@ import { GameButton } from '../src/ui/GameButton';
 import { MascotFace } from '../src/ui/MascotFace';
 import { Panel } from '../src/ui/Panel';
 import { Text } from '../src/ui/Text';
+import { streakReward } from '../src/ui/boardThemes';
 import { useDelayedFlag } from '../src/ui/useDelayedFlag';
-import { formatCountdown, msUntilNextDay } from '../src/utils/date';
+import { useLocalDay, useMidnightCountdown } from '../src/utils/useLocalDay';
 
 export default function DailyScreen() {
+  const today = useLocalDay();
+  const puzzle = useMemo(() => dailyPuzzleForKey(today), [today]);
+  const [loaded, setLoaded] = useState<{ dateKey: string; progress: Progress } | null>(null);
+
+  // 도장에서 돌아오면 다음 문제만 갱신한다. 오늘 두던 판은 날짜가 바뀔 때만 새로 만든다.
+  useFocusEffect(useCallback(() => {
+    let active = true;
+    loadLatestProgress().then(progress => {
+      if (active) setLoaded({ dateKey: today, progress });
+    });
+    return () => { active = false; };
+  }, [today]));
+
+  if (loaded?.dateKey !== today) return null;
+  return <DailyPlay key={today} puzzle={puzzle} initial={loaded.progress} />;
+}
+
+function OneMorePuzzle({ puzzle, onPress }: { puzzle: PracticePuzzle; onPress: () => void }) {
+  const s = useStrings();
+  const title = s.practice.puzzleTitle(puzzle.number);
+  const goal = s.daily.mateIn(puzzle.mateIn);
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={s.practice.oneMore}
+      accessibilityHint={title + ' · ' + goal} onPress={onPress}
+      style={({ pressed }) => [styles.oneMore, pressed && styles.pressed]}>
+      <View style={styles.previewBoard} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        <MiniBoard board={puzzle.board} size={64} />
+      </View>
+      <View style={styles.headerBody}>
+        <Text style={styles.action}>{s.practice.oneMore}</Text>
+        <Text style={styles.previewText}>{title}</Text>
+        <Text style={styles.previewText}>{goal}</Text>
+      </View>
+      <Text style={styles.arrow}>›</Text>
+    </Pressable>
+  );
+}
+
+function DailyPlay({ puzzle, initial }: { puzzle: DailyPuzzle; initial: Progress }) {
   const strings = useStrings();
-  const puzzle = useMemo(() => getDailyPuzzle(), []);
+  const compact = useWindowDimensions().height < 680;
+  const record = initial.daily.records[puzzle.dateKey];
+  const completed = record?.solved ? record : undefined;
+  const [resume] = useState(() => completed ? null : resumePuzzle(puzzle, initial.daily.pending));
   const [showResult, setShowResult] = useState(false);
   const [showShare, setShowShare] = useState(false);
-  const [progress, setProgress] = useState<Progress | null>(null);
+  const [progress, setProgress] = useState(initial);
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
-  const [countdown, setCountdown] = useState(() => formatCountdown(msUntilNextDay(new Date())));
+  const mounted = useRef(true);
   const shareTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const reviewTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   const play = usePuzzle({
     board: puzzle.board,
     mateIn: puzzle.mateIn,
+    completed,
+    resume,
+    onCheckpoint: checkpoint => saveDailyCheckpoint({ ...checkpoint, dateKey: puzzle.dateKey }),
     onHint: () => track('daily_hint', { number: puzzle.number }),
     onWrong: attempt => track('daily_wrong', { number: puzzle.number, attempt }),
     onSolved: (attempts, hints) => {
       track('daily_solved', { number: puzzle.number, attempts, hints });
       recordDailySolve(puzzle.dateKey, attempts, hints).then(saved => {
+        if (!mounted.current) return;
         setProgress(saved);
         setShowResult(true);
         if (isReviewStreak(currentStreak(saved, puzzle.dateKey))) reviewTimer.current = requestReviewLater('streak');
@@ -50,31 +102,40 @@ export default function DailyScreen() {
     },
   });
   const { solved, attempts, hints, setMessage } = play;
+  const countdown = useMidnightCountdown(solved);
   // 체크메이트 도장을 보고 나서 결과 창
   const resultVisible = useDelayedFlag(showResult, 1000);
+  const nextPuzzle = useMemo(() => {
+    if (!solved) return;
+    const n = nextPracticeNumber(initial.practice, AVAILABLE_PUZZLES);
+    return n ? getPracticePuzzle(n) : undefined;
+  }, [initial.practice, solved]);
+  const openPractice = (id: number, fromDaily: '1' | 'warmup') => {
+    clearTimeout(reviewTimer.current);
+    setShowResult(false);
+    router.push({ pathname: '/practice/[id]', params: { id, fromDaily } });
+  };
+  const oneMore = nextPuzzle && <OneMorePuzzle puzzle={nextPuzzle} onPress={() => openPractice(nextPuzzle.number, '1')} />;
 
   useEffect(() => {
-    loadProgress().then(saved => {
-      setProgress(saved);
-      const record = saved.daily.records[puzzle.dateKey];
-      track('daily_open', { number: puzzle.number, solved: !!record?.solved });
-      if (record?.solved) play.restoreSolved(record.attempts, record.hints ?? 0);
-    });
+    mounted.current = true;
+    track('daily_open', { number: puzzle.number, solved: !!completed });
     loadSettings().then(setSettings);
     return () => {
+      mounted.current = false;
       clearTimeout(shareTimer.current);
       clearTimeout(reviewTimer.current);
     };
   }, []);
 
-  // 다 풀었으면 다음 퍼즐까지 남은 시간을 1초마다 갱신
-  useEffect(() => {
-    if (!solved) return;
-    const tick = setInterval(() => setCountdown(formatCountdown(msUntilNextDay(new Date()))), 1000);
-    return () => clearInterval(tick);
-  }, [solved]);
-
-  const streak = progress ? currentStreak(progress, puzzle.dateKey) : 0;
+  const streak = currentStreak(progress, puzzle.dateKey);
+  const { earned } = streakReward(progress.achievements, initial.achievements);
+  const equipReward = async () => {
+    if (!earned) return;
+    const id = earned.theme.id;
+    setSettings(await updateSettings({ boardTheme: id }));
+    track('theme_select', { id });
+  };
 
   // 결과 카드 미리보기를 열어 이미지나 텍스트로 공유
   // 결과 창이 닫히는 애니메이션이 끝난 뒤 공유 창을 띄움 (iOS는 두 창을 동시에 띄우지 못함)
@@ -97,11 +158,13 @@ export default function DailyScreen() {
   };
 
   const continueCampaign = () => {
-    const next = progress ? nextStageId(progress.campaign) : 1;
+    const next = nextStageId(progress.campaign);
     router.push(next ? `/campaign/${next}` : '/campaign');
   };
 
-  const askReminder = solved && isReminderSupported && !settings.reminderEnabled && !settings.reminderPromptDismissed;
+  // 마지막 수와 도장이 보일 때는 같은 판 크기를 유지한다. 결과 창을 닫은 뒤에만 아래 동작을 바꾼다.
+  const finished = solved && !!progress.daily.records[puzzle.dateKey]?.solved && !showResult;
+  const askReminder = finished && isReminderSupported && !settings.reminderEnabled && !settings.reminderPromptDismissed;
 
   useEffect(() => {
     if (askReminder) track('reminder_prompt', { action: 'shown' });
@@ -130,19 +193,19 @@ export default function DailyScreen() {
         hint={play.hintSquare}
       />
 
-      <View style={styles.column}>
-        <DialogBox text={play.message ?? (solved ? strings.daily.alreadySolved : strings.daily.instruction)} />
-        {solved ? (
+      <ScrollView style={styles.controls} contentContainerStyle={[styles.column, compact && styles.tight]} bounces={false}>
+        {finished ? (
           <>
+            <Text style={styles.done}>{play.message ?? strings.daily.alreadySolved}</Text>
             <Text style={styles.countdown}>{strings.daily.nextPuzzleIn(countdown)}</Text>
+            {oneMore}
             <View style={styles.row}>
-              <GameButton label={strings.daily.share} onPress={share} style={styles.flex} />
-              <GameButton label={strings.daily.continueCampaign} onPress={continueCampaign} variant="white" style={styles.flex} />
+              <GameButton label={strings.daily.share} onPress={share} variant={oneMore ? 'white' : 'sun'} size="sm" style={styles.flex} />
+              <GameButton label={strings.daily.continueCampaign} onPress={continueCampaign} variant="white" size="sm" style={styles.flex} />
             </View>
-            {/* 하루 한 판이 아쉬운 사람에게: 퍼즐 도장 */}
-            <Pressable onPress={() => router.push('/practice')} hitSlop={8}>
+            {!oneMore && <Pressable accessibilityRole="button" onPress={() => router.push('/practice')} hitSlop={8}>
               <Text style={styles.more}>{strings.practice.morePuzzles} ›</Text>
-            </Pressable>
+            </Pressable>}
             {askReminder && (
               <Panel style={styles.reminder}>
                 <Text style={styles.reminderTitle}>{strings.daily.reminderTitle}</Text>
@@ -156,17 +219,19 @@ export default function DailyScreen() {
           </>
         ) : (
           <>
+            <DialogBox text={solved ? strings.daily.alreadySolved : play.message ?? strings.daily.instruction} compact={compact} />
             <GameButton label={strings.daily.hint} onPress={play.showHint} variant="white" disabled={!play.canHint} />
             <Pressable
               accessibilityRole="button"
+              disabled={solved}
               style={styles.practiceLink}
-              onPress={() => router.push('/practice/1')}
+              onPress={() => openPractice(warmupNumber(initial.practice, AVAILABLE_PUZZLES, puzzle.number), 'warmup')}
             >
               <Text style={styles.more}>{strings.daily.tryOneMove} ›</Text>
             </Pressable>
           </>
         )}
-      </View>
+      </ScrollView>
 
       <ShareCardModal
         visible={showShare}
@@ -179,14 +244,28 @@ export default function DailyScreen() {
       />
 
       <ResultModal
-        visible={resultVisible}
-        art={<MascotFace mood="happy" size={100} />}
+        visible={showResult && resultVisible}
+        art={<MascotFace mood="happy" size={compact ? 68 : 100} />}
         celebrate
         title={strings.daily.solved}
         detail={`${strings.daily.attempts(attempts)}${hints > 0 ? ` · 💡${hints}` : ''} · ${strings.daily.streak(Math.max(streak, 1))}`}
         detailColor={palette.ink}
-        primary={{ label: strings.daily.share, onPress: share }}
-        secondary={{ label: strings.daily.close, onPress: () => setShowResult(false) }}
+        extra={
+          <View style={styles.rewards}>
+            <StreakTrack streak={streak} achievements={progress.achievements} before={initial.achievements} celebrate={resultVisible} />
+            {earned && (
+              <GameButton
+                label={settings.boardTheme === earned.theme.id ? strings.themes.inUse : strings.themes.use}
+                disabled={settings.boardTheme === earned.theme.id}
+                variant="mint" size="sm" onPress={equipReward}
+              />
+            )}
+          </View>
+        }
+        primary={oneMore ?? { label: strings.daily.share, onPress: share }}
+        secondary={oneMore ? { label: strings.daily.share, onPress: share }
+          : { label: strings.daily.close, onPress: () => setShowResult(false) }}
+        link={oneMore ? { label: strings.daily.close, onPress: () => setShowResult(false) } : undefined}
       />
     </SafeAreaView>
   );
@@ -195,11 +274,22 @@ export default function DailyScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: palette.bg, alignItems: 'center', justifyContent: 'center', paddingTop: 6, paddingBottom: 16 },
   column: { alignSelf: 'stretch', width: '100%', maxWidth: 480, marginHorizontal: 'auto', paddingHorizontal: 14, gap: 10 },
+  controls: { flexGrow: 0, alignSelf: 'stretch', maxHeight: '60%' },
+  tight: { gap: 6 },
+  done: { textAlign: 'center', fontSize: 17 },
+  oneMore: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: palette.sun, borderRadius: 18,
+    paddingVertical: 7, paddingHorizontal: 10, borderWidth: 3, borderBottomWidth: 6, borderColor: palette.ink },
+  pressed: { marginTop: 3, borderBottomWidth: 3 },
+  action: { fontSize: 18, marginBottom: 2 },
+  previewBoard: { pointerEvents: 'none' },
+  previewText: { fontSize: 13, color: '#584215' },
+  arrow: { fontSize: 24 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, paddingVertical: 8 },
   headerBody: { flex: 1 },
   kicker: { fontSize: 14, color: '#7A5B00' },
   title: { fontSize: 22 },
   countdown: { fontSize: 15, color: palette.inkSoft, textAlign: 'center' },
+  rewards: { alignSelf: 'stretch', gap: 8 },
   more: { fontSize: 15, color: palette.blueDark, textAlign: 'center' },
   practiceLink: { alignSelf: 'center', justifyContent: 'center', minHeight: 44, paddingHorizontal: 12 },
   row: { flexDirection: 'row', gap: 10, justifyContent: 'center' },

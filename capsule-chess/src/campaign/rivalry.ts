@@ -1,0 +1,128 @@
+import { isShuffleOrder } from '../engine/shuffle';
+import type { Strings } from '../i18n';
+import { hasGoldBadge, STAGES_PER_CAPSULE } from './league';
+import { STAGES, type Stage } from './stages';
+
+export type LeagueOutcome = 'win' | 'lose' | 'draw';
+export type RivalRecord = {
+  wins: number;
+  draws: number;
+  losses: number;
+  streak: number;
+  last: LeagueOutcome;
+  shuffle: boolean;
+  crowned?: true;
+  lostOrder?: string; // 직전 결과가 셔플 패배일 때만 존재한다.
+};
+
+export const CROWN_STREAK = 3;
+
+// 예전 기록은 현재 연승으로만 판정한다. 총 승수만으로 과거 연승을 추측하지 않는다.
+export function hasCrown(record?: RivalRecord): boolean {
+  if (!record || record.wins < CROWN_STREAK) return false;
+  return record.streak >= CROWN_STREAK ||
+    (record.crowned === true && record.wins - record.streak >= CROWN_STREAK);
+}
+
+export function crownChance(record?: RivalRecord): boolean {
+  return record?.streak === CROWN_STREAK - 1 && !hasCrown(record);
+}
+
+export type GoldSticker = { stage: Stage; shiny: boolean; crowned: boolean };
+export type GoldRematch = { stage: Stage; goal: 'crown' | 'shiny' | 'streak' };
+export type GoldCollection = { stickers: GoldSticker[]; next: GoldRematch | null };
+export type VictoryCollection = GoldCollection & { justCompleted: boolean };
+type GoldProgress = {
+  campaign: Record<string, number>; shiny: Record<string, boolean>; rivals: Record<string, RivalRecord>;
+};
+
+// 앨범과 셔플 결과가 같은 기록을 쓴다. 금배지가 없을 때와 수집을 끝냈을 때를 구분한다.
+export function goldCollection({ campaign, shiny, rivals }: GoldProgress, capsuleId: number, limit: number): GoldCollection | null {
+  if (!hasGoldBadge(campaign, capsuleId)) return null;
+  const stages = STAGES.filter(stage => stage.world === capsuleId && stage.id <= limit);
+  if (stages.length !== STAGES_PER_CAPSULE) return null;
+
+  const stickers = stages.map(stage => ({
+    stage, shiny: !!shiny[stage.id], crowned: hasCrown(rivals[stage.id]),
+  }));
+  return { stickers, next: goldRematch(stickers, rivals) };
+}
+
+export function isCompleteSet(stickers?: GoldSticker[]) {
+  return stickers?.length === STAGES_PER_CAPSULE && stickers.every(item => item.shiny && item.crowned);
+}
+
+// 일반전에서도 마지막 왕관이나 별을 딸 수 있다. 이후 승리에서는 완성 안내를 반복하지 않는다.
+export function victoryCollection(
+  { before, after }: { before: GoldProgress; after: GoldProgress }, capsuleId: number, limit: number, showRematches: boolean,
+): VictoryCollection | null {
+  const collection = goldCollection(after, capsuleId, limit);
+  if (!collection) return null;
+  const justCompleted = isCompleteSet(collection.stickers) && !isCompleteSet(goldCollection(before, capsuleId, limit)?.stickers);
+  return showRematches || justCompleted ? { ...collection, justCompleted } : null;
+}
+
+// 한 번 이겨 왕관과 반짝 스티커를 함께 얻을 수 있는 상대가 먼저다.
+function goldRematch(stickers: GoldSticker[], rivals: Record<string, RivalRecord>): GoldRematch | null {
+  const chances = stickers.filter(item => crownChance(rivals[item.stage.id]));
+  const crown = chances.find(item => !item.shiny) ?? chances[0];
+  if (crown) return { stage: crown.stage, goal: 'crown' };
+  const sticker = stickers.find(item => !item.shiny);
+  if (sticker) return { stage: sticker.stage, goal: 'shiny' };
+
+  // 남은 왕관 중 가장 가까운 것부터 도전한다. 같은 연승이면 앞 단계를 유지한다.
+  const remaining = stickers.filter(item => !item.crowned).map(item => item.stage);
+  const [closest] = remaining.sort((a, b) => (rivals[b.id]?.streak ?? 0) - (rivals[a.id]?.streak ?? 0));
+  return closest ? { stage: closest, goal: 'streak' } : null;
+}
+
+export function goldGoalText(s: Strings, { stage, goal }: GoldRematch, progress: Pick<GoldProgress, 'shiny' | 'rivals'>) {
+  if (goal === 'shiny') return s.stickers.shuffleGoal;
+  if (goal === 'streak') return s.rivalry.crownRun(CROWN_STREAK - (progress.rivals[stage.id]?.streak ?? 0));
+  return progress.shiny[stage.id] ? s.rivalry.crownPoint : s.rivalry.crownAndShiny;
+}
+
+// 일반전과 셔플은 같은 상대다. 설욕전은 직전에 졌던 방식으로 시작한다.
+export function nextRecord(previous: RivalRecord | undefined, last: LeagueOutcome, shuffle: boolean, order?: string): RivalRecord {
+  const record: RivalRecord = {
+    wins: (previous?.wins ?? 0) + Number(last === 'win'),
+    draws: (previous?.draws ?? 0) + Number(last === 'draw'),
+    losses: (previous?.losses ?? 0) + Number(last === 'lose'),
+    streak: last === 'win' ? (previous?.streak ?? 0) + 1 : 0,
+    last,
+    shuffle,
+  };
+  if (hasCrown(previous) || record.streak >= CROWN_STREAK) record.crowned = true;
+  if (shuffle && last === 'lose' && isShuffleOrder(order)) record.lostOrder = order;
+  return record;
+}
+
+export function readRivals(saved: Record<string, unknown>) {
+  const rivals: Record<string, RivalRecord> = {};
+  for (const { id } of STAGES) {
+    const r = saved[id] as RivalRecord | undefined;
+    if (!r || typeof r.shuffle !== 'boolean' || ![r.wins, r.draws, r.losses, r.streak].every(n => Number.isSafeInteger(n) && n >= 0)) continue;
+    if (r.last === 'win' ? r.streak > 0 && r.streak <= r.wins
+      : r.streak === 0 && ((r.last === 'lose' && r.losses > 0) || (r.last === 'draw' && r.draws > 0))) {
+      const record = { ...r };
+      if (hasCrown(r)) record.crowned = true;
+      else delete record.crowned;
+      if (!r.shuffle || r.last !== 'lose' || !isShuffleOrder(r.lostOrder)) delete record.lostOrder;
+      rivals[id] = record;
+    }
+  }
+  return rivals;
+}
+
+export function rivalLine(s: Strings, index: number, record?: RivalRecord) {
+  if (!record) return s.stickers.taunts[index];
+  if (record.last === 'lose') return s.rivalry.challenge;
+  if (record.last === 'draw') return s.rivalry.tiebreak;
+  if (crownChance(record)) return s.rivalry.crownPoint;
+  return record.streak >= 2 ? s.rivalry.stopStreak(record.streak) : s.rivalry.remember;
+}
+
+export function scoreLine(s: Strings, record: RivalRecord) {
+  const score = s.rivalry.score(record.wins, record.draws, record.losses);
+  return record.streak >= 2 ? score + ' · ' + s.rivalry.streak(record.streak) : score;
+}

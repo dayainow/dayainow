@@ -30,7 +30,13 @@ export const isPracticeUnlocked = (solved: Record<string, unknown>, number: numb
   number === 1 || !!solved[number - 1];
 
 // 이어서 풀 퍼즐: 열려 있으면서 아직 못 푼 첫 번호 (다 풀었으면 null)
-export const nextPracticeNumber = (solved: Record<string, unknown>): number | null => {
-  for (let n = 1; n <= PRACTICE_COUNT; n++) if (!solved[n]) return n;
+export const nextPracticeNumber = (solved: Record<string, unknown>, limit = PRACTICE_COUNT): number | null => {
+  for (let n = 1; n <= Math.min(limit, PRACTICE_COUNT); n++) if (!solved[n]) return n;
   return null;
+};
+
+// 몸풀이는 1수 문제만 쓴다. 다 푼 뒤에는 날짜나 대결 횟수에 따라 복습할 문제를 바꾼다.
+export const warmupNumber = (solved: Record<string, unknown>, limit: number, round: number) => {
+  const end = Math.min(PRACTICE_SECTIONS[0].to, limit);
+  return nextPracticeNumber(solved, end) ?? 1 + ((round % end) + end) % end;
 };

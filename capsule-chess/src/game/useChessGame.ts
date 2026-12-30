@@ -27,6 +27,15 @@ export type Snapshot = {
   blueMoves: number;
 };
 
+export type ReviewStart = { position: Snapshot; history: Snapshot[] };
+
+// 무르기 뒤 다른 수를 둬도 처음 고른 승부처를 되살린다. 현재 판은 반복 횟수에 한 번만 센다.
+export function reviewStartAt(history: Snapshot[], index: number): ReviewStart | null {
+  const position = history[index];
+  if (position?.turn !== 'w' || isFinished(position.status)) return null;
+  return { position, history: history.slice(0, index) };
+}
+
 // 무르기로 돌아갈 기록 위치. AI 대전에서는 내 차례(블루)가 될 때까지 거슬러 올라감 (AI 수 + 내 수)
 export const undoTargetIndex = (history: Snapshot[], vsAi: boolean): number | null => {
   if (history.length === 0) return null;
@@ -87,12 +96,9 @@ export const useChessGame = ({ initialBoard = INITIAL_BOARD, ai }: { initialBoar
       if (best) move(best);
     }, 600);
     return () => clearTimeout(timer);
-  }, [board, turn, ai?.depth, ai?.blunder, isGameOver]);
+  }, [board, turn, ai?.depth, ai?.blunder, ai?.style, isGameOver]);
 
-  const undo = () => {
-    const index = undoTargetIndex(history, ai !== null);
-    if (index === null || isGameOver) return;
-    const snapshot = history[index];
+  const restore = (snapshot: Snapshot, previous: Snapshot[]) => {
     setBoard(snapshot.board);
     setTurn(snapshot.turn);
     setStatus(snapshot.status);
@@ -101,7 +107,20 @@ export const useChessGame = ({ initialBoard = INITIAL_BOARD, ai }: { initialBoar
     setLastCaptured(snapshot.lastCaptured);
     setLastPromoted(snapshot.lastPromoted);
     setBlueMoves(snapshot.blueMoves);
-    setHistory(history.slice(0, index));
+    setHistory(previous);
+  };
+
+  const undo = () => {
+    const index = undoTargetIndex(history, ai !== null);
+    if (index !== null && !isGameOver) restore(history[index], history.slice(0, index));
+  };
+
+  // 복기에서 고른 내 차례로 돌아간다. 이전 반복 횟수와 수 제한도 그 시점으로 복구한다.
+  const retryFrom = (start: ReviewStart) => {
+    if (!isGameOver || result?.winner === 'w' || start.position.turn !== 'w') return false;
+    restore(start.position, start.history);
+    setResult(null);
+    return true;
   };
 
   const reset = (nextBoard: Board = initialBoard) => {
@@ -135,6 +154,7 @@ export const useChessGame = ({ initialBoard = INITIAL_BOARD, ai }: { initialBoar
     history, // 매 수 직전 상태 (복기용)
     move,
     undo,
+    retryFrom,
     reset,
   };
 };

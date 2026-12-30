@@ -1,16 +1,17 @@
 import { Redirect, Stack, router, useLocalSearchParams } from 'expo-router';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { track } from '../../src/analytics';
 import { DemoGate } from '../../src/demo/DemoGate';
-import { DEMO_PUZZLES, FULL_GAME } from '../../src/demo/edition';
+import { DEMO_PUZZLES, DEMO_STAGES, FULL_GAME } from '../../src/demo/edition';
+import { getStage } from '../../src/campaign/stages';
 import { ChessBoard } from '../../src/components/ChessBoard';
 import { ResultModal } from '../../src/components/ResultModal';
 import { usePuzzle } from '../../src/game/usePuzzle';
 import { useStrings } from '../../src/i18n/LanguageProvider';
 import { type PracticePuzzle, getPracticePuzzle, isPracticeUnlocked } from '../../src/puzzles/practice';
-import { loadProgress, recordPracticeSolve } from '../../src/storage/progress';
+import { loadLatestProgress, recordPracticeSolve } from '../../src/storage/progress';
 import { palette } from '../../src/theme';
 import { Chip } from '../../src/ui/Chip';
 import { DialogBox } from '../../src/ui/DialogBox';
@@ -31,17 +32,35 @@ export default function PracticeRoute() {
 
 function PracticePlay({ puzzle }: { puzzle: PracticePuzzle }) {
   const strings = useStrings();
+  const { fromStage, fromDaily } = useLocalSearchParams<{ fromStage?: string; fromDaily?: string }>();
+  const stage = puzzle.mateIn === 1 ? getStage(Number(fromStage)) : undefined;
+  const dailyChain = fromDaily === '1';
+  const toDaily = dailyChain || fromDaily === 'warmup';
+  const firstMove = useRef(true);
+  const returnToBattle = stage && (FULL_GAME || stage.id <= DEMO_STAGES) ? {
+    label: strings.campaign.backToBattle,
+    onPress: () => {
+      track('practice_return', { stage: stage.id });
+      router.replace(`/campaign/${stage.id}`);
+    },
+  } : null;
   const [showResult, setShowResult] = useState(false);
-  const [alreadySolved, setAlreadySolved] = useState(false);
+  const [alreadySolved, setAlreadySolved] = useState<boolean | null>(null);
   const next = getPracticePuzzle(puzzle.number + 1);
   const nextIsAppOnly = !!next && next.number > DEMO_PUZZLES && !FULL_GAME;
-  const nextLabel = nextIsAppOnly ? strings.demo.morePuzzles : `${strings.practice.next} ▶`;
-  const openNext = () => {
-    if (!next) return;
-    const path = `/practice/${next.number}` as const;
-    if (nextIsAppOnly) router.push(path);
-    else router.replace(path);
+  const back = {
+    label: toDaily ? strings.screens.daily : strings.practice.list,
+    onPress: () => router.dismissTo(toDaily ? '/daily' : '/practice'),
   };
+  // 오늘의 퍼즐에서 시작한 연습은 다음 문제에서도 돌아갈 곳을 기억한다.
+  const forward = returnToBattle ?? (next && fromDaily !== 'warmup' && !(dailyChain && nextIsAppOnly) ? {
+    label: nextIsAppOnly ? strings.demo.morePuzzles : `${strings.practice.next} ▶`,
+    onPress: () => {
+      if (nextIsAppOnly) router.push(`/practice/${next.number}`);
+      else if (dailyChain) router.replace({ pathname: '/practice/[id]', params: { id: next.number, fromDaily: '1' } });
+      else router.replace(`/practice/${next.number}`);
+    },
+  } : null);
   // 체크메이트 도장을 보고 나서 결과 창
   const resultVisible = useDelayedFlag(showResult, 1000);
 
@@ -49,19 +68,26 @@ function PracticePlay({ puzzle }: { puzzle: PracticePuzzle }) {
     board: puzzle.board,
     mateIn: puzzle.mateIn,
     onSolved: (attempts, hints) => {
-      track('practice_solved', { number: puzzle.number, attempts, hints });
+      track('practice_solved', { number: puzzle.number, attempts, hints, dailyChain });
       recordPracticeSolve(puzzle.number, attempts, hints).then(() => setShowResult(true));
     },
   });
 
   useEffect(() => {
-    track('practice_open', { number: puzzle.number });
-    loadProgress().then(saved => {
-      // 순서를 건너뛰어 잠긴 퍼즐로 들어오면 목록으로
-      if (!isPracticeUnlocked(saved.practice, puzzle.number)) router.replace('/practice');
+    let active = true;
+    loadLatestProgress().then(saved => {
+      if (!active) return;
+      if (!isPracticeUnlocked(saved.practice, puzzle.number)) {
+        router.replace('/practice');
+        return;
+      }
+      track('practice_open', { number: puzzle.number });
       setAlreadySolved(!!saved.practice[puzzle.number]);
     });
-  }, []);
+    return () => { active = false; };
+  }, [puzzle.number]);
+
+  if (alreadySolved === null) return null;
 
   return (
     <SafeAreaView edges={['bottom']} style={styles.container}>
@@ -82,7 +108,11 @@ function PracticePlay({ puzzle }: { puzzle: PracticePuzzle }) {
         interactive={!play.solved && play.turn === 'w'}
         lastMove={play.lastMove}
         checkedKing={play.checkedKing}
-        onMove={play.handleMove}
+        onMove={move => {
+          if (firstMove.current && dailyChain) track('daily_practice_move', { number: puzzle.number });
+          firstMove.current = false;
+          play.handleMove(move);
+        }}
         hint={play.hintSquare}
       />
 
@@ -95,8 +125,8 @@ function PracticePlay({ puzzle }: { puzzle: PracticePuzzle }) {
         />
         {play.solved ? (
           <View style={styles.row}>
-            {next && <GameButton label={nextLabel} onPress={openNext} style={styles.flex} />}
-            <GameButton label={strings.practice.list} onPress={() => router.back()} variant="white" style={styles.flex} />
+            {forward && <GameButton {...forward} style={styles.flex} />}
+            <GameButton {...back} variant={forward ? 'white' : 'sun'} style={styles.flex} />
           </View>
         ) : (
           <GameButton label={strings.daily.hint} onPress={play.showHint} variant="white" disabled={!play.canHint} />
@@ -110,11 +140,7 @@ function PracticePlay({ puzzle }: { puzzle: PracticePuzzle }) {
         title={strings.practice.solved}
         detail={`${strings.daily.attempts(play.attempts)}${play.hints > 0 ? ` · 💡${play.hints}` : ''}`}
         detailColor={palette.ink}
-        primary={
-          next
-            ? { label: nextLabel, onPress: openNext }
-            : { label: strings.practice.list, onPress: () => router.back() }
-        }
+        primary={forward ?? back}
         secondary={{ label: strings.daily.close, onPress: () => setShowResult(false) }}
       />
     </SafeAreaView>

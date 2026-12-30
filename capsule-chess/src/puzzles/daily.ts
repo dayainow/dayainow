@@ -15,8 +15,9 @@ export const DAILY_EPOCH = '2026-10-01';
 export const dailyNumberFor = (dateKey: string): number => daysBetween(DAILY_EPOCH, dateKey) + 1;
 
 // 같은 날에는 전 세계 어디서나 같은 문제 (기기 현지 날짜 기준)
-export const getDailyPuzzle = (date: Date = new Date()): DailyPuzzle => {
-  const dateKey = toDateKey(date);
+export const getDailyPuzzle = (date: Date = new Date()): DailyPuzzle => dailyPuzzleForKey(toDateKey(date));
+
+export const dailyPuzzleForKey = (dateKey: string): DailyPuzzle => {
   const number = dailyNumberFor(dateKey);
   const puzzles = bank.puzzles;
   const index = (((number - 1) % puzzles.length) + puzzles.length) % puzzles.length;

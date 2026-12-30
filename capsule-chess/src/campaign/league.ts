@@ -15,6 +15,7 @@ export const CAPSULES: Capsule[] = [
 ];
 
 export const STAGES_PER_CAPSULE = 5;
+export const STARS_PER_CAPSULE = STAGES_PER_CAPSULE * 3;
 
 // 단계별 상대 얼굴 (레드 기물). 각 캡슐의 마지막 단계는 킹이 나오는 마스터전
 const AVATARS = ['P', 'N', 'B', 'R', 'K', 'N', 'B', 'R', 'Q', 'K', 'B', 'R', 'N', 'Q', 'K', 'R', 'Q', 'N', 'B', 'K'];
@@ -45,3 +46,26 @@ export const earnedBadges = (campaign: Record<string, number>): number[] =>
 // 이번 기록으로 새로 받은 배지 (없으면 null)
 export const newBadge = (before: Record<string, number>, after: Record<string, number>): number | null =>
   CAPSULES.find(c => !isCapsuleCleared(before, c.id) && isCapsuleCleared(after, c.id))?.id ?? null;
+
+// 금배지는 기존 배지의 모습만 바꾼다. 예전 기록도 별 개수로 바로 판정한다.
+export function capsuleStars(campaign: Record<string, number>, capsuleId: number): number {
+  let total = 0;
+  for (const stage of STAGES) {
+    if (stage.world !== capsuleId) continue;
+    const stars = campaign[stage.id];
+    if (Number.isInteger(stars) && stars >= 1 && stars <= 3) total += stars;
+  }
+  return total;
+}
+
+export const hasGoldBadge = (campaign: Record<string, number>, capsuleId: number): boolean =>
+  capsuleStars(campaign, capsuleId) === STARS_PER_CAPSULE;
+
+// 최단 기록이 남지 않은 예전 대국도 마지막 한 별에 도전할 수 있다.
+export function lastStarStage(campaign: Record<string, number>, capsuleId: number): Stage | undefined {
+  if (capsuleStars(campaign, capsuleId) !== STARS_PER_CAPSULE - 1) return undefined;
+  return STAGES.find(stage => stage.world === capsuleId && campaign[stage.id] === 2);
+}
+
+export const newGoldBadge = (before: Record<string, number>, after: Record<string, number>): number | null =>
+  CAPSULES.find(c => hasGoldBadge(after, c.id) && !hasGoldBadge(before, c.id))?.id ?? null;

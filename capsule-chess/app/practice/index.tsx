@@ -2,10 +2,11 @@ import { router, useFocusEffect } from 'expo-router';
 import React, { useCallback, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { DEMO_PUZZLES, FULL_GAME } from '../../src/demo/edition';
+import { AVAILABLE_PUZZLES as availableCount, FULL_GAME } from '../../src/demo/edition';
 import { useStrings } from '../../src/i18n/LanguageProvider';
-import { PRACTICE_COUNT, PRACTICE_SECTIONS, isPracticeUnlocked, nextPracticeNumber } from '../../src/puzzles/practice';
-import { type Progress, emptyProgress, loadProgress } from '../../src/storage/progress';
+import { PRACTICE_SECTIONS, isPracticeUnlocked, nextPracticeNumber } from '../../src/puzzles/practice';
+import { type Progress, emptyProgress, loadLatestProgress } from '../../src/storage/progress';
+import { HighlightsLink } from '../../src/components/HighlightsLink';
 import { palette } from '../../src/theme';
 import { GameButton } from '../../src/ui/GameButton';
 import { Panel } from '../../src/ui/Panel';
@@ -18,14 +19,12 @@ export default function PracticeScreen() {
 
   useFocusEffect(
     useCallback(() => {
-      loadProgress().then(setProgress);
+      loadLatestProgress().then(setProgress);
     }, [])
   );
 
-  const availableCount = FULL_GAME ? PRACTICE_COUNT : DEMO_PUZZLES;
   const solvedCount = Object.keys(progress.practice).filter(n => Number(n) <= availableCount).length;
-  const candidate = nextPracticeNumber(progress.practice);
-  const next = candidate && candidate <= availableCount ? candidate : null;
+  const next = nextPracticeNumber(progress.practice, availableCount);
 
   return (
     <SafeAreaView edges={['bottom']} style={styles.container}>
@@ -35,6 +34,7 @@ export default function PracticeScreen() {
           {next ? <GameButton label={`#${next} ▶`} onPress={() => router.push(`/practice/${next}`)} variant="white" size="sm" /> : null}
         </Panel>
 
+        <HighlightsLink items={progress.highlights} />
         {PRACTICE_SECTIONS.filter(section => section.from <= availableCount).map(section => {
           const end = Math.min(availableCount, section.to);
           return (

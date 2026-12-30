@@ -1,4 +1,5 @@
 export const BOARD_SIZE = 5;
+export const PIECE_VALUES: Record<string, number> = { P: 10, N: 30, B: 30, R: 50, Q: 90, K: 900 };
 
 export const INITIAL_BOARD: (string | null)[][] = [
   ['bR', 'bN', 'bB', 'bQ', 'bK'],

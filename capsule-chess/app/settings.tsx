@@ -6,11 +6,13 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { LANGUAGE_NAMES, type Language, type LanguagePreference } from '../src/i18n';
 import { useLanguage, useStrings } from '../src/i18n/LanguageProvider';
 import { track } from '../src/analytics';
+import { PLAYTEST, playtestSummary, resetSample } from '../src/playtest';
 import { feedback } from '../src/feedback/feedback';
 import { disableDailyReminder, enableDailyReminder, isReminderSupported } from '../src/notifications';
 import { resetProgress } from '../src/storage/progress';
 import { type Settings, getCachedSettings, loadSettings, updateSettings } from '../src/storage/settings';
 import { palette } from '../src/theme';
+import { PieceImage, usePieceSkin } from '../src/ui/PieceImage';
 import { Panel } from '../src/ui/Panel';
 import { Text } from '../src/ui/Text';
 
@@ -19,9 +21,11 @@ const LANGUAGES = Object.keys(LANGUAGE_NAMES) as Language[];
 
 export default function SettingsScreen() {
   const strings = useStrings();
+  const { skin, setSkin } = usePieceSkin();
   const { language, preference, setPreference } = useLanguage();
   const [savingLanguage, setSavingLanguage] = useState(false);
   const [privacyError, setPrivacyError] = useState(false);
+  const [sample, setSample] = useState('');
   // 실수로 지우지 않도록 두 번 눌러야 초기화 (확인 대화상자는 웹에서 동작하지 않음)
   const [resetState, setResetState] = useState<'idle' | 'confirming' | 'done'>('idle');
   const [settings, setSettings] = useState<Settings>(getCachedSettings);
@@ -32,6 +36,7 @@ export default function SettingsScreen() {
 
   useEffect(() => {
     loadSettings().then(setSettings);
+    if (PLAYTEST) playtestSummary().then(setSample).catch(() => {});
   }, []);
 
   const selectLanguage = async (next: LanguagePreference) => {
@@ -70,6 +75,11 @@ export default function SettingsScreen() {
       return;
     }
     await resetProgress();
+    setSkin('classic');
+    if (PLAYTEST) {
+      await resetSample();
+      setSample('');
+    }
     setResetState('done');
   };
 
@@ -107,6 +117,16 @@ export default function SettingsScreen() {
             />
           </View>
         </Panel>
+
+        <Pressable style={styles.cardWidth} accessibilityRole="button" onPress={() => router.push('/skins')}>
+          <Panel>
+            <View style={[styles.row, styles.rowLast]}>
+              <PieceImage piece="wQ" size={32} />
+              <Text style={[styles.label, { flex: 1 }]}>{strings.skins.title}</Text>
+              <Text style={[styles.value, { flexShrink: 1 }]}>{strings.skins.names[skin]} ›</Text>
+            </View>
+          </Panel>
+        </Pressable>
 
         <Pressable style={styles.cardWidth} accessibilityRole="button" onPress={() => router.push('/themes')}>
           <Panel>
@@ -153,7 +173,9 @@ export default function SettingsScreen() {
           {privacyError && <Text style={styles.linkError}>{strings.settings.privacyError}</Text>}
         </Panel>
 
+        {PLAYTEST && sample ? <Text selectable>{'Playtest · D0–D7\n' + sample}</Text> : null}
         <Pressable
+          accessibilityRole="button"
           style={[styles.resetButton, resetState === 'confirming' && styles.resetButtonConfirming]}
           onPress={handleReset}
           disabled={resetState === 'done'}

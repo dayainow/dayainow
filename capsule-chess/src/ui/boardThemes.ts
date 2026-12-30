@@ -15,6 +15,7 @@ export const BOARD_THEMES: BoardTheme[] = [
   { id: 'forest', light: '#F3F9E6', dark: '#BFE09A', unlock: 'first_win' },
   { id: 'ocean', light: '#EEF8FF', dark: '#A9D8F5', unlock: 'first_badge' },
   { id: 'candy', light: '#FFF2F7', dark: '#FFC9DF', unlock: 'streak_3' },
+  { id: 'aurora', light: '#CFFFF1', dark: '#BDA7F5', unlock: 'streak_7' },
   { id: 'wood', light: '#F7E7CC', dark: '#D9AE7C', unlock: 'stars_30' },
   { id: 'night', light: '#9EA4E0', dark: '#6B71BF', unlock: 'practice_10' },
   { id: 'gold', light: '#FFF7DA', dark: '#F4D46A', unlock: 'all_badges' },
@@ -32,3 +33,14 @@ export const isThemeUnlocked = (theme: BoardTheme, achievements: Record<string, 
 
 // 이 업적으로 열리는 판 (없으면 undefined)
 export const themeUnlockedBy = (achievement: string): BoardTheme | undefined => BOARD_THEMES.find(t => t.unlock === achievement);
+
+const streakBoards = [
+  { achievement: 'streak_3', theme: themeUnlockedBy('streak_3')! },
+  { achievement: 'streak_7', theme: themeUnlockedBy('streak_7')! },
+] as const;
+
+export const streakReward = (achievements: Record<string, string>, before = achievements) => {
+  const earned = streakBoards.find(b => achievements[b.achievement] && !before[b.achievement]);
+  const next = streakBoards.find(b => !achievements[b.achievement]);
+  return { earned, next };
+};

@@ -1,6 +1,6 @@
 import { router, useFocusEffect } from 'expo-router';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { track } from '../src/analytics';
 import { ChessBoard } from '../src/components/ChessBoard';
@@ -18,16 +18,14 @@ import {
   type RankedOutcome,
   SHUFFLE_FROM,
   nextTier,
-  opponentFor,
-  seasonKey,
+  rankedPreview,
   seasonNumber,
   tierFor,
   tierProgress,
-  usesShuffle,
 } from '../src/game/ranked';
 import { useChessGame } from '../src/game/useChessGame';
 import { useStrings } from '../src/i18n/LanguageProvider';
-import { type Progress, applySeason, emptyProgress, isRankedUnlocked, loadProgress, recordRankedResult, recordStat } from '../src/storage/progress';
+import { type Progress, applySeason, emptyProgress, isRankedUnlocked, loadLatestProgress, recordRankedResult, recordStat } from '../src/storage/progress';
 import { palette } from '../src/theme';
 import { Chip } from '../src/ui/Chip';
 import { DialogBox } from '../src/ui/DialogBox';
@@ -38,62 +36,69 @@ import { TeamPanel } from '../src/ui/TeamPanel';
 import { Text } from '../src/ui/Text';
 import { TierBadge } from '../src/ui/TierBadge';
 import { fonts } from '../src/ui/fonts';
+import { useLocalDay } from '../src/utils/useLocalDay';
 import { useDelayedFlag } from '../src/ui/useDelayedFlag';
 
 const MAX_POWER = powerOf(INITIAL_BOARD, 'w');
 const EVOLVE_DELAY = 420;
 const RESULT_DELAY_MS = 1100; // 체크메이트 도장을 보고 나서 결과 창
 
-type Match = { opponent: Opponent; shuffle: boolean; over: boolean };
-type MatchResult = { outcome: RankedOutcome; before: number; after: number };
+type Match = { opponent: Opponent; shuffle: boolean; revenge: boolean; over: boolean; gameNumber: number };
+type MatchResult = { outcome: RankedOutcome; before: number; after: number; canReview: boolean; comeback: boolean };
 
 // 캡슐 랭크: 로비(티어·점수·다음 상대) ↔ 랭크전 한 판. 무르기 없이, 결과에 따라 점수가 오르내림
 export default function RankedScreen() {
   const strings = useStrings();
+  const compact = useWindowDimensions().height < 660;
+  const column = [styles.column, compact && styles.compactColumn];
   const tierName = (rating: number) => strings.ranked.tiers[tierFor(rating).id];
   const [progress, setProgress] = useState<Progress>(emptyProgress);
   const [loaded, setLoaded] = useState(false);
-  const [opponent, setOpponent] = useState<Opponent | null>(null);
+  const [roll, setRoll] = useState(() => Math.random());
   const [match, setMatch] = useState<Match | null>(null);
   const [result, setResult] = useState<MatchResult | null>(null);
   const [confirmResign, setConfirmResign] = useState(false);
   const [evolving, setEvolving] = useState<'w' | 'b' | null>(null);
   const evolveTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const game = useChessGame({ ai: match && !match.over ? match.opponent.ai : null });
-  const review = useReview(game);
-  const resultReady = useDelayedFlag(!!result, game.isGameOver ? RESULT_DELAY_MS : 0);
+  const review = useReview(game, { drillOnLoss: true });
+  const resultReady = useDelayedFlag(!!match?.over && !!result, game.isGameOver ? RESULT_DELAY_MS : 0);
 
   // 시즌이 바뀌었으면 첫 판을 두기 전에도 바뀐 점수를 보여 줌 (저장은 첫 판 결과와 함께)
-  const season = seasonKey(new Date());
+  const season = useLocalDay().slice(0, 7);
   const ranked = applySeason(progress.ranked, season);
   const newSeason = progress.ranked.season !== null && progress.ranked.season !== season;
   const unlocked = isRankedUnlocked(progress);
   const tier = tierFor(ranked.rating);
   const next = nextTier(ranked.rating);
+  const { opponent, gain, winRating, promotion, shuffle, revenge } = rankedPreview(ranked.rating, ranked.games, roll, ranked.lastDefeat);
 
   useFocusEffect(
     useCallback(() => {
-      loadProgress().then(saved => {
+      let active = true;
+      loadLatestProgress().then(saved => {
+        if (!active) return;
         setProgress(saved);
         setLoaded(true);
       });
+      return () => { active = false; };
     }, [])
   );
-
-  // 점수가 정해지면 그 근처의 다음 상대를 미리 골라 로비에 보여 줌
-  useEffect(() => {
-    if (loaded && !match) setOpponent(opponentFor(ranked.rating));
-  }, [loaded, ranked.rating, match === null]);
 
   useEffect(() => () => clearTimeout(evolveTimer.current), []);
 
   const finish = (outcome: RankedOutcome) => {
     if (!match || match.over) return;
+    // 이전 결과는 창이 닫히는 동안 유지하고 다음 결과를 기록할 때 비운다.
+    setResult(null);
     setMatch({ ...match, over: true });
-    recordRankedResult(match.opponent.rating, outcome).then(change => {
-      setResult({ outcome, ...change });
-      loadProgress().then(setProgress);
-      track('ranked_end', { result: outcome, before: change.before, after: change.after, resigned: !game.isGameOver });
+    const resigned = !game.isGameOver;
+    recordRankedResult(match.opponent.rating, outcome, { resigned }).then(({ before, after, progress: saved }) => {
+      // 저장된 점수와 누적 판수로 다음 판을 준비한다. 복기·로비 복귀 때는 다시 뽑지 않는다.
+      setProgress(saved);
+      setRoll(Math.random());
+      setResult({ outcome, before, after, canReview: review.canOpen, comeback: match.revenge && outcome === 'win' });
+      track('ranked_end', { result: outcome, before, after, resigned, revenge: match.revenge });
     });
     if (outcome === 'win') feedback.win();
     else if (outcome === 'loss') feedback.lose();
@@ -107,22 +112,14 @@ export default function RankedScreen() {
     finish(winner === 'w' ? 'win' : winner === 'b' ? 'loss' : 'draw');
   }, [game.isGameOver]);
 
-  // 상대를 주면 그 상대와, 아니면 로비에 보이던 상대와 시작
-  const startMatch = (rival: Opponent = opponent ?? opponentFor(ranked.rating)) => {
-    const shuffle = usesShuffle(ranked.rating);
+  const startMatch = () => {
+    if (match && !match.over) return;
     clearTimeout(evolveTimer.current);
-    setResult(null);
     review.reset();
     setConfirmResign(false);
-    setMatch({ opponent: rival, shuffle, over: false });
+    setMatch({ opponent, shuffle, revenge, over: false, gameNumber: ranked.games + 1 });
     game.reset(shuffle ? shuffledBoard() : INITIAL_BOARD);
-    track('ranked_start', { rating: ranked.rating, opponent: rival.rating, shuffle });
-  };
-
-  const nextMatch = () => {
-    const rival = opponentFor(ranked.rating);
-    setOpponent(rival);
-    startMatch(rival);
+    track('ranked_start', { rating: ranked.rating, opponent: opponent.rating, shuffle, revenge });
   };
 
   const backToLobby = () => {
@@ -150,14 +147,40 @@ export default function RankedScreen() {
     }
   };
 
+  if (!loaded) return <View style={styles.container} />;
+
+  const preview = (
+    <View style={[styles.preview, promotion && styles.promotion]}>
+      <View style={styles.opponentRow}>
+        <View style={styles.opponentAvatar}>
+          <PieceImage piece={opponent.avatar} size={40} />
+        </View>
+        <View style={styles.opponentBody}>
+          <Text style={[styles.opponentLabel, revenge && styles.revengeLabel]}>
+            {revenge ? strings.rivalry.revenge : strings.ranked.nextOpponent}
+          </Text>
+          <View style={styles.opponentInfo}>
+            <Text style={styles.opponentName}>{strings.ranked.opponentName(tierName(opponent.rating))}</Text>
+            <Text style={styles.opponentRating}>{opponent.rating}</Text>
+          </View>
+        </View>
+      </View>
+      <Text style={styles.winTarget}>
+        {promotion ? strings.ranked.ifPromoted(strings.ranked.tiers[promotion], gain) : strings.ranked.ifWin(winRating, gain)}
+      </Text>
+    </View>
+  );
+
   if (!match) {
     return (
       <SafeAreaView edges={['bottom']} style={styles.container}>
-        <ScrollView contentContainerStyle={styles.lobby} showsVerticalScrollIndicator={false}>
-          <Panel style={styles.tierCard}>
-            <TierBadge tier={tier.id} size={104} dim={!unlocked} />
-            <Text style={styles.tierName}>{strings.ranked.tiers[tier.id]}</Text>
-            <Text style={styles.rating}>{ranked.rating}</Text>
+        <ScrollView style={styles.scroll} contentContainerStyle={[styles.lobby, compact && styles.compactLobby]} showsVerticalScrollIndicator={false}>
+          <Panel style={[styles.tierCard, compact && styles.compactCard]}>
+            <View style={[styles.tierHeading, compact && styles.compactHeading]}>
+              <TierBadge tier={tier.id} size={compact ? 64 : 104} dim={!unlocked} />
+              <Text style={[styles.tierName, compact && styles.smallName]}>{strings.ranked.tiers[tier.id]}</Text>
+              <Text style={[styles.rating, compact && styles.smallRating]}>{ranked.rating}</Text>
+            </View>
             <View style={styles.bar}>
               <View style={[styles.barFill, { width: `${Math.round(tierProgress(ranked.rating) * 100)}%`, backgroundColor: tier.color }]} />
             </View>
@@ -169,32 +192,19 @@ export default function RankedScreen() {
               <Chip label={strings.ranked.record(ranked.wins, ranked.losses, ranked.draws)} />
               <Chip label={strings.ranked.seasonBest(tierName(ranked.seasonPeak))} color={palette.sunLight} />
             </View>
+            {newSeason ? (
+              <Text style={styles.seasonNote}>
+                {strings.ranked.newSeason}
+                {progress.ranked.rating !== ranked.rating ? `  ${progress.ranked.rating} → ${ranked.rating}` : ''}
+              </Text>
+            ) : null}
           </Panel>
-
-          {newSeason ? (
-            <Panel color={palette.sunLight} style={styles.note}>
-              <Text style={styles.noteText}>{strings.ranked.newSeason}</Text>
-            </Panel>
-          ) : null}
 
           {unlocked ? (
             <>
-              {opponent ? (
-                <Panel style={styles.opponentCard}>
-                  <View style={styles.opponentAvatar}>
-                    <PieceImage piece={opponent.avatar} size={52} />
-                  </View>
-                  <View style={styles.opponentBody}>
-                    <Text style={styles.muted}>{strings.ranked.nextOpponent}</Text>
-                    <Text style={styles.opponentName} numberOfLines={1}>
-                      {strings.ranked.opponentName(tierName(opponent.rating))}
-                    </Text>
-                    <Text style={styles.opponentRating}>{opponent.rating}</Text>
-                  </View>
-                </Panel>
-              ) : null}
-              <Text style={styles.shuffleNote}>{usesShuffle(ranked.rating) ? strings.ranked.shuffleOn : strings.ranked.shuffleLater}</Text>
-              <GameButton label={strings.ranked.start} onPress={() => startMatch()} />
+              <Panel>{preview}</Panel>
+              <Text style={styles.shuffleNote}>{shuffle ? strings.ranked.shuffleOn : strings.ranked.shuffleLater}</Text>
+              <GameButton label={strings.ranked.start} onPress={startMatch} />
               <Text style={styles.rules}>{strings.ranked.rules}</Text>
             </>
           ) : (
@@ -208,7 +218,7 @@ export default function RankedScreen() {
     );
   }
 
-  const line = battleText(
+  const line = match.revenge && !game.lastMove ? strings.rivalry.challenge : battleText(
     strings,
     battleEvent({
       vsAi: true,
@@ -224,14 +234,19 @@ export default function RankedScreen() {
   );
   const crossedShuffle = result && result.before < SHUFFLE_FROM && result.after >= SHUFFLE_FROM;
   const tierChanged = result && tierFor(result.after).id !== tierFor(result.before).id;
+  const drill = review.drill;
+  const reviewLink = { label: strings.review.open, onPress: review.open };
   // 무승부로 끝난 판은 결과 창에서도 이유를 알려 줌
-  const drawReason = result?.outcome === 'draw' && game.isGameOver ? game.result?.drawReason : undefined;
+  const drawReason = result?.outcome === 'draw' ? game.result?.drawReason : undefined;
 
   return (
-    <SafeAreaView edges={['bottom']} style={styles.container}>
-      <View style={styles.column}>
+    <SafeAreaView edges={['bottom']} style={[styles.container, compact && styles.compact]}>
+      {/* 직전 판의 진화로 늘어난 전력을 새 판의 피해로 표시하지 않도록 팀과 판을 함께 초기화한다. */}
+      <View style={column}>
         <TeamPanel
+          key={match.gameNumber}
           side="b"
+          compact={compact}
           avatar={match.opponent.avatar}
           name={strings.ranked.opponentName(tierName(match.opponent.rating))}
           detail={`${match.opponent.rating}`}
@@ -242,6 +257,7 @@ export default function RankedScreen() {
       </View>
 
       <ChessBoard
+        key={match.gameNumber}
         board={game.board}
         sideToMove={game.turn}
         interactive={game.canPlayerMove && !match.over}
@@ -250,9 +266,11 @@ export default function RankedScreen() {
         onMove={handleMove}
       />
 
-      <View style={styles.column}>
+      <View style={column}>
         <TeamPanel
+          key={match.gameNumber}
           side="w"
+          compact={compact}
           avatar="wK"
           name={strings.battle.me}
           detail={`${ranked.rating}${match.shuffle ? ' · 🔀' : ''}`}
@@ -261,6 +279,7 @@ export default function RankedScreen() {
           active={game.turn === 'w' && !game.isGameOver}
         />
         <DialogBox
+          compact={compact}
           text={
             game.isGameOver && game.result?.drawReason
               ? strings.endings[game.result.drawReason]
@@ -281,28 +300,30 @@ export default function RankedScreen() {
       <EvolutionOverlay side={evolving} onClose={() => setEvolving(null)} />
 
       <ResultModal
-        visible={resultReady && !evolving && !review.hideResult}
-        art={<TierBadge tier={tierFor(result?.after ?? ranked.rating).id} size={92} />}
+        visible={match.over && resultReady && !evolving && !review.hideResult}
+        art={<TierBadge tier={tierFor(result?.after ?? ranked.rating).id} size={compact ? 62 : 92} />}
         celebrate={result?.outcome === 'win'}
-        title={result?.outcome === 'win' ? strings.ranked.win : result?.outcome === 'loss' ? strings.ranked.loss : strings.ranked.draw}
+        title={result?.comeback ? strings.rivalry.comeback : strings.ranked[result?.outcome ?? 'draw']}
         detail={result ? strings.ranked.change(result.before, result.after) : undefined}
         detailColor={result && result.after >= result.before ? palette.mintDark : palette.redDark}
         extra={
-          tierChanged || crossedShuffle || drawReason ? (
+          result ? (
             <View style={styles.extra}>
               {drawReason ? <Text style={styles.extraText}>{strings.endings[drawReason]}</Text> : null}
               {tierChanged ? (
                 <Text style={styles.extraTitle}>
-                  {result!.after > result!.before ? strings.ranked.tierUp(tierName(result!.after)) : strings.ranked.tierDown(tierName(result!.after))}
+                  {result.after > result.before ? strings.ranked.tierUp(tierName(result.after)) : strings.ranked.tierDown(tierName(result.after))}
                 </Text>
               ) : null}
               {crossedShuffle ? <Text style={styles.extraText}>{strings.ranked.shuffleUnlocked}</Text> : null}
+              {newSeason ? <Text style={styles.extraText}>{strings.ranked.season(seasonNumber(season))} · {ranked.rating}</Text> : null}
+              {preview}
             </View>
           ) : undefined
         }
-        primary={{ label: strings.ranked.next, onPress: nextMatch }}
+        primary={{ label: strings.ranked.next, onPress: startMatch }}
         secondary={{ label: strings.ranked.lobby, onPress: backToLobby }}
-        link={review.canOpen ? { label: strings.review.open, onPress: review.open } : undefined}
+        link={drill ? [{ label: strings.review.drill, onPress: drill.open }, reviewLink] : result?.canReview ? reviewLink : undefined}
       />
 
       <ReviewSheet
@@ -310,6 +331,8 @@ export default function RankedScreen() {
         timeline={review.data?.timeline ?? []}
         finalBoard={review.data?.finalBoard ?? game.board}
         source="ranked"
+        drill={review.data?.drill}
+        onNext={startMatch}
         onClose={review.close}
       />
     </SafeAreaView>
@@ -318,25 +341,39 @@ export default function RankedScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: palette.bg, alignItems: 'center', justifyContent: 'center', paddingTop: 6, paddingBottom: 16 },
+  compact: { paddingTop: 3, paddingBottom: 6 },
   column: { alignSelf: 'stretch', width: '100%', maxWidth: 480, marginHorizontal: 'auto', paddingHorizontal: 14, gap: 10 },
+  compactColumn: { paddingHorizontal: 8, gap: 6 },
+  scroll: { alignSelf: 'stretch' },
+  compactLobby: { paddingVertical: 6, gap: 8 },
   lobby: { flexGrow: 1, justifyContent: 'center', alignSelf: 'center', width: '100%', maxWidth: 460, paddingHorizontal: 16, paddingVertical: 14, gap: 12 },
   tierCard: { alignItems: 'center', paddingHorizontal: 16, paddingTop: 18, paddingBottom: 14, gap: 6 },
-  tierName: { fontSize: 28, marginTop: 4 },
+  compactCard: { paddingVertical: 8, paddingHorizontal: 10, gap: 4 },
+  tierHeading: { alignItems: 'center', gap: 6 },
+  compactHeading: { flexDirection: 'row', gap: 10 },
+  tierName: { fontSize: 28 },
+  smallName: { fontSize: 21, flexShrink: 1 },
   rating: { fontSize: 40, fontFamily: fonts.number, lineHeight: 46 },
+  smallRating: { fontSize: 30, lineHeight: 36 },
   bar: { alignSelf: 'stretch', height: 16, borderRadius: 8, borderWidth: 2.5, borderColor: palette.ink, backgroundColor: palette.white, overflow: 'hidden' },
   barFill: { height: '100%' },
   muted: { fontSize: 14, color: palette.inkSoft },
   chips: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 6, marginTop: 4 },
-  note: { paddingHorizontal: 14, paddingVertical: 10 },
-  noteText: { fontSize: 15, textAlign: 'center' },
-  opponentCard: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12 },
-  opponentAvatar: { width: 64, height: 64, borderRadius: 16, borderWidth: 2.5, borderColor: palette.ink, backgroundColor: palette.redLight, alignItems: 'center', justifyContent: 'center' },
-  opponentBody: { flex: 1, gap: 1 },
-  opponentName: { fontSize: 20 },
+  seasonNote: { fontSize: 15, textAlign: 'center', color: palette.mintDark },
+  preview: { alignSelf: 'stretch', padding: 10, gap: 6, backgroundColor: palette.panelInner, borderRadius: 14 },
+  promotion: { backgroundColor: palette.sunLight },
+  opponentRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
+  opponentAvatar: { width: 48, height: 48, borderRadius: 14, borderWidth: 2, borderColor: palette.ink, backgroundColor: palette.redLight, alignItems: 'center', justifyContent: 'center' },
+  opponentBody: { flexShrink: 1, gap: 1 },
+  opponentLabel: { fontSize: 13, color: palette.inkSoft },
+  revengeLabel: { alignSelf: 'flex-start', backgroundColor: palette.ink, color: palette.sunLight, borderRadius: 7, paddingHorizontal: 8, paddingVertical: 2 },
+  opponentInfo: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', columnGap: 8 },
+  opponentName: { fontSize: 17, flexShrink: 1 },
   opponentRating: { fontSize: 18, fontFamily: fonts.number, color: palette.redDark },
+  winTarget: { fontSize: 16, color: palette.mintDark, textAlign: 'center' },
   shuffleNote: { fontSize: 14, color: palette.inkSoft, textAlign: 'center' },
   rules: { fontSize: 13, color: palette.inkSoft, textAlign: 'center' },
-  extra: { alignItems: 'center', gap: 4, marginTop: 10 },
+  extra: { alignSelf: 'stretch', alignItems: 'center', gap: 6, marginTop: 10 },
   extraTitle: { fontSize: 19, textAlign: 'center' },
   extraText: { fontSize: 14, color: palette.inkSoft, textAlign: 'center' },
 });

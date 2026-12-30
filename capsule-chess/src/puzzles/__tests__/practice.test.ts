@@ -2,7 +2,7 @@ import { canForceMate, findMatingMoves } from '../../engine/mateSolver';
 import { applyPracticeSolve, emptyProgress } from '../../storage/progress';
 import bank from '../bank.json';
 import practice from '../practice.json';
-import { PRACTICE_COUNT, PRACTICE_SECTIONS, getPracticePuzzle, isPracticeUnlocked, nextPracticeNumber } from '../practice';
+import { PRACTICE_COUNT, PRACTICE_SECTIONS, getPracticePuzzle, isPracticeUnlocked, nextPracticeNumber, warmupNumber } from '../practice';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
   require('@react-native-async-storage/async-storage/jest/async-storage-mock')
@@ -31,6 +31,28 @@ describe('puzzle dojo bank', () => {
 });
 
 describe('puzzle dojo progress', () => {
+  const through = (n: number) => Object.fromEntries(Array.from({ length: n }, (_, i) => [i + 1, { attempts: 1, hints: 0 }]));
+
+  it('stops at the edition limit and picks the earliest gap when returning from a daily', () => {
+    const demo = through(10);
+    expect(nextPracticeNumber(demo, 10)).toBeNull();
+    expect(nextPracticeNumber(demo)).toBe(11);
+    expect(nextPracticeNumber(through(PRACTICE_COUNT))).toBeNull();
+    delete demo[4];
+    expect(nextPracticeNumber(demo, 10)).toBe(4);
+  });
+
+  it('warms up on the next unsolved mate in one and rotates only within the open section', () => {
+    expect(warmupNumber({}, 10, 12)).toBe(1);
+    expect(warmupNumber(through(1), 10, 12)).toBe(2);
+    expect(warmupNumber(through(10), 10, 12)).toBe(3);
+    expect(warmupNumber(through(10), 10, -1)).toBe(10);
+    const last = PRACTICE_SECTIONS[0].to;
+    expect(warmupNumber(through(last - 1), PRACTICE_COUNT, last)).toBe(last);
+    expect(warmupNumber(through(last), PRACTICE_COUNT, last)).toBe(1);
+    expect(nextPracticeNumber(through(last))).toBe(last + 1);
+  });
+
   it('opens puzzles one by one in order', () => {
     expect(isPracticeUnlocked({}, 1)).toBe(true);
     expect(isPracticeUnlocked({}, 2)).toBe(false);

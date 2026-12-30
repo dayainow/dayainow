@@ -1,5 +1,7 @@
+import { buildStageBoard, getStage } from '../../campaign/stages';
 import { place } from '../../engine/testing';
-import { type TimelineStep, buildTimeline, findTurningPoint, squareName } from '../review';
+import { INITIAL_BOARD, getGameStatus, simulateMove } from '../../engine/chessEngine';
+import { type TimelineStep, buildReviewDrill, buildStarDrill, buildTimeline, findTurningPoint, finishPuzzle, squareName, tryDrillMove, tryFinish, winningMove } from '../review';
 import type { Snapshot } from '../useChessGame';
 
 const move = (fromR: number, fromC: number, toR: number, toC: number) => ({ fromR, fromC, toR, toC });
@@ -15,6 +17,231 @@ describe('timeline', () => {
       { before: b0, side: 'w', move: move(3, 0, 2, 0) },
       { before: b1, side: 'b', move: move(0, 4, 1, 4) },
     ]);
+  });
+});
+
+describe('one-move practice', () => {
+  const cells = (from: number, to: number) => move(Math.floor(from / 5), from % 5, Math.floor(to / 5), to % 5);
+
+  describe('comeback puzzle', () => {
+    // 실전에서는 a3 폰으로 끝냈지만 c3 폰으로 같은 퀸을 잡아도 메이트다.
+    const before = place({
+      '0,1': 'bB', '0,2': 'bK', '0,4': 'bR',
+      '1,0': 'bP', '1,1': 'bQ', '1,2': 'bP', '1,3': 'bP', '1,4': 'wB',
+      '2,0': 'wP', '2,1': 'bN', '2,2': 'wP', '3,3': 'wP', '3,4': 'wP',
+      '4,0': 'wN', '4,2': 'wQ', '4,3': 'wK', '4,4': 'wR',
+    });
+
+    it.each([[10, 12], [12, 10]])('accepts either pawn first (%i then %i) and never counts it twice', (first, second) => {
+      const puzzle = finishPuzzle(before);
+      const original = JSON.stringify(puzzle);
+      const solved = tryFinish(puzzle, cells(first, 6))!;
+      expect(solved.grade).toBe('solved');
+      expect(solved.board.flat()[first]).toBeNull();
+      expect(solved.puzzle.remaining).toEqual([cells(second, 6)]);
+      const repeated = tryFinish(solved.puzzle, cells(first, 6))!;
+      expect(repeated.grade).toBe('repeat');
+      expect(repeated.puzzle.remaining).toEqual(solved.puzzle.remaining);
+      const complete = tryFinish(repeated.puzzle, cells(second, 6))!;
+      expect(complete.grade).toBe('solved');
+      expect(complete.puzzle.remaining).toEqual([]);
+      expect(tryFinish(complete.puzzle, cells(first, 6))).toBeNull();
+      expect(JSON.stringify(puzzle)).toBe(original);
+    });
+
+    it('resumes from the exact missing move when both pawns can capture the same queen', () => {
+      const puzzle = finishPuzzle(before, ['c3b4']);
+      expect(puzzle.remaining).toEqual([cells(10, 6)]);
+      expect(tryFinish(puzzle, cells(12, 6))?.grade).toBe('repeat');
+      expect(tryFinish(puzzle, cells(10, 6))?.puzzle.remaining).toEqual([]);
+    });
+
+    it('rejects illegal moves and keeps every solution after a miss', () => {
+      const puzzle = finishPuzzle(before);
+      expect(tryFinish(puzzle, cells(10, 2))).toBeNull();
+      expect(tryFinish(puzzle, cells(18, 13))).toMatchObject({ grade: 'miss', puzzle });
+    });
+  });
+
+  describe('three-star finish', () => {
+    const stageOne = (finish = [[0, 1], [8, 3]]): TimelineStep[] => {
+      let board = buildStageBoard(getStage(1)!);
+      return [
+        [18, 13], [4, 3], [17, 12], [3, 2], [13, 9], [2, 1],
+        [23, 8], [1, 0], [22, 18], [0, 1], [8, 13], [1, 0], [13, 8], ...finish,
+      ].map(([from, to], i) => {
+        const before = board;
+        const move = cells(from, to);
+        board = simulateMove(before, move);
+        return { before, move, side: i % 2 ? 'b' : 'w' };
+      });
+    };
+
+    it('replays the actual final move even when two different pieces can mate', () => {
+      const timeline = stageOne();
+      const board = timeline[12].before;
+      const history = timeline.slice(0, 13).map(({ before, side }) => ({ board: before, turn: side } as Snapshot));
+      for (const lastMove of [cells(9, 4), cells(13, 3)]) {
+        const status = getGameStatus('b', simulateMove(board, lastMove));
+        expect(winningMove({ status, turn: 'b', history, lastMove })).toEqual({ before: board, move: lastMove });
+        const solved = tryFinish(finishPuzzle(board), lastMove)!;
+        expect(solved.grade).toBe('solved');
+        expect(solved.board[lastMove.toR][lastMove.toC]).toBe('wQ');
+      }
+    });
+
+    it('does not offer a replay after reset, a draw, a loss or an incomplete history', () => {
+      const game: Parameters<typeof winningMove>[0] = {
+        turn: 'b', status: 'checkmate', history: [{ board: INITIAL_BOARD, turn: 'w' } as Snapshot], lastMove: cells(15, 10),
+      };
+      expect(winningMove({ ...game, status: 'playing' })).toBeNull();
+      expect(winningMove({ ...game, status: 'draw' })).toBeNull();
+      expect(winningMove({ ...game, turn: 'w' })).toBeNull();
+      expect(winningMove({ ...game, history: [] })).toBeNull();
+      expect(winningMove({ ...game, lastMove: null })).toBeNull();
+    });
+
+    it('uses exactly the par turn and accepts both the pawn and queen mates', () => {
+      const timeline = stageOne();
+      const original = JSON.stringify(timeline);
+      const drill = buildStarDrill(timeline, 7)!;
+      expect(drill).toMatchObject({
+        kind: 'star', moveNumber: 7, before: timeline[12].before,
+        point: { index: 12, played: cells(13, 8), playedReason: 'worse', bestReason: 'mate' },
+      });
+      expect(drill.point.threat).toBeUndefined();
+      const mates = [cells(9, 4), cells(13, 3)];
+      expect(mates).toContainEqual(drill.point.best);
+      for (const candidate of mates) {
+        const attempt = tryDrillMove(drill, candidate)!;
+        expect(attempt).toMatchObject({
+          grade: 'solved', allowsMate: false,
+          comparison: { original: timeline[13].before, effect: { kind: 'mate' }, saved: false },
+        });
+        expect(getGameStatus('b', attempt.board)).toBe('checkmate');
+      }
+      expect(tryDrillMove(drill, drill.point.played)?.grade).toBe('miss');
+      expect(tryDrillMove(drill, cells(12, 6))?.grade).toBe('miss'); // 체크 후 다음 수에 강제 메이트
+      expect(tryDrillMove(drill, cells(0, 1))).toBeNull();
+      expect(tryDrillMove(drill, cells(13, 0))).toBeNull();
+      expect(JSON.stringify(timeline)).toBe(original);
+    });
+
+    it('requires a completed blue win exactly one turn past par', () => {
+      const timeline = stageOne();
+      for (const par of [6, 7.5, 8]) expect(buildStarDrill(timeline, par)).toBeNull();
+      expect(buildStarDrill([], 0)).toBeNull();
+      expect(buildStarDrill(stageOne([[0, 1], [8, 13]]), 7)).toBeNull(); // 아직 진행 중
+      expect(buildStarDrill(stageOne([[0, 1], [8, 0]]), 7)).toBeNull(); // 불법 수
+      const wrongTurn = stageOne();
+      wrongTurn[14].side = 'b';
+      expect(buildStarDrill(wrongTurn, 7)).toBeNull();
+      const disconnected = stageOne();
+      disconnected[13].before = timeline[12].before;
+      expect(buildStarDrill(disconnected, 7)).toBeNull();
+    });
+
+    it('skips a one-turn miss when only an earlier position had mate in one', () => {
+      const timeline = stageOne([[5, 10], [8, 7], [0, 5], [7, 6]]);
+      const last = timeline[16];
+      expect(getGameStatus('b', simulateMove(last.before, last.move))).toBe('checkmate');
+      expect(buildStarDrill(timeline, 8)).toBeNull();
+    });
+  });
+
+  it.each([
+    { shuffle: false, moves: [[15, 10], [6, 10], [16, 11], [7, 11], [22, 16], [10, 16], [23, 22], [16, 22]], best: cells(20, 10) },
+    { shuffle: true, moves: [[16, 11], [7, 11], [17, 12], [8, 12], [20, 17], [11, 17], [18, 12], [3, 23]], best: cells(23, 17) },
+  ])('uses the actual league position for practice (shuffle=$shuffle)', ({ shuffle, moves, best }) => {
+    let board = buildStageBoard(getStage(5)!, shuffle, () => 0.9);
+    const timeline: TimelineStep[] = moves.map(([from, to], i) => {
+      const before = board;
+      const move = cells(from, to);
+      board = simulateMove(before, move);
+      return { before, move, side: i % 2 ? 'b' : 'w' };
+    });
+    const drill = buildReviewDrill(timeline)!;
+    expect(drill).toMatchObject({ moveNumber: 4, point: { index: 6, best, playedReason: 'mated' } });
+    // 셔플에서 메이트가 두 가지여도 실전에서 들어온 퀸의 공격을 가리킨다.
+    expect(drill.point.threat).toEqual(timeline[7].move);
+    const miss = tryDrillMove(drill, timeline[6].move)!;
+    expect(miss).toMatchObject({ grade: 'miss', allowsMate: true });
+    expect(miss.comparison).toBeUndefined();
+    const solved = tryDrillMove(drill, best)!;
+    expect(solved.grade).toBe('solved');
+    expect(solved.comparison).toEqual({
+      original: timeline[7].before, saved: true,
+      effect: shuffle ? { kind: 'capture', piece: 'bP' } : { kind: 'pawnStop', r: 4, c: 2 },
+    });
+    expect(solved.board).not.toEqual(solved.comparison?.original);
+    expect(getGameStatus('w', board)).toBe('checkmate');
+  });
+
+  it('replays the decisive blue turn without changing the finished game or an earlier attempt', () => {
+    let board = INITIAL_BOARD;
+    const timeline: TimelineStep[] = [[17, 12], [6, 12], [23, 17], [12, 16], [17, 13], [16, 22]].map(([from, to], i) => {
+      const before = board;
+      const move = cells(from, to);
+      board = simulateMove(before, move);
+      return { before, side: i % 2 === 0 ? 'w' : 'b', move };
+    });
+    const original = JSON.stringify(timeline);
+    const drill = buildReviewDrill(timeline)!;
+    expect(drill.moveNumber).toBe(3);
+    expect(drill.point).toMatchObject({ index: 4, best: cells(17, 16), playedReason: 'mated' });
+    const miss = tryDrillMove(drill, cells(17, 13))!;
+    expect(miss.grade).toBe('miss');
+    const closer = tryDrillMove(drill, cells(22, 16))!;
+    expect(closer).toMatchObject({ grade: 'closer', allowsMate: false });
+    expect(closer.comparison).toBeUndefined();
+    const solved = tryDrillMove(drill, cells(17, 16))!;
+    expect(solved.grade).toBe('solved');
+    expect(solved.board[3][1]).toBe('wQ');
+    expect(miss.board[3][1]).toBe('bP');
+    expect(JSON.stringify(timeline)).toBe(original);
+    expect(getGameStatus('w', board)).toBe('checkmate');
+  });
+
+  it('accepts every equal best move, including a different piece or target', () => {
+    const before = simulateMove(simulateMove(INITIAL_BOARD, cells(15, 10)), cells(1, 12));
+    const drill = buildReviewDrill([{ before, side: 'w', move: cells(20, 15) }])!;
+    expect(drill.point.bestCaptured).toBe('bN');
+    expect(tryDrillMove(drill, cells(10, 6))?.comparison).toMatchObject({
+      effect: { kind: 'capture', piece: 'bP' }, saved: false,
+    });
+    for (const candidate of [cells(16, 12), cells(18, 12), cells(10, 6)]) {
+      expect(tryDrillMove(drill, candidate)?.grade).toBe('solved');
+    }
+    expect(tryDrillMove(drill, cells(21, 12))?.grade).toBe('closer');
+    expect(tryDrillMove(drill, cells(12, 19))).toBeNull(); // 레드 차례가 아님
+    expect(tryDrillMove(drill, cells(20, 3))).toBeNull(); // 룩으로 대각선 이동
+  });
+
+  it('distinguishes promotion from an equally strong quiet move', () => {
+    const before = place({ '4,4': 'wK', '0,4': 'bK', '1,0': 'wP', '1,4': 'bP' });
+    const drill = buildReviewDrill([{ before, side: 'w', move: cells(24, 18) }])!;
+    expect(drill.point.threat).toBeUndefined();
+    expect(tryDrillMove(drill, cells(5, 0))?.comparison?.effect.kind).toBe('promotion');
+    expect(tryDrillMove(drill, cells(24, 19))?.comparison?.effect.kind).toBe('quiet');
+  });
+
+  it('shows the threatened queen and distinguishes check from capture', () => {
+    const before = place({ '4,4': 'wK', '3,2': 'wQ', '0,4': 'bK', '1,2': 'bR', '1,0': 'bP' });
+    const drill = buildReviewDrill([{ before, side: 'w', move: cells(17, 12) }])!;
+    expect(drill.point).toMatchObject({ playedLost: 'wQ', threat: cells(7, 12) });
+    expect(tryDrillMove(drill, cells(17, 19))?.comparison?.effect.kind).toBe('check');
+    expect(tryDrillMove(drill, cells(17, 7))?.comparison?.effect).toEqual({ kind: 'capture', piece: 'bR' });
+  });
+
+  it('accepts an immediate mate and skips positions without a clear mistake', () => {
+    const before = place({ '4,4': 'wK', '3,2': 'wR', '0,0': 'bK', '1,0': 'bP', '1,1': 'bP' });
+    const drill = buildReviewDrill([{ before, side: 'w', move: cells(17, 18) }])!;
+    const win = tryDrillMove(drill, cells(17, 2))!;
+    expect(win.grade).toBe('solved');
+    expect(win.comparison?.effect.kind).toBe('mate');
+    expect(getGameStatus('b', win.board)).toBe('checkmate');
+    expect(buildReviewDrill([{ before, side: 'w', move: win.move }])).toBeNull();
+    expect(buildReviewDrill([])).toBeNull();
   });
 });
 

@@ -1,14 +1,5 @@
-import { type Move, BOARD_SIZE, getAllLegalMoves, isInCheck, simulateMove } from './chessEngine';
-
-// 기물별 가치 점수
-const PIECE_VALUES: Record<string, number> = {
-  'P': 10,
-  'N': 30,
-  'B': 30,
-  'R': 50,
-  'Q': 90,
-  'K': 900
-};
+import { type Move, BOARD_SIZE, PIECE_VALUES, getAllLegalMoves, isInCheck, simulateMove } from './chessEngine';
+import { chooseRivalMove, type RivalStyle } from './rivalStyle';
 
 // 체크메이트 점수: 기물 점수 합보다 충분히 크게
 export const MATE_SCORE = 100000;
@@ -32,7 +23,7 @@ const orderMoves = (board: (string | null)[][], moves: Move[]): Move[] => {
 };
 
 // 현재 보드의 점수를 평가 (흑(b)의 관점에서 평가: 높을수록 흑에게 유리). noise면 매번 똑같이 두지 않게 살짝 흔듦
-const evaluateBoard = (board: (string | null)[][], noise = true): number => {
+const evaluateBoard = (board: (string | null)[][], noise: (() => number) | null): number => {
   let score = 0;
   for (let r = 0; r < BOARD_SIZE; r++) {
     for (let c = 0; c < BOARD_SIZE; c++) {
@@ -51,50 +42,54 @@ const evaluateBoard = (board: (string | null)[][], noise = true): number => {
     }
   }
   // 약간의 랜덤성을 부여하여 AI가 매번 똑같이 두지 않게 함 (-1 ~ 1 사이 점수 흔들기)
-  if (noise) score += Math.random() * 2 - 1;
+  if (noise) score += noise() * 2 - 1;
   return score;
 };
 
 // Minimax + Alpha-Beta (5x5 보드라 Depth 4까지도 모바일에서 지연 없음)
-export const getBestMove = (board: (string | null)[][], depth: number = DIFFICULTY_DEPTH.normal): Move | null => {
+export const getBestMove = (
+  board: (string | null)[][], depth: number = DIFFICULTY_DEPTH.normal, style?: RivalStyle, random = Math.random
+): Move | null => {
   const possibleMoves = orderMoves(board, getAllLegalMoves('b', board));
 
   if (possibleMoves.length === 0) return null;
 
-  let bestMove = possibleMoves[0];
+  const best: Move[] = [];
   let bestScore = -Infinity;
 
   for (const move of possibleMoves) {
     const newBoard = simulateMove(board, move);
-    // 상대방(백)의 차례를 시뮬레이션 (지금까지 최고 점수보다 못한 수는 일찍 잘라냄)
-    const score = minimax(newBoard, depth - 1, false, bestScore, Infinity);
-    
+    // 성향이 있으면 정수 점수로 동점을 가린다. alpha에서 잘린 상한을 진짜 동점으로
+    // 오인하지 않도록 현재 최고점보다 1 낮은 점수까지만 가지치기한다.
+    const alpha = style ? bestScore - 1 : bestScore;
+    const score = minimax(newBoard, depth - 1, false, alpha, Infinity, style ? null : random);
     if (score > bestScore) {
       bestScore = score;
-      bestMove = move;
+      best.length = 0;
     }
+    if (score === bestScore) best.push(move);
   }
 
-  return bestMove;
+  return style ? chooseRivalMove(board, best, style, random) : best[0];
 };
 
 // AI 성향: 탐색 깊이 + 가끔 실수하는 확률 (깊이만으로는 단계가 너무 크게 나뉘어서 난이도를 세밀하게 조절)
-export type AiPolicy = { depth: number; blunder?: number };
+export type AiPolicy = { depth: number; blunder?: number; style?: RivalStyle };
 
 // blunder 확률로 아무 합법 수나 둠 (사람처럼 가끔 실수), 아니면 최선의 수
 export const pickAiMove = (
   board: (string | null)[][],
-  { depth, blunder = 0 }: AiPolicy,
+  { depth, blunder = 0, style }: AiPolicy,
   random: () => number = Math.random
 ): Move | null => {
   if (blunder > 0 && random() < blunder) {
     const moves = getAllLegalMoves('b', board);
     return moves.length > 0 ? moves[Math.floor(random() * moves.length)] : null;
   }
-  return getBestMove(board, depth);
+  return getBestMove(board, depth, style, random);
 };
 
-const minimax = (board: (string | null)[][], depth: number, isMaximizingPlayer: boolean, alpha: number, beta: number, noise = true): number => {
+const minimax = (board: (string | null)[][], depth: number, isMaximizingPlayer: boolean, alpha: number, beta: number, noise: (() => number) | null): number => {
   if (depth === 0) {
     // 수읽기 끝에서도 체크메이트는 확인 (체크일 때만 비싼 합법 수 검사)
     const toMove = isMaximizingPlayer ? 'b' : 'w';
@@ -137,7 +132,7 @@ const minimax = (board: (string | null)[][], depth: number, isMaximizingPlayer: 
 export const scoreAfterMove = (board: (string | null)[][], move: Move, side: 'w' | 'b', depth: number): number => {
   const next = simulateMove(board, move);
   // 다음은 상대 차례. minimax 점수는 흑 관점이라 백이면 뒤집음
-  const blackScore = minimax(next, depth - 1, side === 'w', -Infinity, Infinity, false);
+  const blackScore = minimax(next, depth - 1, side === 'w', -Infinity, Infinity, null);
   return side === 'b' ? blackScore : -blackScore;
 };
 

@@ -31,7 +31,7 @@ const TEXT = {
   fr: { tapCapsule: 'Touche la capsule', firstBattle: 'Premier combat ▶', skipOpening: 'Découvrir l’accueil', tryOneMove: 'Essaie un puzzle de mat en 1 ›', openRules: 'Voir les règles', piecesTab: 'Déplacements', start: 'Au combat\u00a0!', continue: 'Continuer', settings: 'Réglages', language: 'Langue', system: 'Langue de l’appareil', rankStart: 'Combat classé\u00a0! ▶', resign: '🏳️ Abandonner', resignConfirm: 'Touche encore pour abandonner', review: '🔍 Analyse' },
 };
 
-const ROUTES = ['/', '/daily', '/campaign', '/campaign/1', '/play', '/learn', '/learn/knight', '/settings', '/achievements', '/practice', '/practice/1', '/themes', '/ranked'];
+const ROUTES = ['/', '/daily', '/campaign', '/campaign/1', '/play', '/learn', '/learn/knight', '/settings', '/achievements', '/practice', '/practice/1', '/themes', '/skins', '/ranked'];
 const DEMO_TEXT = {
   ko: { heading: '전체 게임은 앱에서', back: '게임으로 돌아가기' },
   en: { heading: 'Full game in the app', back: 'Return to the game' },

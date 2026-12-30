@@ -2,7 +2,13 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { emitAchievements } from '../achievements/events';
 import { type AchievementId, newlyEarned } from '../achievements/list';
 import { earnedBadges } from '../campaign/league';
-import { MIN_RATING, type RankedOutcome, START_RATING, ratingChange, seasonKey, softReset } from '../game/ranked';
+import { type LeagueOutcome, type RivalRecord, nextRecord, readRivals } from '../campaign/rivalry';
+import { SKINS, type PieceSkin, availableSkin } from '../campaign/skins';
+import { STAGES, getStage, starsFor, validMoves } from '../campaign/stages';
+import { isShuffleOrder } from '../engine/shuffle';
+import type { DailyCheckpoint } from '../game/puzzleCheckpoint';
+import { type Finish, type Highlight, addHighlightAnswer, readHighlights, saveHighlight, saveShuffleBest, shuffleBest } from '../puzzles/highlights';
+import { MIN_RATING, type RankedDefeat, type RankedOutcome, START_RATING, ratingChange, readRankedDefeat, seasonKey, softReset } from '../game/ranked';
 import { previousDateKey, toDateKey } from '../utils/date';
 
 export type DailyRecord = {
@@ -16,11 +22,18 @@ export type Progress = {
   guideDone: boolean; // 첫 배틀 손가락 가이드를 끝냈는지
   tutorial: Record<string, boolean>; // 레슨 id -> 완료 여부
   campaign: Record<string, number>; // 단계 id -> 최고 별 개수 (1~3)
+  bestMoves: Record<string, number>; // 단계 id -> 도움 없이 일반전에서 이긴 최소 블루 수
+  shiny: Record<string, boolean>; // 일반 스티커는 campaign에서 판정. 셔플 승급만 따로 저장
+  rivals: Record<string, RivalRecord>;
+  highlights: Highlight[];
+  pieceSkin: PieceSkin;
+  skinFirstWins: Partial<Record<PieceSkin, number>>; // 스킨별 첫 리그 승리 상대의 단계
   daily: {
     streak: number; // 마지막으로 푼 날까지의 연속 일수
     bestStreak: number;
     lastSolved: string | null; // 'YYYY-MM-DD'
     records: Record<string, DailyRecord>;
+    pending?: DailyCheckpoint;
   };
   practice: Record<string, PracticeRecord>; // 퍼즐 도장 번호 -> 처음 풀었을 때 기록
   stats: Stats; // 업적 판정용 누적 기록
@@ -38,6 +51,7 @@ export type RankedRecord = {
   season: string | null; // 마지막으로 둔 시즌 'YYYY-MM'
   seasonPeak: number; // 그 시즌 최고 점수
   pastSeasons: Record<string, number>; // 지난 시즌 -> 그 시즌 최고 점수
+  lastDefeat?: RankedDefeat; // 직전 판에서 체크메이트한 상대. 같은 시즌의 다음 판에만 사용
 };
 
 const emptyRanked = (): RankedRecord => ({
@@ -70,6 +84,12 @@ export const emptyProgress = (): Progress => ({
   guideDone: false,
   tutorial: {},
   campaign: {},
+  bestMoves: {},
+  shiny: {},
+  rivals: {},
+  highlights: [],
+  pieceSkin: 'classic',
+  skinFirstWins: {},
   daily: { streak: 0, bestStreak: 0, lastSolved: null, records: {} },
   practice: {},
   stats: emptyStats(),
@@ -80,18 +100,54 @@ export const emptyProgress = (): Progress => ({
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
+const validStars = (stars: number) => Number.isInteger(stars) && stars >= 1 && stars <= 3;
+
+function readBestMoves(saved: unknown, campaign: Progress['campaign']) {
+  const best: Progress['bestMoves'] = {};
+  if (!isObject(saved)) return best;
+  for (const stage of STAGES) {
+    const moves = saved[stage.id];
+    // 기록 기능이 생기기 전에 이미 더 많은 별을 땄을 수 있다.
+    const stars = campaign[stage.id];
+    if (validMoves(moves) && validStars(stars) && starsFor(stage, moves) <= stars) best[stage.id] = moves;
+  }
+  return best;
+}
+
+function readSkinFirstWins(saved: unknown, progress: Pick<Progress, 'campaign' | 'shiny'>) {
+  const wins: Progress['skinFirstWins'] = {};
+  if (!isObject(saved)) return wins;
+  for (const skin of SKINS) {
+    const stage = saved[skin];
+    if (typeof stage === 'number' && getStage(stage) && validStars(progress.campaign[stage]) &&
+        availableSkin(skin, progress) === skin) wins[skin] = stage;
+  }
+  return wins;
+}
+
 export const loadProgress = async (): Promise<Progress> => {
   try {
     const raw = await AsyncStorage.getItem(STORAGE_KEY);
     if (!raw) return emptyProgress();
     const saved = JSON.parse(raw);
     const empty = emptyProgress();
+    const campaign = isObject(saved?.campaign) ? saved.campaign as Record<string, number> : empty.campaign;
+    const shiny = isObject(saved?.shiny) ? saved.shiny as Record<string, boolean> : empty.shiny;
     return {
       onboarded: saved?.onboarded === true,
       guideDone: saved?.guideDone === true,
       tutorial: isObject(saved?.tutorial) ? (saved.tutorial as Record<string, boolean>) : empty.tutorial,
-      campaign: isObject(saved?.campaign) ? (saved.campaign as Record<string, number>) : empty.campaign,
-      daily: isObject(saved?.daily) ? { ...empty.daily, ...(saved.daily as object) } : empty.daily,
+      campaign,
+      bestMoves: readBestMoves(saved?.bestMoves, campaign),
+      shiny,
+      rivals: isObject(saved?.rivals) ? readRivals(saved.rivals) : {},
+      highlights: readHighlights(saved?.highlights),
+      pieceSkin: availableSkin(saved?.pieceSkin, { campaign, shiny }),
+      skinFirstWins: readSkinFirstWins(saved?.skinFirstWins, { campaign, shiny }),
+      daily: isObject(saved?.daily) ? {
+        ...empty.daily, ...saved.daily,
+        records: isObject(saved.daily.records) ? saved.daily.records as Record<string, DailyRecord> : {},
+      } : empty.daily,
       practice: isObject(saved?.practice) ? (saved.practice as Record<string, PracticeRecord>) : empty.practice,
       stats: isObject(saved?.stats) ? { ...empty.stats, ...(saved.stats as object) } : empty.stats,
       achievements: isObject(saved?.achievements) ? (saved.achievements as Record<string, string>) : empty.achievements,
@@ -99,6 +155,7 @@ export const loadProgress = async (): Promise<Progress> => {
         ? {
             ...empty.ranked,
             ...(saved.ranked as object),
+            lastDefeat: readRankedDefeat(saved.ranked.lastDefeat),
             pastSeasons: isObject(saved.ranked.pastSeasons) ? (saved.ranked.pastSeasons as Record<string, number>) : {},
           }
         : empty.ranked,
@@ -223,8 +280,82 @@ export const recordGuideDone = (): Promise<Progress> =>
 export const recordLessonDone = (lessonId: string): Promise<Progress> =>
   serial(async () => saveWithAchievements(applyLessonDone(await loadProgress(), lessonId)));
 
-export const recordStageResult = (stageId: number, stars: number): Promise<Progress> =>
-  serial(async () => saveWithAchievements(applyStageResult(await loadProgress(), stageId, stars)));
+export const equipSkin = (pieceSkin: PieceSkin) =>
+  serial(async () => {
+    const progress = await loadProgress();
+    if (availableSkin(pieceSkin, progress) !== pieceSkin) return progress.pieceSkin;
+    await saveProgress({ ...progress, pieceSkin });
+    return pieceSkin;
+  });
+
+type LeagueResult = {
+  outcome: LeagueOutcome; shuffle: boolean; stars: number; fromReview?: boolean; skin?: PieceSkin;
+  moves?: number; helped?: boolean; openingOrder?: string;
+  finish?: Finish | null;
+};
+
+// 별, 스티커, 전적, 스킨 첫 승을 함께 저장한다. 복기로 이어 둔 판은 별만 갱신한다.
+export const recordLeagueResult = (stageId: number, { outcome, shuffle, stars, fromReview, skin, moves, helped, openingOrder, finish }: LeagueResult) =>
+  serial(async () => {
+    const before = await loadProgress();
+    const stage = getStage(stageId);
+    if (!stage || (shuffle && (!validStars(before.campaign[stageId]) || fromReview)) ||
+        (outcome === 'win' && (shuffle ? stars !== 0 : !validStars(stars)))) {
+      return { before, after: before };
+    }
+    const played = skin === undefined ? before.pieceSkin : skin;
+    const firstWin = outcome === 'win' && availableSkin(played, before) === played && !before.skinFirstWins[played];
+    let highlights = before.highlights;
+    if (!fromReview && outcome === 'win') {
+      if (before.rivals[stageId]?.last === 'lose' && finish) {
+        highlights = saveHighlight(highlights, stageId, shuffle, finish, openingOrder);
+      }
+      if (shuffle && isShuffleOrder(openingOrder)) {
+        const previous = shuffleBest(before.highlights, stageId, openingOrder);
+        const best = !helped && validMoves(moves) && moves < (previous ?? Infinity) ? moves : previous;
+        if (best !== undefined) highlights = saveShuffleBest(highlights, stageId, openingOrder, best);
+      }
+    }
+    const match = fromReview ? before : {
+      ...before,
+      highlights,
+      skinFirstWins: firstWin ? { ...before.skinFirstWins, [played]: stageId } : before.skinFirstWins,
+      rivals: { ...before.rivals, [stageId]: nextRecord(before.rivals[stageId], outcome, shuffle, openingOrder) },
+    };
+    if (outcome === 'win' && !shuffle) {
+      const cleared = applyStageResult(match, stageId, stars);
+      const faster = !fromReview && !helped && validMoves(moves) && starsFor(stage, moves) === stars
+        && moves < (before.bestMoves[stageId] ?? Infinity);
+      const after = await saveWithAchievements(faster
+        ? { ...cleared, bestMoves: { ...before.bestMoves, [stageId]: moves } }
+        : cleared);
+      return { before, after };
+    }
+    const after = outcome === 'win' ? { ...match, shiny: { ...match.shiny, [stageId]: true } } : match;
+    if (after !== before) await saveProgress(after);
+    return { before, after };
+  });
+
+// 수를 두자마자 나가도 마지막 쓰기가 끝난 뒤에 홈과 퍼즐에서 같은 기록을 읽는다.
+export const loadLatestProgress = () => serial(loadProgress);
+
+// 화면에 남은 목록 대신 최신 저장본에 정답 한 수만 합친다. 초기화하거나 밀려난 판은 되살리지 않는다.
+export const recordHighlightAnswer = (position: string, key: string) =>
+  serial(async () => {
+    const progress = await loadProgress();
+    const item = progress.highlights.find(entry => entry.position === position);
+    if (!item) return;
+    const next = addHighlightAnswer(item, key);
+    if (next === item) return;
+    await saveProgress({ ...progress, highlights: progress.highlights.map(entry => entry === item ? next : entry) });
+  });
+
+export const saveDailyCheckpoint = (pending: DailyCheckpoint): Promise<void> =>
+  serial(async () => {
+    const progress = await loadProgress();
+    if (progress.daily.records[pending.dateKey]?.solved) return;
+    await saveProgress({ ...progress, daily: { ...progress.daily, pending } });
+  });
 
 export const recordDailySolve = (dateKey: string, attempts: number, hints = 0): Promise<Progress> =>
   serial(async () => saveWithAchievements(applyDailySolve(await loadProgress(), dateKey, attempts, hints)));
@@ -232,15 +363,15 @@ export const recordDailySolve = (dateKey: string, attempts: number, hints = 0): 
 // 시즌이 바뀌었으면 지난 시즌 최고 점수를 기록해 두고 점수를 시작 점수 쪽으로 절반 되돌림 (순수 함수)
 export const applySeason = (ranked: RankedRecord, key: string): RankedRecord => {
   if (ranked.season === key) return ranked;
-  if (ranked.season === null) return { ...ranked, season: key, seasonPeak: ranked.rating };
+  if (ranked.season === null) return { ...ranked, season: key, seasonPeak: ranked.rating, lastDefeat: undefined };
   const rating = softReset(ranked.rating);
-  return { ...ranked, season: key, rating, seasonPeak: rating, pastSeasons: { ...ranked.pastSeasons, [ranked.season]: ranked.seasonPeak } };
+  return { ...ranked, season: key, rating, seasonPeak: rating, lastDefeat: undefined, pastSeasons: { ...ranked.pastSeasons, [ranked.season]: ranked.seasonPeak } };
 };
 
 // 랭크전 한 판의 결과 반영 (순수 함수). before/after는 결과 창에 보여 줄 점수
 export const applyRankedResult = (
   progress: Progress,
-  { opponent, outcome, season }: { opponent: number; outcome: RankedOutcome; season: string }
+  { opponent, outcome, season, resigned }: { opponent: number; outcome: RankedOutcome; season: string; resigned?: boolean }
 ): { next: Progress; before: number; after: number } => {
   const ranked = applySeason(progress.ranked, season);
   const before = ranked.rating;
@@ -256,6 +387,7 @@ export const applyRankedResult = (
         games: ranked.games + 1,
         wins: ranked.wins + (outcome === 'win' ? 1 : 0),
         losses: ranked.losses + (outcome === 'loss' ? 1 : 0),
+        lastDefeat: outcome === 'loss' && !resigned ? { opponent, repeated: ranked.lastDefeat?.opponent === opponent } : undefined,
         draws: ranked.draws + (outcome === 'draw' ? 1 : 0),
         peak: Math.max(ranked.peak, after),
         seasonPeak: Math.max(ranked.seasonPeak, after),
@@ -264,11 +396,11 @@ export const applyRankedResult = (
   };
 };
 
-export const recordRankedResult = (opponent: number, outcome: RankedOutcome): Promise<{ before: number; after: number }> =>
+export const recordRankedResult = (opponent: number, outcome: RankedOutcome, { resigned = false } = {}) =>
   serial(async () => {
-    const { next, before, after } = applyRankedResult(await loadProgress(), { opponent, outcome, season: seasonKey(new Date()) });
-    await saveWithAchievements(next);
-    return { before, after };
+    const { next, before, after } = applyRankedResult(await loadProgress(), { opponent, outcome, season: seasonKey(new Date()), resigned });
+    const progress = await saveWithAchievements(next);
+    return { before, after, progress };
   });
 
 // 캡슐 랭크는 리그 캡슐 1을 깨면 열림 (한 번이라도 뒀으면 계속 열림)

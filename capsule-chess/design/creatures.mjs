@@ -15,6 +15,15 @@ export const TEAMS = {
 
 const line = (extra = '') => `stroke="${INK}" stroke-width="${S}" stroke-linejoin="round" stroke-linecap="round" ${extra}`;
 
+// 라이벌 스티커에 붙이는 3연승 왕관. 작은 크기에서도 세 봉우리가 보이도록 그린다.
+export const crownSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="144" height="108" viewBox="0 0 48 36">
+  <g stroke="${INK}" stroke-width="3.6" stroke-linejoin="round">
+    <path d="M8 29 L3 11 Q2 6 7 9 L15 15 L21 5 Q24 0 27 5 L33 15 L41 9 Q46 6 45 11 L40 29Z" fill="${GOLD}"/>
+    <rect x="7" y="25" width="34" height="9" rx="4" fill="#FFAC39"/>
+    <path d="M24 12 L29 18 L24 24 L19 18Z" fill="${GEM}" stroke-width="2.6"/>
+  </g>
+</svg>`;
+
 const feet = t => `
   <ellipse cx="39" cy="91" rx="9" ry="5.5" fill="${t.shade}" ${line()}/>
   <ellipse cx="61" cy="91" rx="9" ry="5.5" fill="${t.shade}" ${line()}/>`;
@@ -107,9 +116,9 @@ const PIECES = {
 };
 
 // 기물 하나의 SVG (예: piece('w', 'N')). 레드 나이트는 마주 보도록 좌우 반전
-export const piece = (team, type, size = 100) => {
-  const t = TEAMS[team];
-  const body = PIECES[type](t);
+export const piece = (team, type, size = 100, costume = {}) => {
+  const t = { ...TEAMS[team], ...costume.colors };
+  const body = (costume.back ?? '') + PIECES[type](t) + (costume.front ?? '');
   const flip = team === 'b' && type === 'N' ? ' transform="translate(100,0) scale(-1,1)"' : '';
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="${size}" height="${size}"><g${flip}>${body}</g></svg>`;
 };
