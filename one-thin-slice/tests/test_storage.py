@@ -166,6 +166,35 @@ class DiskBooking(unittest.TestCase):
             self.assertEqual(room.book("10"), "already booked")
             self.assertEqual(room.book("09"), "booked")
 
+    def test_reopen_rejects_numeric_hours_before_listing(self):
+        for kind, occupied in product(("INTEGER", "NUMERIC", "REAL", "TEXTINT"), (False, True)):
+            with self.subTest(kind=kind, occupied=occupied):
+                path = self.path.with_name(f"{kind}-{occupied}.sqlite")
+                with closing(sqlite3.connect(path)) as db:
+                    db.execute(f"CREATE TABLE reservations (hour {kind} PRIMARY KEY NOT NULL)")
+                    if occupied:
+                        db.execute("INSERT INTO reservations VALUES ('09')")
+                        db.commit()
+                        self.assertEqual(db.execute("SELECT hour FROM reservations").fetchone(), (9,))
+                original = path.read_bytes()
+                with self.assertRaisesRegex(sqlite3.OperationalError, "hour.*TEXT"):
+                    with connect(path):
+                        self.fail("opened a table that converts '09' to a number")
+                self.assertEqual(path.read_bytes(), original)
+
+    def test_reopen_keeps_leading_zero_in_text_hours(self):
+        for kind in ("TEXT", "varchar(2)"):
+            with self.subTest(kind=kind):
+                path = self.path.with_name(f"{kind}.sqlite")
+                with closing(sqlite3.connect(path)) as db:
+                    db.execute(f"CREATE TABLE reservations (Hour {kind} PRIMARY KEY NOT NULL)")
+                with connect(path) as store:
+                    self.assertEqual(Room(store).book("09"), "booked")
+                with connect(path) as store:
+                    self.assertEqual(store.occupied(), {"09"})
+                    self.assertEqual(Room(store).available(), ["10", "11"])
+                    self.assertEqual(Room(store).book("09"), "already booked")
+
     def test_two_connections_see_free_then_race(self):
         hours = ("09", "10", "11")
         for first, second in product(hours, repeat=2):

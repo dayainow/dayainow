@@ -51,4 +51,10 @@ def connect(path, timeout=5.0):
     with closing(sqlite3.connect(uri, uri=True, timeout=timeout)) as db:
         # Compile the real claim to check its conflict target without writing a row.
         db.execute("EXPLAIN " + CLAIM_SQL, (None,)).close()
+        # Keep "09" as text even on the first insert. SQLite checks INT before TEXT.
+        columns = db.execute("PRAGMA table_info(reservations)")
+        types = {name.lower(): kind.upper() for _, name, kind, *_ in columns}
+        hour_type = types.get("hour", "")
+        if "INT" in hour_type or not any(tag in hour_type for tag in ("CHAR", "CLOB", "TEXT")):
+            raise sqlite3.OperationalError("reservations.hour must have TEXT affinity")
         yield SQLite(db)
