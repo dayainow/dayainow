@@ -1,0 +1,2 @@
+10 | booked=1 duplicate=1 rows=1
+Reopened | open: 09 11
