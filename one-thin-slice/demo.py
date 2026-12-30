@@ -52,13 +52,13 @@ def durable(path):
         print("Reopened | open:", *Room(store).available())
 
 
-def maintenance(path):
+def maintenance(path, *, closed_hour="11"):
     from storage import connect
 
     with connect(path) as store:
-        room = Room(store, maintenance={"11"})
-        print("Maintenance at 11 | open:", *room.available())
-        print("11 | direct request:", room.book("11"))
+        room = Room(store, maintenance={closed_hour})
+        print(f"Maintenance at {closed_hour} | open:", *room.available())
+        print(f"{closed_hour} | direct request:", room.book(closed_hour))
         print("10 | retry:", room.book("10"))
         print("Stored:", *sorted(store.occupied()))
         print("Maintenance off | open:", *Room(store).available())

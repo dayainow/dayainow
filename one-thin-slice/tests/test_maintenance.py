@@ -1,11 +1,13 @@
 import sqlite3
 import unittest
-from contextlib import closing, nullcontext
+from contextlib import closing, nullcontext, redirect_stdout
+from io import StringIO
 from itertools import product
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from booking import Memory, Room
+from demo import maintenance
 from storage import connect, initialize
 
 
@@ -60,6 +62,25 @@ class Maintenance(unittest.TestCase):
                 self.assertEqual(db.execute(schema_query).fetchall(), schema)
                 rows = db.execute("SELECT hour FROM reservations ORDER BY hour").fetchall()
                 self.assertEqual(rows, [("10",), ("11",)])
+
+    def test_demo_moves_maintenance_to_09(self):
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / "room.sqlite"
+            initialize(path)
+            with connect(path) as store:
+                self.assertEqual(Room(store).book("10"), "booked")
+
+            with redirect_stdout(StringIO()) as output:
+                maintenance(path, closed_hour="09")
+            self.assertEqual(output.getvalue().splitlines(), [
+                "Maintenance at 09 | open: 11",
+                "09 | direct request: maintenance",
+                "10 | retry: already booked",
+                "Stored: 10",
+                "Maintenance off | open: 09 11",
+            ])
+            with connect(path) as store:
+                self.assertEqual(store.occupied(), {"10"})
 
     def test_direct_request_and_existing_booking(self):
         with TemporaryDirectory() as folder:
