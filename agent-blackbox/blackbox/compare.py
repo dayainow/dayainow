@@ -59,7 +59,7 @@ def summary(row, *, show_evidence=False):
         return f'발주 {value(result["ordered"])} · 청구 {value(result["billed"])}'
     if step == "receipts":
         entries = result["receipts"] or []
-        items = [f'{r["id"] or "ID 누락"} {value(r["qty"])}' if r else "전표 오류"
+        items = [f'{r["id"] or "ID 미확인"} {value(r["qty"])}' if r else "전표 오류"
                  for r in entries]
         status = f'다음 페이지 {result["next_cursor"]}' if result["next_cursor"] else (
             "조회 완료" if result["complete"] else "완료 여부 미상")
@@ -257,12 +257,15 @@ def evidence_note(comparison):
         if comparison[key]:
             parts.append(f"{label} {', '.join(comparison[key])}")
     ids = "근거 전표 차이 · " + " · ".join(parts) if parts else ""
-    quantity = ""
-    if comparison["first_observation"] is None and all(
-            "INVALID_RECEIPT_QTY" in comparison[key] for key in ("left_issues", "right_issues")):
-        quantity = ("누락되거나 유효하지 않은 전표 수량은 모두 null로 저장합니다. "
+    note = ""
+    if comparison["first_observation"] is None:
+        shared = set(comparison["left_issues"]) & set(comparison["right_issues"])
+        fields = [name for code, name in (("INVALID_RECEIPT_ID", "ID"), ("INVALID_RECEIPT_QTY", "수량"))
+                  if code in shared]
+        if fields:
+            note = (f"전표 {'·'.join(fields)} 값이 없거나 유효하지 않으면 null로 저장합니다. "
                     "기록만으로는 원래 입력을 구별할 수 없습니다.")
-    return " | ".join(filter(None, (case, ids, comparison["receipt_note"], quantity)))
+    return " | ".join(filter(None, (case, ids, comparison["receipt_note"], note)))
 
 
 def source_position(row):

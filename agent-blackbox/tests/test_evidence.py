@@ -94,6 +94,61 @@ class EvidenceTests(unittest.TestCase):
                         self.assertIn("기록만으로는 원래 입력을 구별할 수 없습니다.", output)
         self.assertEqual((guard.external_calls, guard.business_writes), (0, 0))
 
+    def test_removing_a_hyphen_can_reverse_the_quantity_decision(self):
+        with offline() as guard:
+            for qty, distinct, repeated in [
+                (50, ("MATCHED", "NO_REVIEW"), ("HOLD", "REVIEW_QUANTITIES")),
+                (100, ("HOLD", "REVIEW_QUANTITIES"), ("MATCHED", "NO_REVIEW")),
+            ]:
+                case = dict(case_id="T100", ordered=100, billed=100, receipts=[dict(id="G1", qty=qty)])
+                parent = encode(record(dict(case, complete=False)))
+                for key, expected, total, ids in [
+                    ("G-1", distinct, 2 * qty, ["G-1", "G1"]),
+                    ("G1", repeated, qty, ["G1"]),
+                ]:
+                    row = dict(id=key, qty=qty)
+                    for trace in (record(dict(case, complete=True, receipts=case["receipts"] + [row])),
+                                  branch(parent, dict(complete=True, receipts=[row]))):
+                        result, draft = (event["result"] for event in replay(encode(trace))[-2:])
+                        self.assertEqual((result["decision"], draft["action"]), expected)
+                        self.assertEqual((result["received"], result["gap"]), (total, 100 - total))
+                        self.assertEqual(result["evidence_ids"], ids)
+                        self.assertEqual(result["duplicates"], 2 - len(ids))
+                        self.assertFalse(draft["sent"])
+        self.assertEqual((guard.external_calls, guard.business_writes), (0, 0))
+
+    def test_unusable_receipt_ids_do_not_prove_the_id_was_missing(self):
+        metrics = json.loads(read("metrics.json"))
+        parent = read("S4.jsonl")
+
+        def run(row):
+            trace = branch(parent, dict(complete=True, receipts=[row]))
+            return replay(encode(trace))
+
+        with offline() as guard:
+            valid = run(dict(id="G2", qty=20))
+            self.assertEqual(valid[-2]["result"]["decision"], "MATCHED")
+            for fields, label in [(dict(qty=20), "ID"), ({}, "ID·수량")]:
+                missing = run(fields)
+                for key in ("g2", " G2", "G2 ", "Ｇ２"):
+                    trace = run(dict(fields, id=key))
+                    self.assertNotIn(key.encode(), encode(trace))
+                    self.assertIsNone(trace[2]["result"]["receipts"][0]["id"])
+                    result = trace[-2]["result"]
+                    self.assertEqual((result["decision"], result["evidence_ids"]), ("NEEDS_DATA", ["G1"]))
+                    self.assertEqual((result["observed"], result["received"], result["gap"]), (None,) * 3)
+                    self.assertEqual(trace[-1]["result"], dict(action="VERIFY_RECEIPTS", sent=False))
+                    diff = compare(missing, trace)
+                    self.assertIsNone(diff["first_observation"])
+                    self.assertIsNone(diff["first_impact"])
+                    for output in (as_text(diff), render_html([diff], metrics)):
+                        self.assertIn("ID 미확인", output)
+                        self.assertIn(f"전표 {label} 값이 없거나 유효하지 않으면 null로 저장합니다.", output)
+                        self.assertIn("기록만으로는 원래 입력을 구별할 수 없습니다.", output)
+                    self.assertNotIn("원래 입력", as_text(compare(valid, trace)))
+        self.assertEqual(read("S4.jsonl"), parent)
+        self.assertEqual((guard.external_calls, guard.business_writes), (0, 0))
+
     def test_unusable_case_ids_do_not_establish_a_relationship(self):
         unknown = [{}, dict(case_id=None), dict(case_id=17), dict(case_id="<SYNTHETIC>")]
         cases = unknown + [dict(case_id="C1"), dict(case_id="C2")]
