@@ -58,7 +58,7 @@ The [restart tests](tests/test_storage.py) cover a normal exit and abrupt child 
 
 For a new file, call `initialize(path)` once before opening connections. It builds the table in a temporary database, closes it, then creates a hard link at the requested path. If two callers race to create the same file, one gets `FileExistsError` and both can open the finished database.
 
-[Reopening](storage.py) with `connect(path)` rejects missing and zero-byte files. Before listing hours, the app checks that SQLite can enforce uniqueness on `hour` and that the column has TEXT affinity. An integer key would turn `"09"` into `9`, so the list would show a booked slot as open. These checks write no rows and cannot guarantee write access.
+[Reopening](storage.py) with `connect(path)` rejects missing and zero-byte files. The app checks that `hour` is unique, has TEXT affinity and contains only `"09"`, `"10"` or `"11"`. SQLite can store `"9"` and `"09"` as separate keys for the same time. The app rejects an invalid file without rewriting it. These checks cannot guarantee write access.
 
 A standalone booking commits before returning. In a [controlled experiment](LAB.ko.md), we removed the commit from the first SQLite version. Both callers saw `booked`, yet reopening the file showed zero reservations. The demo now counts the rows for 10:00 alone, so existing bookings at 09:00 or 11:00 cannot inflate that count.
 

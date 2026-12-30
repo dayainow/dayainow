@@ -182,6 +182,30 @@ class DiskBooking(unittest.TestCase):
                         self.fail("opened a table that converts '09' to a number")
                 self.assertEqual(path.read_bytes(), original)
 
+    def test_reopen_rejects_malformed_hours_without_changing_the_file(self):
+        for index, hour in enumerate(("9", b"09", "09 ", "12")):
+            with self.subTest(hour=hour):
+                path = self.path.with_name(f"malformed-{index}.sqlite")
+                initialize(path)
+                with closing(sqlite3.connect(path)) as db:
+                    db.executemany("INSERT INTO reservations VALUES (?)", [("10",), (hour,)])
+                    db.commit()
+                original = path.read_bytes()
+                with self.assertRaisesRegex(sqlite3.DatabaseError, "invalid stored hour"):
+                    with connect(path):
+                        self.fail("opened a file containing an unrecognized reservation")
+                self.assertEqual(path.read_bytes(), original)
+
+    def test_invalid_claim_cannot_make_a_file_unreadable(self):
+        with connect(self.path) as store:
+            for hour in ("9", b"09", "09 ", "12"):
+                with self.subTest(hour=hour), self.assertRaises(ValueError):
+                    store.claim(hour)
+            self.assertEqual(store.connection.total_changes, 0)
+            self.assertEqual(Room(store).book("09"), "booked")
+        with connect(self.path) as store:
+            self.assertEqual(store.occupied(), {"09"})
+
     def test_reopen_keeps_leading_zero_in_text_hours(self):
         for kind in ("TEXT", "varchar(2)"):
             with self.subTest(kind=kind):

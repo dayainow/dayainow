@@ -6,6 +6,8 @@ from contextlib import closing, contextmanager
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+from booking import SLOTS
+
 CLAIM_SQL = "INSERT INTO reservations(hour) VALUES (?) ON CONFLICT(hour) DO NOTHING"
 
 
@@ -17,6 +19,8 @@ class SQLite:
         return {hour for hour, in self.connection.execute("SELECT hour FROM reservations")}
 
     def claim(self, hour):
+        if hour not in SLOTS:
+            raise ValueError("invalid reservation hour")
         if self.connection.in_transaction:
             return self._insert(hour)  # The caller decides whether to commit.
         try:
@@ -57,4 +61,8 @@ def connect(path, timeout=5.0):
         hour_type = types.get("hour", "")
         if "INT" in hour_type or not any(tag in hour_type for tag in ("CHAR", "CLOB", "TEXT")):
             raise sqlite3.OperationalError("reservations.hour must have TEXT affinity")
-        yield SQLite(db)
+        # A TEXT key can still contain '9' or a blob, both distinct from '09'.
+        store = SQLite(db)
+        if not store.occupied().issubset(SLOTS):
+            raise sqlite3.DatabaseError("invalid stored hour in reservations")
+        yield store
