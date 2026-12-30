@@ -111,8 +111,9 @@ def signature(row):
 
 
 def receipt_note(left, right):
-    """Only complete, conflict-free traces have one confirmed quantity per ID."""
-    if not all(run[-2]["result"]["complete"] for run in (left, right)):
+    """Missing order or invoice amounts block reconciliation but leave valid receipts comparable."""
+    if any(set(run[-2]["result"]["issues"]) - {"INVALID_ORDERED", "INVALID_BILLED"}
+           for run in (left, right)):
         return ""
 
     def pages(run):

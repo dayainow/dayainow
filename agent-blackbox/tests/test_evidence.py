@@ -374,6 +374,59 @@ class EvidenceTests(unittest.TestCase):
             self.assertIn("G1 80개, G2 20개 · 조회 완료  →  G2 30개, G1 70개 · 조회 완료", as_text(diff))
         self.assertEqual((guard.external_calls, guard.business_writes), (0, 0))
 
+    def test_receipt_changes_remain_visible_when_order_or_invoice_quantities_are_missing(self):
+        metrics = json.loads(read("metrics.json"))
+        rows = [dict(id="G1", qty=80), dict(id="G2", qty=20)]
+        adjusted = [dict(id="G2", qty=30), dict(id="G1", qty=70)]
+        with offline() as guard:
+            for missing in (["ordered"], ["billed"], ["ordered", "billed"]):
+                case = dict(case_id="T100", ordered=100, billed=100, complete=True)
+                for field in missing:
+                    del case[field]
+                for before, after, note in [
+                    (rows, adjusted, "전표별 수량 변화 · G1 80→70개 · G2 20→30개"),
+                    (rows, rows[::-1], "페이지 내 전표 순서만 변경"),
+                    (rows + rows[:1], rows + rows[1:], "전표별 중복 제외 · G1 1→0건 · G2 0→1건"),
+                ]:
+                    with self.subTest(missing=missing, note=note):
+                        a, b = [replay(encode(record(dict(case, receipts=r)))) for r in (before, after)]
+                        diff = compare(a, b)
+                        self.assertEqual((diff["first_observation"], diff["first_impact"]), (2, None))
+                        for trace in (a, b):
+                            result = trace[-2]["result"]
+                            self.assertEqual((result["decision"], result["observed"]), ("NEEDS_DATA", 100))
+                            self.assertEqual((result["received"], result["gap"]), (None, None))
+                            self.assertEqual(trace[-1]["result"],
+                                             dict(action="VERIFY_FIELDS", targets=missing, sent=False))
+                        for output in (as_text(diff), render_html([diff], metrics)):
+                            self.assertIn(note, output)
+                original = record(dict(case, receipts=rows))
+                for changes in (dict(complete=False), dict(complete=None), dict(case_id=None),
+                                dict(receipts=None), dict(receipts=adjusted + rows[:1]),
+                                dict(receipts=adjusted + [dict(id="G3")])):
+                    other = record({**case, "receipts": adjusted, **changes})
+                    for left, right in ((other, original), (original, other)):
+                        self.assertEqual(compare(left, right)["receipt_note"], "")
+        self.assertEqual((guard.external_calls, guard.business_writes), (0, 0))
+
+    def test_html_header_only_states_amounts_shared_by_every_record(self):
+        metrics = dict(passed=1, attempted=1, external_calls=0, business_writes=0)
+        case = dict(case_id="T100", ordered=100, complete=True, receipts=[dict(id="G1", qty=100)])
+        with offline() as guard:
+            missing = record(case)
+            zero = record(dict(case, billed=0))
+            a, b = compare(missing, missing), compare(zero, zero)
+            for panels, expected in [
+                ([a], "발주 100개 · 청구 미확정"),
+                ([b], "발주 100개 · 청구 0개"),
+                ([a, b], "발주·청구량은 각 비교의 첫 행에서 확인하세요."),
+                ([compare(zero, missing)], "발주·청구량은 각 비교의 첫 행에서 확인하세요."),
+            ]:
+                page = render_html(panels, metrics)
+                self.assertIn(f"<span>품목 A · {expected}</span>", page)
+                self.assertNotIn("20개 모자랄까", page)
+        self.assertEqual((guard.external_calls, guard.business_writes), (0, 0))
+
     def test_saved_report_and_metrics_match_a_fresh_demo(self):
         # These two outputs contain no generated run IDs. Compare every line,
         # including line endings, without printing untrusted file contents.
@@ -408,4 +461,5 @@ class EvidenceTests(unittest.TestCase):
         self.assertEqual(metrics["evidence_comparison"], {
             "first_observation": 3, "first_impact": 5, "left_only": ["G2"], "right_only": ["G3"],
             "left_decision": "MATCHED", "right_decision": "MATCHED"})
-        self.assertEqual(read("compare.html"), render_html(comparisons, metrics).encode())
+        html = render_html(comparisons, metrics, heading="입고가 20개 모자랄까, 조회가 끊겼을까?")
+        self.assertEqual(read("compare.html"), html.encode())

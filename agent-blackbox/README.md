@@ -72,7 +72,7 @@ On both pages and individual receipts, an optional `status` must be `"ok"` and a
 
 A missing field, incomplete query or conflicting quantities for one ID takes precedence. Equal duplicates count once. A match requires ordered, billed and received quantities all to agree. [Expected results](examples/expected.json) live outside the decision function.
 
-For two complete runs, the [comparison](evidence/report.txt) counts excluded copies per receipt ID across all pages. This shows which receipt repeated even when the total number of exclusions and the verdict stay the same.
+The [comparison](evidence/report.txt) shows quantity changes and excluded copies per receipt ID across all pages. If only the order or invoice quantity is missing, you can still compare the receipts while the final total and gap remain unknown. The summary requires an identified case and a complete, conflict-free set of valid receipts on each side.
 
 A zero `gap` means the invoice and confirmed receipts agree. If the invoice differs from the order, the CLI also reports `billed_minus_ordered` on a complete `HOLD`. A positive value means the invoice lists more units than the order. The comparison derives this difference from verified inputs, so existing recordings need no changes.
 

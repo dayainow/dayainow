@@ -86,9 +86,11 @@ def _legacy(data):
     </details>"""
 
 
-def render_html(comparisons: list, metrics: dict) -> str:
+def render_html(comparisons: list, metrics: dict, *, heading="입고 판정 비교") -> str:
     """Inline CSS so a saved report can travel independently of the project."""
     css = Path(__file__).with_name("view.css").read_text(encoding="utf-8")
+    amounts = {panel["rows"][0][side] for panel in comparisons for side in ("left", "right")}
+    context = next(iter(amounts)) if len(amounts) == 1 else "발주·청구량은 각 비교의 첫 행에서 확인하세요."
     controls, panels = [], []
     for i, comparison in enumerate(comparisons):
         css += f"\n#case-{i}:checked ~ #pane-{i} {{ display: block; }}"
@@ -118,8 +120,8 @@ def render_html(comparisons: list, metrics: dict) -> str:
     <span>합성 데이터 · 오프라인 규칙 실행</span>
   </header>
   <main>
-    <h1>입고가 20개 모자랄까, 조회가 끊겼을까?</h1>
-    <p class="context">PO-17 / INV-17 <span>품목 A · 발주 100개 · 청구 100개</span></p>
+    <h1>{_text(heading)}</h1>
+    <p class="context">PO-17 / INV-17 <span>품목 A · {_text(context)}</span></p>
     <div class="comparisons" role="group" aria-label="비교 사례">
 {''.join(controls)}
       <span class="hint">각 단계를 열어 원시 기록을 확인하세요.</span>

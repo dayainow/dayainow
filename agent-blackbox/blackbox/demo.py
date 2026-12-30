@@ -297,5 +297,6 @@ def _build_demo(target, guard, read_example):
     write("metrics.json", (json.dumps(metrics, indent=2) + "\n").encode())
     write("report.txt", (report + "\n").encode())
     write("sensitivity.md", study.encode())
-    write("compare.html", render_html(comparisons, metrics).encode())
+    html = render_html(comparisons, metrics, heading="입고가 20개 모자랄까, 조회가 끊겼을까?")
+    write("compare.html", html.encode())
     return report, artifacts
