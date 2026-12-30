@@ -14,6 +14,8 @@ python3 -B -m blackbox replay evidence/S4.jsonl
 
 **입고 수량이 `false`면 0개로 봐도 될까?** Python은 `False == 0`을 참으로 계산한다. [기록·분기 실험](tests/test_record.py)에서 발주와 청구가 0개일 때 입고가 숫자 `0`이면 `MATCHED`, `false`면 `NEEDS_DATA`였다. 저장된 기록에서 0을 `false`로 바꾸면 재생은 그 행에서 멈춘다. [기대값 대조](tests/test_evidence.py)에서도 JSON 자료형까지 비교해야 차이 0개를 `false`로 잘못 적은 오류를 잡을 수 있다.
 
+**G2가 다시 왔는데 수량이 `20.0`이라면?** 첫 전표의 수량은 정수 `20`이다. [같은 ID로 다시 받은 실험](tests/test_evidence.py)에서 정수 `20`은 중복으로 제외했고, `20.0`은 G2 수량 확인을 요청했다. 이 실습은 정수만 받으므로 `20.0`, `2e1`, 문자열 `"20"`, 빈 값과 수량 누락은 모두 `null`로 남는다. 비교표에 ‘첫 관측 차이 없음’이 떠도 입력이 원래 같았는지는 알 수 없다.
+
 **한 전표에 수량이 두 번 적혀 있으면?** 41개 중 35개를 확인한 뒤 `{"id":"X2","qty":5,"qty":6}`을 받았다. Python의 기본 JSON 읽기는 마지막 값만 남겨 5와 6의 순서에 따라 `MATCHED`와 `HOLD`로 갈렸다. [실습 검사](tests/test_integrity.py)에서는 중복 키를 발견하면 계산 전에 멈춘다. X2가 별개 전표 두 장에 5개와 6개로 적혀 있다면 두 값 모두 보존하고 `NEEDS_DATA`로 수량 대조를 요청한다.
 
 **두 기록 중 어느 쪽에서 확인을 멈췄을까?** [비교 화면](evidence/compare.html)의 4번 완전성 행에서 왼쪽에만 ‘조회 미완료’가 보인다. [터미널](evidence/report.txt)에서도 `INCOMPLETE_QUERY → 없음`으로 같은 변화를 읽을 수 있다. [양방향 실험](tests/test_evidence.py)에서는 한쪽만 미확정인 40쌍 모두 해당 칸에 사유가 표시됐다.

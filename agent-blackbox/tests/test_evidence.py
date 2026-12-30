@@ -55,6 +55,45 @@ class EvidenceTests(unittest.TestCase):
         self.assertEqual(read("S4.jsonl"), source)
         self.assertEqual((guard.external_calls, guard.business_writes), (0, 0))
 
+    def test_identical_recorded_quantities_can_hide_different_invalid_inputs(self):
+        metrics = json.loads(read("metrics.json"))
+        receipts = [dict(id="G1", qty=80), dict(id="G2", qty=20)]
+        case = dict(case_id="T100", ordered=100, billed=100, receipts=receipts)
+        parent = encode(record(dict(case, complete=False)))
+
+        def run(token, second_page):
+            row = {"id": "G2"}
+            if token is not None:
+                row["qty"] = parse(token)
+            if second_page:
+                trace = branch(parent, dict(receipts=[row], complete=True))
+            else:
+                trace = record(dict(case, receipts=receipts + [row], complete=True))
+            return replay(encode(trace))
+
+        with offline() as guard:
+            for second_page in (False, True):
+                valid = run("20", second_page)
+                result = valid[-2]["result"]
+                self.assertEqual((result["decision"], result["duplicates"]), ("MATCHED", 1))
+                uncertain = []
+                for token in ("20.0", "2e1", '"20"', "null", None):
+                    trace = run(token, second_page)
+                    result = trace[-2]["result"]
+                    self.assertEqual((result["decision"], result["duplicates"]), ("NEEDS_DATA", 0))
+                    self.assertEqual((result["observed"], result["received"], result["gap"]), (None,) * 3)
+                    self.assertEqual(result["invalid_qty_ids"], ["G2"])
+                    self.assertIsNone(trace[-4]["result"]["receipts"][-1]["qty"])
+                    self.assertNotIn("원래 입력", as_text(compare(valid, trace)))
+                    uncertain.append(trace)
+                for left, right in combinations(uncertain, 2):
+                    diff = compare(left, right)
+                    self.assertIsNone(diff["first_observation"])
+                    self.assertIsNone(diff["first_impact"])
+                    for output in (as_text(diff), render_html([diff], metrics)):
+                        self.assertIn("기록만으로는 원래 입력을 구별할 수 없습니다.", output)
+        self.assertEqual((guard.external_calls, guard.business_writes), (0, 0))
+
     def test_unusable_case_ids_do_not_establish_a_relationship(self):
         unknown = [{}, dict(case_id=None), dict(case_id=17), dict(case_id="<SYNTHETIC>")]
         cases = unknown + [dict(case_id="C1"), dict(case_id="C2")]

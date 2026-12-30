@@ -255,7 +255,12 @@ def evidence_note(comparison):
         if comparison[key]:
             parts.append(f"{label} {', '.join(comparison[key])}")
     ids = "근거 전표 차이 · " + " · ".join(parts) if parts else ""
-    return " | ".join(filter(None, (case, ids, comparison["receipt_note"])))
+    quantity = ""
+    if comparison["first_observation"] is None and all(
+            "INVALID_RECEIPT_QTY" in comparison[key] for key in ("left_issues", "right_issues")):
+        quantity = ("누락되거나 유효하지 않은 전표 수량은 모두 null로 저장합니다. "
+                    "기록만으로는 원래 입력을 구별할 수 없습니다.")
+    return " | ".join(filter(None, (case, ids, comparison["receipt_note"], quantity)))
 
 
 def source_position(row):
