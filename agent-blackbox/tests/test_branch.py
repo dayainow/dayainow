@@ -5,6 +5,7 @@ import unittest
 from concurrent.futures import ThreadPoolExecutor
 from itertools import permutations, product
 from pathlib import Path
+from statistics import mode
 
 from blackbox.compare import as_text, compare
 from blackbox.demo import demo
@@ -435,6 +436,39 @@ class BranchTests(unittest.TestCase):
                     else:
                         self.assertEqual(actual, ("MATCHED", 26, 0, 26, []))
                         self.assertNotIn("conflict_ids", result)
+        self.assertEqual((guard.external_calls, guard.business_writes), (0, 0))
+
+    def test_repeating_one_side_of_a_conflict_cannot_settle_the_quantity(self):
+        case = dict(case_id="R100", ordered=100, billed=100)
+        voted = {"MATCHED": 0, "HOLD": 0}
+        with offline() as guard:
+            for repeated, extra in product((79, 80), (1, 2, 3)):
+                values = (79, 80, 20) + (repeated,) * extra
+                orders = sorted(set(permutations(values)))
+                for order, cut in product(orders, range(1, len(values) + 1)):
+                    with self.subTest(order=order, cut=cut):
+                        rows = [dict(id="G2" if q == 20 else "G1", qty=q) for q in order]
+                        source = record(dict(case, receipts=rows[:cut], complete=cut == len(rows)))
+                        events = source
+                        if cut < len(rows):
+                            events = branch(encode(source), dict(complete=True, receipts=rows[cut:]))
+                        played = replay(encode(events))
+                        result = played[-2]["result"]
+                        self.assertEqual(result["duplicates"], extra)
+                        self.assertEqual(result["issues"], ["CONFLICTING_RECEIPT"])
+                        self.assertEqual((result["decision"], result["observed"], result["received"],
+                                          result["gap"]), ("NEEDS_DATA", None, None, None))
+                        self.assertEqual(played[-1]["result"],
+                                         dict(action="REVIEW_CONFLICTS", conflict_ids=["G1"], sent=False))
+
+                        # Counterfactual: treat copies of G1 as independent votes.
+                        winner = mode(row["qty"] for row in rows if row["id"] == "G1")
+                        reduced = [dict(id="G1", qty=winner), dict(id="G2", qty=20)]
+                        naive = record(dict(case, receipts=reduced, complete=True))
+                        action = "NO_REVIEW" if repeated == 80 else "REVIEW_QUANTITIES"
+                        self.assertEqual(naive[-1]["result"]["action"], action)
+                        voted[naive[-2]["result"]["decision"]] += 1
+        self.assertEqual(voted, {"MATCHED": 328, "HOLD": 328})
         self.assertEqual((guard.external_calls, guard.business_writes), (0, 0))
 
     def test_unregistered_page_and_second_substitution_refused(self):
