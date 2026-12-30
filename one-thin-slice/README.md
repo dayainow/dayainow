@@ -68,8 +68,10 @@ Inside a caller’s open transaction, `booked` is provisional until the caller c
 
 A single row at 10 looks identical after two different outcomes. If the first writer commits, the waiting caller gets `already booked` and writes zero rows. If the first writer rolls back, the same caller gets `booked` and writes one row. [Two tests](tests/test_storage.py) check the caller’s result, its write count and the reopened database.
 
+If the first process exits without replying, a retry after both attempts returns `already booked` in either case. The table stores only the hour, so the retry cannot tell you who booked it.
+
 ```sh
-python3 -B -m unittest discover -s tests -k waiter -v
+python3 -B -m unittest discover -s tests -k waiter -k lost_reply -v
 ```
 
 ## 90-second walkthrough

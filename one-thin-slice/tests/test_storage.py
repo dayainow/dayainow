@@ -1,4 +1,5 @@
 import multiprocessing
+import os
 import sqlite3
 import subprocess
 import sys
@@ -29,6 +30,30 @@ def apply_in_process(path, ready, results):
 
 def exit_before_ready(path, ready, results):
     raise SystemExit(23)
+
+
+def signal_on_insert(connection, event):
+    def observe(sql):
+        if sql.lstrip().upper().startswith("INSERT"):
+            event.set()
+
+    connection.set_trace_callback(observe)
+
+
+def exit_without_reply(path, staged, competing, commit):
+    with connect(path) as store:
+        room = Room(store)
+        if "10" not in room.available():
+            raise RuntimeError("Expected 10 to be free")
+        store.connection.execute("BEGIN IMMEDIATE")
+        if room.book("10") != "booked":
+            raise RuntimeError("First claim failed")
+        staged.set()
+        if not competing.wait(timeout=10):
+            raise TimeoutError("Second INSERT never started")
+        if commit:
+            store.connection.commit()
+        os._exit(23)  # No reply or normal connection cleanup.
 
 
 class DiskBooking(unittest.TestCase):
@@ -316,6 +341,34 @@ class DiskBooking(unittest.TestCase):
             rows = store.connection.execute("SELECT hour FROM reservations").fetchall()
             self.assertEqual(rows, [("10",)])
 
+    def test_two_processes_lost_reply(self):
+        ctx = multiprocessing.get_context("spawn")
+        for commit, expected in ((False, ("booked", 1)), (True, ("already booked", 0))):
+            with self.subTest(commit=commit):
+                path = self.path.with_name(f"lost-reply-{commit}.sqlite")
+                initialize(path)
+                staged, competing = ctx.Event(), ctx.Event()
+                first = ctx.Process(target=exit_without_reply, args=(path, staged, competing, commit))
+                with connect(path) as other:
+                    room = Room(other)
+                    self.assertIn("10", room.available())
+                    first.start()
+                    try:
+                        self.assertTrue(staged.wait(timeout=10), "First claim never started")
+                        signal_on_insert(other.connection, competing)
+                        self.assertEqual((room.book("10"), other.connection.total_changes), expected)
+                        first.join(timeout=5)
+                        self.assertEqual(first.exitcode, 23)
+                    finally:
+                        if first.is_alive():
+                            first.terminate()
+                        first.join()
+                with connect(path) as reopened:
+                    rows = reopened.connection.execute("SELECT hour FROM reservations").fetchall()
+                    self.assertEqual(rows, [("10",)])
+                    self.assertEqual(Room(reopened).book("10"), "already booked")
+                    self.assertEqual(reopened.connection.total_changes, 0)
+
     def test_survives_process_exit(self):
         subprocess.run(
             [sys.executable, "-B", "-c",
@@ -470,15 +523,11 @@ with connect(sys.argv[1]) as store:
     def check_waiting_booking(self, *, commit, expected):
         inserting = Event()
 
-        def signal_insert(statement):
-            if statement.lstrip().upper().startswith("INSERT"):
-                inserting.set()
-
         def apply():
             with connect(self.path) as other:
                 room = Room(other)
                 self.assertIn("10", room.available())
-                other.connection.set_trace_callback(signal_insert)
+                signal_on_insert(other.connection, inserting)
                 result = room.book("10")
                 return result, other.connection.total_changes
 
