@@ -1,106 +1,193 @@
 # Agent Blackbox
 
-An invoice lists 100 units. The receipt tool returns 80 and times out on page two. Can we tell whether 20 units are missing? Replay the failure, replace only the failed response, then trace the first change in the decision.
+**An invoice lists 100 units. The first page shows 80. Page two times out. Should the agent flag a shortage?**
+
+No. The agent has seen 80 units, but the final count is unknown. Agent Blackbox is an offline debugger for tool calls. It records a run, replays the failure and lets you replace one response to see which decision changes.
+
+**Python 3.9+ · Standard library only · No API key or server.** Run from the directory containing `blackbox/`. In DayAINow, check out `ax/agent-blackbox` and enter `agent-blackbox/` first.
 
 ```sh
 python3 -B -m blackbox demo
 ```
 
-Python 3.9+ with the standard library. Run from this directory. No installation, API key or server is needed. Open the printed `compare.html` locally. Each run gets its own directory under `runs/`.
+Open the printed `runs/<id>/compare.html` path locally. This excerpt from the [Korean terminal report](evidence/report.txt) shows the first changed response at #3 and its first effect on a rule at #4.
 
 ```text
 첫 관측 차이 #3
 첫 업무 영향 #4
+미확정 사유 INCOMPLETE_QUERY → 없음
+근거 전표 차이 · 오른쪽에만 G2
 최종 NEEDS_DATA → MATCHED
 ```
 
-**Scope** — Four synthetic cases, deterministic rules and a simulated timeout. A successful branch cannot establish whether anything was delivered. There is no model invocation or live system access.
+**[Verified offline](evidence/metrics.json)** · 4/4 ordinary replays · 7/7 damaged traces rejected · 0 observed external calls or business write attempts
 
-[Saved comparison](evidence/compare.html) · [Terminal output](evidence/report.txt) · [Measurements](evidence/metrics.json) · [한국어 90초 시연과 실습](LAB.ko.md)
+The demo uses synthetic data, a simulated timeout and deterministic rules. It cannot establish whether goods arrived or how a live model would respond.
+
+[90-second walkthrough](#90-second-walkthrough) · [한국어 시연과 실습](LAB.ko.md) · [Run the tests](#verification) · [Saved HTML for local viewing](evidence/compare.html)
 
 ## 한국어 빠른 시작
 
-`python3 -B -m blackbox demo`를 실행하고 출력된 HTML 파일을 엽니다. ‘입고 2페이지’ 행을 펼치면 시간 초과와 가정 응답을 비교할 수 있습니다. ‘중복 전표 대조’에서는 같은 HOLD 판정에 이른 두 경로를, ‘근거 전표 비교’에서는 100개가 일치해도 판정에 쓰인 전표가 달라지는 사례를 확인하세요. [5가지 대체 응답 실험](evidence/sensitivity.md)도 함께 생성됩니다.
+청구량 100개 중 80개만 보이면 **조회가 끝났는지** 먼저 확인합니다. 80개로 조회가 끝난 S1은 20개 부족으로 수량 검토를 요청합니다. 다음 페이지에서 시간 초과가 난 S4는 입고량과 차이를 미확정으로 두고 재조회를 요청합니다.
 
-## Reproduce and inspect
+위 명령을 실행한 뒤 출력된 HTML 파일에서 **2페이지 응답 교체**를 선택하세요. 3번부터 6번까지 열면 응답 하나가 완전성 검사, 판정, 검토 초안에 차례로 미치는 영향을 볼 수 있습니다. 실행 환경이 없다면 [비교 결과](evidence/report.txt)와 [한국어 90초 면접 시연](LAB.ko.md)을 함께 보세요.
 
-The demo builds 14 files in a temporary directory next to the chosen output. Before moving it into place, the demo checks the filenames, rejects links and compares each file with the bytes it intended to write. [Failure tests](tests/test_integrity.py) cover interrupted writes and later changes, including a replayable branch that contradicts the report. This check cannot detect changes after the final read. A forced process termination or power loss can leave temporary files or an empty reserved directory.
+## One changed response, six events
 
-Run all tests, including the [saved evidence checks](tests/test_evidence.py). The tests record each current fixture again and compare every event with the saved original and replay. Event comparisons ignore generated run IDs and JSON key order. A separate check requires distinct IDs for all ten demo traces, including the two branches. A message such as `S2 fixture mismatch at #2` identifies the first event that differs, even when the final totals match.
+The [original S4 run](evidence/S4.jsonl) and its [replay](evidence/S4.replay.jsonl) agree on all six steps. The [branch](evidence/S4.branch.jsonl) asks what would happen if the same page request returned one more receipt, G2, for 20 units.
 
-The tests also run a fresh offline demo and compare the saved `report.txt` and `metrics.json` line by line, including line endings. These files have no generated run IDs. A mismatch identifies the file and the first differing line.
+| Event | Original observation or result | Hypothetical branch | How it runs |
+| --- | --- | --- | --- |
+| 1 · Order and invoice | 100 ordered, 100 billed | Same | Reuse |
+| 2 · First page | G1 × 80, next page P2 | Same | Reuse |
+| **3 · Second page** | **Timeout on P2** | **G2 × 20, query complete** | Replace |
+| **4 · Completeness** | **Incomplete, 80 observed** | **Complete, 100 observed** | Recompute |
+| 5 · Decision | `NEEDS_DATA`, gap unknown | `MATCHED`, gap 0 | Recompute |
+| 6 · Unsent draft | Request another lookup | No review needed | Recompute |
+
+**Why two change markers?** Event 3 is the first different tool response. Event 4 is the first rule whose result changes. The verdict follows at event 5. The original file stays byte-for-byte identical.
+
+### Why the receipt ID matters as much as the quantity
+
+The first page always contains G1 × 80. Only the second page varies in this [five-way comparison](evidence/sensitivity.md).
+
+| Second page | Confirmed units | Billed − confirmed | Decision | Reason |
+| --- | ---: | ---: | --- | --- |
+| G2 × 19 | 99 | +1 | `HOLD` | One unit short |
+| G2 × 20 | 100 | 0 | `MATCHED` | Both receipts count |
+| G2 × 21 | 101 | −1 | `HOLD` | One unit over |
+| G1 × 80 | 80 | +20 | `HOLD` | The same receipt appeared twice |
+| G1 × 20 | `null` | `null` | `NEEDS_DATA` | G1 has two conflicting quantities |
+
+In the last row, adding 80 and 20 would make the invoice balance. The draft asks someone to check G1 instead. [See the conflict input](examples/conflict.json) and [the rule that handles it](blackbox/rules.py).
+
+## 90-second walkthrough
+
+| Time | Show | What to explain |
+| --- | --- | --- |
+| 0–15s | [Original S4](evidence/S4.jsonl) | “We saw 80 units. A timeout prevents us from confirming a shortage.” |
+| 15–60s | Open **2페이지 응답 교체**, rows 3–6, then **중복 전표 대조** | “One replacement lets the workflow confirm 100. Reading G1 twice still gives 80. Both paths show why receipt identity matters.” |
+| 60–80s | [Replay results](evidence/metrics.json) and the cursor check | “All four original cases replayed. Seven damaged copies stopped where expected. We checked the request as well as the call order.” |
+| 80–90s | [Two possible second pages](evidence/report.txt) under `S4 가정 A` and `S4 가정 B` | “Both give a match. They cite different receipts. Neither proves delivery.” |
+
+**Design choice — when is a recorded response safe to reuse?** Matching calls by position alone would let a request for page P9 consume the response recorded for P2. The [replay engine](blackbox/engine.py) checks the sequence, tool and normalized request together. Changing only the first page’s next cursor makes replay stop with `REPLAY_UNAVAILABLE #3 input mismatch`. A new request needs new evidence. The engine never falls back to a live call.
+
+## Verification
 
 ```sh
 python3 -B -m unittest discover -s tests -v
 ```
 
-For the individual commands, use fresh output filenames. `record`, `replay` and `branch` stage JSONL in the output directory. Each command checks that the temporary file is a regular file with a single link and exactly matches the bytes it generated. A hard link then gives the file its requested name without replacing an existing file. The output filesystem must support hard links.
+The documented run passed **128 tests** on Python 3.9.6 and 3.10.21. The [demo measurements](evidence/metrics.json) count a smaller, separate set of scenarios.
+
+| Check | Observed result | Evidence |
+| --- | --- | --- |
+| Ordinary replays | **4/4** reproduced their recorded outcomes | [Case inputs](examples/cases.json) · [Expected results](examples/expected.json) |
+| Deliberately damaged records | **7/7** stopped at the expected event | [Missing or repeated event, version, cursor, tool, decision and truncation](evidence/metrics.json) |
+| Earlier recorder | **1** replayed and **3** stopped at a lost duplicate count or receipt ID | [Historical traces](examples/legacy) |
+| Original S4 | **Unchanged** after branching | [Branch tests](tests/test_branch.py) |
+| Demo side effects | **0** observed external calls and **0** business write attempts | [Offline guard](blackbox/offline.py) · [Failure tests](tests/test_integrity.py) |
+
+The two saved branches and five hypothetical second pages are outside the four ordinary replays. These are checks of fixed examples. They do not estimate a production success rate.
+
+### Reproduce the comparison step by step
+
+Use new output filenames. The commands preserve existing files and require a filesystem that supports hard links.
+
+**1. Record and replay the timeout.** The first comparison should show no observation or rule changes. The new run has a different `run_id`.
 
 ```sh
 python3 -B -m blackbox record S4 --out original.jsonl
 python3 -B -m blackbox replay original.jsonl --out replay.jsonl
 python3 -B -m blackbox diff original.jsonl replay.jsonl
+```
+
+**2. Replace only page two.** Expect the first observation change at #3 and the first rule change at #4. The branch output includes `"hypothetical":true` and `"changed_seq":3`.
+
+```sh
 python3 -B -m blackbox branch original.jsonl --response examples/page-2.json --out branch.jsonl
 python3 -B -m blackbox diff original.jsonl branch.jsonl
+```
+
+**3. Compare two runs that both end in HOLD.** Look for `G1 0→1건`. Only the second run excluded a duplicate.
+
+```sh
 python3 -B -m blackbox diff evidence/S1.jsonl evidence/S3.jsonl
 ```
 
-The JSON printed by `branch` and by `replay` of a branch includes `"hypothetical":true` and `"changed_seq":3`. These fields come from the verified substitution history. They leave the stored decision unchanged. A result without this marker still describes a synthetic fixture.
-
-If `diff` reports `#3 branch parent mismatch`, match the branch's `change.parent_run_id` in row 3 to the original's `run_id`. A file copy keeps that ID. Replaying the original creates a new ID, while replaying the branch preserves its link to the original. Put the matching original on the left.
-
-When you run `record S4`, [cases.json](examples/cases.json) must contain exactly one entry for S4. The command rejects a missing or repeated ID before saving a trace. The demo checks all four case IDs against the expected results before writing any evidence. It also verifies that each case records 100 units ordered and 100 billed at step 1. For the S4 walkthrough it checks 80 units on G1 and 20 units on G2 or G3 separately. Other splits can produce the same total. Use `record --input` and `branch` to explore them.
-
-For a new synthetic fixture, use `record --input` with one object in the shape of a case entry. Quantities must be nonnegative JSON integers. For example, `20` is valid. The recorder stores `20.0`, `2e1`, `"20"` and missing quantities as `null`. A comparison of identical records cannot recover those distinctions. Synthetic IDs must match `[A-Z][A-Z0-9-]{0,31}`. Never put production identifiers or secrets into these fields. Unknown input fields are dropped.
-
-Repeated keys within a JSON object stop processing with `invalid JSON (duplicate key)`, even when both values agree. Two separate receipts with the same ID reach the business rules. Equal quantities count once, and conflicting quantities require review.
-
-Use a JSON boolean for `complete`. With no cursor, a missing flag, a number or a string such as `"false"` leaves completion unknown. The recorder keeps the observed quantity and withholds the final total. Creating or replaying a replacement page requires `complete: true`.
-
-For `complete: false`, the recorder uses the supplied synthetic `next_cursor` ID and simulates a timeout on the next request. Omitting `next_cursor` defaults to `P2`. An explicit `null` means there is no next page, so it conflicts with `complete: false`. A completed page must omit `next_cursor` or set it to `null`. Replay always checks the recorded cursor against the next request.
-
-The fixture sets the case ID. A receipt page or an individual receipt can repeat any of the request fields (`case_id`, `po`, `invoice`, `item`, `cursor`). Each supplied value must match the request, including the cursor for the **current** page. For instance, adding `"item": "B"` to G2 in [the replacement](examples/page-2.json) stops the branch at #3 before counting its 20 units toward item A. Omitted fields remain valid and provide no independent evidence of origin.
-
-On both pages and individual receipts, an optional `status` must be `"ok"` and an optional `error` must be `null`. A saved JSONL event may contain only one of `result` and `error`. Replay cannot recover fields discarded by an older recorder.
-
-| Case | Observations | Confirmed units | Billed − confirmed | Decision |
+| Case | Receipt history | Confirmed | Gap | Verdict |
 | --- | --- | ---: | ---: | --- |
-| S1 | G1 × 80, complete | 80 | 20 | HOLD |
-| S2 | G1 × 80, G2 × 20, complete | 100 | 0 | MATCHED |
-| S3 | G1 × 80 twice, complete | 80 | 20 | HOLD |
-| S4 | G1 × 80, page two timed out | null | null | NEEDS_DATA |
+| [S1](evidence/S1.jsonl) | G1 × 80, complete | 80 | 20 | `HOLD` |
+| [S2](evidence/S2.jsonl) | G1 × 80 and G2 × 20, complete | 100 | 0 | `MATCHED` |
+| [S3](evidence/S3.jsonl) | G1 × 80 twice, complete | 80 | 20 | `HOLD` |
+| [S4](evidence/S4.jsonl) | G1 × 80, then timeout | `null` | `null` | `NEEDS_DATA` |
 
-A missing field, incomplete query or conflicting quantities for one ID takes precedence. Equal duplicates count once. A match requires ordered, billed and received quantities all to agree. [Expected results](examples/expected.json) live outside the decision function.
+## Implementation notes
 
-The [comparison](evidence/report.txt) shows quantity changes and excluded copies per receipt ID across all pages. If only the order or invoice quantity is missing, you can still compare the receipts while the final total and gap remain unknown. The summary requires an identified case and a complete, conflict-free set of valid receipts on each side.
+<details>
+<summary><strong>Try your own synthetic case</strong></summary>
 
-A zero `gap` means the invoice and confirmed receipts agree. If the invoice differs from the order, the CLI also reports `billed_minus_ordered` on a complete `HOLD`. A positive value means the invoice lists more units than the order. The comparison derives this difference from verified inputs, so existing recordings need no changes.
+Pass a single JSON object to `record --input` with a fresh `--out` path. [This example](examples/redistributed.json) redistributes the same 100 units between G1 and G2. The [Korean lab](LAB.ko.md) includes the commands and expected differences.
 
-An empty final list (`"receipts": []`) confirms there were no more receipts. A missing list leaves the total unknown. In either case, [the replay tests](tests/test_branch.py) verify that the other page's receipt IDs and duplicate counts survive.
+```json
+{
+  "case_id": "R100",
+  "ordered": 100,
+  "billed": 100,
+  "receipts": [{"id": "G2", "qty": 30}, {"id": "G1", "qty": 70}],
+  "complete": true
+}
+```
 
-If the case ID, ordered quantity or billed quantity is missing, the unsent draft [names the affected fields](tests/test_record.py). It includes receipts only when receipt evidence also needs attention. Older traces that requested only receipts in these cases stop at the draft input check.
+- Use synthetic data only. IDs must match `[A-Z][A-Z0-9-]{0,31}`. G1 and G-1 are distinct. Never put secrets or production identifiers in these fields.
+- Quantities must be nonnegative JSON integers. The recorder stores missing or invalid values such as `20.0`, `2e1` and `"20"` as `null`. Replay cannot distinguish inputs that normalize to the same record.
+- Repeated keys in one JSON object stop parsing with `invalid JSON (duplicate key)`. Separate receipts with equal IDs and quantities count once, even across pages. A conflict on one ID blocks confirmation.
+- Set `complete` to a JSON boolean. With `false`, the recorder follows `next_cursor` and simulates a timeout. Omitting that cursor defaults to P2. An explicit `null` conflicts with `false`. A complete page needs an absent or null next cursor. Replacement pages require `complete: true`.
+- A missing or malformed completion flag without a cursor leaves completion unknown. A final empty receipt list confirms no further receipts. A missing list leaves the total unknown.
+- If a page or receipt supplies `case_id`, `po`, `invoice`, `item` or `cursor`, it must match the current request. Adding `"item": "B"` to G2 in the [replacement](examples/page-2.json) stops the branch at #3. Optional `status` must be `"ok"` and `error` must be `null`. The recorder drops unknown fields.
 
-The [decision and unsent draft](tests/test_branch.py) name receipts with conflicting quantities in `conflict_ids` and those with missing or invalid quantities in `invalid_qty_ids`. An unusable receipt ID triggers a general receipt check. Completing a timed-out query clears the retry request only if no other reason for it remains. Replaying an older trace that lacks required receipt IDs stops at the decision check.
+</details>
+
+<details>
+<summary><strong>Read the decision and the unsent draft</strong></summary>
+
+The [rules](blackbox/rules.py) keep `observed` separate from `received`. A timeout can preserve a useful subtotal. Missing required fields, incomplete queries and conflicting receipts take priority and leave `received` and `gap` unknown.
+
+A complete run matches only when ordered, billed and received quantities agree. The signed `gap` is billed minus received. Even with a zero gap, a different order quantity produces `HOLD`. The CLI then reports `billed_minus_ordered` to show the discrepancy.
+
+The [draft](blackbox/engine.py) names missing fields, conflicting receipts in `conflict_ids` and receipts with unusable quantities in `invalid_qty_ids`. An unusable ID calls for a new receipt lookup. The [comparison](blackbox/compare.py) can still show changes in quantity, order and excluded duplicates when the receipts are complete and only the order or invoice quantity is missing.
+
+</details>
+
+<details>
+<summary><strong>Inspect a recording or diagnose a failed replay</strong></summary>
+
+Each JSONL line records the schema version, run ID, sequence, step, tool, normalized request and either a result or an error. LF and CRLF work. A bare CR between events leaves two objects on one line. The CLI exits with code 2 at the first inconsistency.
+
+| Message | What to check |
+| --- | --- |
+| `#3 input mismatch` | Compare the next cursor in event 2 with the requested cursor in event 3. |
+| `#3 branch parent mismatch` | Put the original on the left. Its `run_id` must match `change.parent_run_id` in the branch. Replaying the original assigns a new ID. |
+| `S2 fixture mismatch at #2` | Compare the current first receipt page with the saved S2 recording, even if the totals agree. |
+| `#5 result.evidence_ids mismatch` | Check which receipt IDs survived. Older recordings could lose the first page’s evidence when the last list was missing. |
+
+A branch verifies the full original before opening a replacement. It stores the parent run, changed sequence and reason at event 3. A successful second page in this version requires that history. Removing it stops replay and comparison. Comparing a branch also checks the unchanged prefix.
+
+</details>
+
+<details>
+<summary><strong>Check the saved evidence and failure boundaries</strong></summary>
+
+The demo writes 14 files in a temporary directory, verifies the staged bytes and rereads the inputs before publishing the directory locally. Individual output commands use hard links to avoid overwriting existing files. A forced stop can leave temporary files or an empty reserved directory.
+
+The [evidence tests](tests/test_evidence.py) compare each current case with its saved recording and replay, ignoring generated run IDs and JSON key order. The ten demo traces must have distinct IDs. Tests also compare fresh reports and measurements with the saved files, including line endings.
+
+The walkthrough checks 100 units ordered and billed, G1 × 80 on page one and G2 or G3 × 20 on page two. A 79/21 split also adds up to 100. [Regression tests](tests/test_integrity.py) show why the demo checks each page independently of the expected verdict. For the historical examples, the demo checks the starting quantities, both receipt pages and saved rule outputs through the draft, even if replay stops earlier.
+
+</details>
 
 ## Where trust ends
 
-- Store one JSON object per line. LF and CRLF both work, and the final newline is optional. A bare CR between events leaves two objects on one line. Replay, branching and comparison reject that line.
-- Each JSONL row binds a schema version, run, sequence, step, tool, normalized request and outcome. Replay verifies requests in order, reuses recorded observations and recomputes validation, reconciliation and the unsent draft. A mismatch exits with code 2 at the first failing sequence. Diagnostics can identify expected result fields and draft input fields, such as `input.conflict_ids`, without printing unknown keys or stored values. Run IDs change on replay.
-- A branch verifies the entire source before opening the replacement file. A missing or malformed replacement cannot mask a faulty original. The third row records the parent run, reason and substitute response. The v1 fixture always times out on page two, so a successful second page must carry its `change` history. Removing that field stops replay and comparison at #3. A comparison also checks the parent and unchanged prefix.
-- Before returning results, each command rereads the files it used. `diff` checks both reads even when the paths are identical. After staging all 14 outputs, `demo` checks the cases, expected results, two replacement pages and four historical traces. [Failure tests](tests/test_integrity.py) show that even a whitespace change stops output. Byte comparisons cannot detect changes after a file’s final read or changes reversed between reads.
-- The saved demo verified 4/4 ordinary recordings. Seven deliberately damaged inputs were rejected separately. The two saved branches and five sensitivity runs are outside that denominator. See [the measured outcomes](evidence/metrics.json). These counts describe the fixtures only.
-- [Four historical traces](examples/legacy) came from an earlier recorder (`104fd48`) that lost evidence when a page lacked a receipt list. Replay accepts the empty page and stops at the first inconsistency in each of the other three traces. The demo separately checks the original 100 units ordered and billed, both pages and the saved rule outputs through the unsent draft. This catches a changed order even if the verdict stays the same, and an altered draft even if replay stops earlier. The demo needs no Git history.
-- A Python audit hook blocks socket events and the review adapter blocks attempted sends. Each active `offline()` scope counts every attempt in the process once, including attempts in worker threads and nested scopes. Overlapping scopes share observations, so their counts cannot be added together. The CLI checks both counters before publishing files and again before printing results. A [blocked attempt](tests/test_integrity.py) still fails the command if an adapter catches the exception. Native code, other processes and unrecorded system state are outside the experiment.
-- Two traces with the same run ID must describe the same execution. `diff` checks their normalized events in order and stops at the first conflict. A new replay or branch cannot reuse the source ID or the recorded branch parent ID. The demo checks uniqueness within its own output directory. It cannot establish uniqueness across independent runs or authenticate a consistently rewritten history.
-- A future model integration would need separate modes for replaying saved output and sampling a new output. Only the former can reuse the observed response.
-
-## 90-second walkthrough
-
-| Time | Show | Explain |
-| --- | --- | --- |
-| 0–15s | [S4](evidence/S4.jsonl) | Why seeing 80 units leaves the final gap unknown. |
-| 15–60s | Run the demo and expand rows 3–5. Switch to the evidence comparison. | Replacing the timeout changes completeness at #4 and the verdict at #5. Replacing G2 with G3 instead keeps both branches at MATCHED but changes which receipt supports that verdict. |
-| 60–80s | Expand the historical checks below the comparison. | Four ordinary replays succeeded. Three older traces still said NEEDS_DATA but lost duplicate counts at #4 or evidence IDs at #5. |
-| 80–90s | [Sensitivity](evidence/sensitivity.md) | A substitute page tests a rule. Actual delivery remains unknown. |
-
-**Interview choice** — Why save the requests as well as the responses? A queue keyed only by call position would happily return the result for an old cursor. Matching the tool, position and normalized input lets the investigator stop at the first unsupported assumption. The trade-off is deliberate refusal when there is no recorded response for the new request.
+- **Evidence integrity.** The checks catch inconsistent events and input changes visible at the final read. They cannot authenticate a coherently rewritten history or detect changes made and reversed between reads.
+- **Offline execution.** The Python audit hook observes socket events across threads. The review adapter blocks attempted sends. Native code, separate processes and external system state remain outside those checks.
+- **Model behavior.** This workflow uses rules. Replaying a stored model response and generating a fresh response would be separate experiments.
