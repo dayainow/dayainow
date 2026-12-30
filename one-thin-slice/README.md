@@ -10,7 +10,7 @@ The most revealing [test](LAB.ko.md#이전-테스트-6건이-모두-통과하면
 
 ## Run the demo
 
-Use Python 3.9+ with SQLite 3.24+. The demo uses only the standard library. From the root of the `ax/one-thin-slice` branch, run `cd one-thin-slice` once.
+Use Python 3.9+ with SQLite 3.24+. The demo uses only the standard library. On the `main` branch, run `cd one-thin-slice` once from the repository root.
 
 ```sh
 python3 -B demo.py
@@ -34,7 +34,7 @@ This example uses one fictional room, one day and three time slots on one comput
 
 빈 시간 확인부터 예약 결과까지 한 번에 실행합니다. 두 사람이 10시를 동시에 신청하면 한 명만 성공하는지, 11시를 점검 시간으로 바꿔도 10시 예약이 남는지 확인할 수 있습니다.
 
-Python 3.9 이상과 SQLite 3.24 이상이 필요합니다. GitHub에서 `ax/one-thin-slice` 브랜치를 선택하고 **Code → Download ZIP**으로 내려받으세요. 압축을 푼 폴더에서 다음 명령을 실행합니다. 이미 `one-thin-slice` 폴더 안이라면 두 번째 줄만 실행하세요.
+Python 3.9 이상과 SQLite 3.24 이상이 필요합니다. GitHub 저장소의 기본 브랜치(`main`)에서 **Code → Download ZIP**으로 내려받으세요. 압축을 푼 폴더에서 다음 명령을 실행합니다. 이미 `one-thin-slice` 폴더 안이라면 두 번째 줄만 실행하세요.
 
 ```sh
 cd one-thin-slice
