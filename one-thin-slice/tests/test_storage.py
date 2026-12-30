@@ -4,7 +4,7 @@ import subprocess
 import sys
 import unittest
 from concurrent.futures import ThreadPoolExecutor, wait
-from contextlib import closing, redirect_stdout
+from contextlib import closing, contextmanager, redirect_stdout
 from io import StringIO
 from itertools import product
 from pathlib import Path
@@ -220,6 +220,30 @@ class DiskBooking(unittest.TestCase):
                 ready.abort.assert_called_once()
                 with connect(self.path) as store:
                     self.assertEqual(store.occupied(), set())
+
+    def test_interrupted_read_keeps_existing_booking_and_allows_retry(self):
+        with connect(self.path) as store:
+            self.assertTrue(store.claim("09"))
+        ready = Barrier(2, timeout=5)
+
+        @contextmanager
+        def reader(interrupt):
+            with connect(self.path) as store:
+                self.assertEqual(Room(store).available(), ["10", "11"])
+                ready.wait()
+                if interrupt:
+                    # Ask SQLite to interrupt the next query on this connection.
+                    store.connection.set_progress_handler(lambda: 1, 1)
+                yield store
+
+        with patch("storage.connect", side_effect=[reader(False), reader(True)]):
+            with redirect_stdout(StringIO()) as output:
+                with self.assertRaisesRegex(sqlite3.OperationalError, "interrupted"):
+                    durable(self.path)
+            self.assertEqual(output.getvalue(), "")
+        with connect(self.path) as store:
+            self.assertEqual(store.occupied(), {"09"})
+        self.assertEqual(race(self.path), ["already booked", "booked"])
 
     def test_second_write_failure_keeps_first_booking_without_summary(self):
         with connect(self.path) as store:
