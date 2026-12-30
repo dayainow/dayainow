@@ -17,6 +17,7 @@ from unittest.mock import patch
 
 from blackbox.__main__ import main
 from blackbox.compare import as_text, compare
+from blackbox.demo import sensitivity
 from blackbox.engine import Fixture, ReplayError, branch, canonical, encode, record, replay, save, verify_staged
 from blackbox.offline import offline, prepare_review
 
@@ -442,6 +443,51 @@ class OutputTests(unittest.TestCase):
             self.assertEqual((code, err), (0, ""))
             self.assertIn("정상 재생 4/4", out)
             self.assertIn("<span>품목 A · 발주 100개 · 청구 100개</span>", (self.target / "compare.html").read_text())
+
+    def test_rebalanced_s4_cannot_support_the_fixed_80_plus_20_story(self):
+        fixtures = self.source.with_name("fixtures")
+        shutil.copytree(ROOT / "examples", fixtures)
+        catalog, oracle = fixtures / "cases.json", fixtures / "expected.json"
+        cases = json.loads(catalog.read_bytes())
+        expected = json.loads(oracle.read_bytes())
+        sample = next(row for row in cases if row["case_id"] == "S4")
+        with patch("blackbox.demo.EXAMPLES", fixtures):
+            for qty in (0, 79, 81, 100):
+                with self.subTest(first=qty):
+                    sample["receipts"][0]["qty"] = expected["S4"]["observed"] = qty
+                    catalog.write_text(canonical(cases))
+                    oracle.write_text(canonical(expected))
+                    source = encode(record(sample))
+                    self.assertEqual(replay(source)[-2]["result"], expected["S4"])
+                    for file, key in (("page-2.json", "G2"), ("page-2-g3.json", "G3")):
+                        page = dict(complete=True, receipts=[dict(id=key, qty=100 - qty)])
+                        (fixtures / file).write_text(canonical(page))
+                        self.assertEqual(branch(source, page)[-2]["result"]["decision"], "MATCHED")
+                    target = self.source.with_name(f"demo-{qty}")
+                    code, out, err = cli("demo", "--out", target)
+                    self.assertEqual((code, out), (2, ""))
+                    self.assertEqual(err.strip(), "verification failed: S4 receipts mismatch at #2")
+                    self.assertFalse(target.exists())
+                    with self.assertRaisesRegex(RuntimeError, "S4 receipts mismatch at #2"):
+                        sensitivity(source)
+
+    def test_demo_checks_the_named_receipt_on_each_replacement_page(self):
+        fixtures = self.source.with_name("fixtures")
+        shutil.copytree(ROOT / "examples", fixtures)
+        with patch("blackbox.demo.EXAMPLES", fixtures):
+            for suffix in ("", "-g3"):
+                path = fixtures / f"page-2{suffix}.json"
+                original = path.read_bytes()
+                for field, value in (("id", "G9"), ("qty", 21)):
+                    with self.subTest(suffix=suffix, field=field):
+                        changed = json.loads(original)
+                        changed["receipts"][0][field] = value
+                        path.write_text(canonical(changed))
+                        code, out, err = cli("demo", "--out", self.target)
+                        self.assertEqual((code, out), (2, ""))
+                        self.assertEqual(err.strip(), f"verification failed: S4.branch{suffix} receipts mismatch at #3")
+                        self.assertFalse(self.target.exists())
+                path.write_bytes(original)
 
     def test_demo_cursor_control_changes_the_page_even_if_it_already_points_to_p9(self):
         fixtures = self.source.with_name("fixtures")

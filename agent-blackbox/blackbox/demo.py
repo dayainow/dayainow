@@ -163,6 +163,11 @@ def check_legacy(read_example):
 
 def sensitivity(source):
     """Hold the first page fixed. Change only the ID and quantity supplied on page two."""
+    # Rebalanced pages can still total 100 while contradicting the demo's premise.
+    original = load(source)
+    verify(original[0]["input"]["case_id"] == "S4", "S4 case mismatch at #1")
+    _check_demo_amounts("S4", original[0]["result"])
+    verify(original[1]["result"]["receipts"] == [{"id": "G1", "qty": 80}], "S4 receipts mismatch at #2")
     lines = [
         "# 두 번째 입고 응답에 따른 판정",
         "",
@@ -260,17 +265,20 @@ def _build_demo(target, guard, read_example):
 
     path = target / "S4.jsonl"
     before = path.read_bytes()
+    study = sensitivity(before)
 
-    def checked_branch(suffix, evidence_ids):
+    def checked_branch(suffix, receipt_id):
         response = parse(read_example(f"page-2{suffix}.json"))
         branch_path = write_trace(f"S4.branch{suffix}.jsonl", branch(before, response))
         verified = load(branch_path.read_bytes())
-        oracle = dict(expected["S2"], case_id="S4", evidence_ids=evidence_ids)
+        verify(verified[2]["result"]["receipts"] == [{"id": receipt_id, "qty": 20}],
+               f"S4.branch{suffix} receipts mismatch at #3")
+        oracle = dict(expected["S2"], case_id="S4", evidence_ids=["G1", receipt_id])
         verify(canonical(verified[-2]["result"]) == canonical(oracle), "branch oracle")
         return verified
 
-    first = checked_branch("", ["G1", "G2"])
-    second = checked_branch("-g3", ["G1", "G3"])
+    first = checked_branch("", "G2")
+    second = checked_branch("-g3", "G3")
     primary = compare(originals["S4"], first)
     control = compare(originals["S1"], originals["S3"])
     evidence = compare(first, second)
@@ -285,7 +293,6 @@ def _build_demo(target, guard, read_example):
            "different evidence with equal totals")
     rejected = negative_controls(before)
     legacy = check_legacy(read_example)
-    study = sensitivity(before)
     unchanged = path.read_bytes() == before
     verify(unchanged, "original bytes")
     guard.verify()

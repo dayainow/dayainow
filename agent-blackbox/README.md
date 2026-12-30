@@ -16,7 +16,7 @@ Python 3.9+ with the standard library. Run from this directory. No installation,
 
 **Scope** — Four synthetic cases, deterministic rules and a simulated timeout. A successful branch cannot establish whether anything was delivered. There is no model invocation or live system access.
 
-[Saved comparison](evidence/compare.html) · [Terminal output](evidence/report.txt) · [Measurements](evidence/metrics.json) · [한국어 실습](LAB.ko.md)
+[Saved comparison](evidence/compare.html) · [Terminal output](evidence/report.txt) · [Measurements](evidence/metrics.json) · [한국어 90초 시연과 실습](LAB.ko.md)
 
 ## 한국어 빠른 시작
 
@@ -49,7 +49,7 @@ The JSON printed by `branch` and by `replay` of a branch includes `"hypothetical
 
 If `diff` reports `#3 branch parent mismatch`, match the branch's `change.parent_run_id` in row 3 to the original's `run_id`. A file copy keeps that ID. Replaying the original creates a new ID, while replaying the branch preserves its link to the original. Put the matching original on the left.
 
-When you run `record S4`, [cases.json](examples/cases.json) must contain exactly one entry for S4. The command rejects a missing or repeated ID before saving a trace. The demo checks all four case IDs against the expected results before writing any evidence. It also verifies that each case records 100 units ordered and 100 billed at step 1, as stated in the report.
+When you run `record S4`, [cases.json](examples/cases.json) must contain exactly one entry for S4. The command rejects a missing or repeated ID before saving a trace. The demo checks all four case IDs against the expected results before writing any evidence. It also verifies that each case records 100 units ordered and 100 billed at step 1. For the S4 walkthrough it checks 80 units on G1 and 20 units on G2 or G3 separately. Other splits can produce the same total. Use `record --input` and `branch` to explore them.
 
 For a new synthetic fixture, use `record --input` with one object in the shape of a case entry. Quantities must be nonnegative JSON integers. For example, `20` is valid. The recorder stores `20.0`, `2e1`, `"20"` and missing quantities as `null`. A comparison of identical records cannot recover those distinctions. Synthetic IDs must match `[A-Z][A-Z0-9-]{0,31}`. Never put production identifiers or secrets into these fields. Unknown input fields are dropped.
 
