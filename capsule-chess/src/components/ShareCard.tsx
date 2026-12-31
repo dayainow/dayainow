@@ -6,6 +6,7 @@ import { captureRef } from 'react-native-view-shot';
 import { track } from '../analytics';
 import { CAPSULES, STARS_PER_CAPSULE } from '../campaign/league';
 import { isCompleteSet, type GoldSticker } from '../campaign/rivalry';
+import { SKINS, type PieceSkin } from '../campaign/skins';
 import type { Strings } from '../i18n';
 import { useStrings } from '../i18n/LanguageProvider';
 import { palette } from '../theme';
@@ -17,9 +18,10 @@ import { PieceImage } from '../ui/PieceImage';
 import { Text } from '../ui/Text';
 import { useModalPresence } from '../ui/modalPresence';
 import { RivalSticker, StickerTotals, stickerTotals } from './RivalSticker';
+import { MedalPhoto, type Photo } from './MedalPhoto';
 
-// 공유할 수 있는 결과 세 가지: 오늘의 퍼즐, 단계 클리어, 배지 획득
 export type ShareContent =
+  | Photo
   | { kind: 'daily'; number: number; mateIn: number; attempts: number; hints: number; streak: number }
   | { kind: 'stage'; capsule: number; step: number; stars: number; moves: number; opponent: string; avatar: string }
   | { kind: 'badge'; capsule: number; earned: number; gold?: boolean; stickers?: GoldSticker[] };
@@ -34,6 +36,9 @@ const fullStars = `★ ${STARS_PER_CAPSULE}/${STARS_PER_CAPSULE}`;
 const shareTextFor = (strings: Strings, content: ShareContent): string => {
   const s = strings.shareCard;
   switch (content.kind) {
+    case 'medals':
+      return s.badgeBrand + '\n' + strings.skins.firstWins + ' ' + SKINS.length + '/' + SKINS.length
+        + '\n' + strings.skins.names[content.lead] + ' · ' + strings.skins.firstOpponent(content.opponent);
     case 'daily':
       return strings.daily.shareText(content.number, content.mateIn, content.attempts, content.streak, content.hints);
     case 'stage':
@@ -75,7 +80,7 @@ function Frame({ color, brand, children, album }: { color: string; brand: string
 }
 
 // 공유용 카드 (화면에 보이는 그대로 이미지로 캡처)
-function Card({ content }: { content: ShareContent }) {
+function Card({ content }: { content: Exclude<ShareContent, Photo> }) {
   const strings = useStrings();
   const s = strings.shareCard;
   if (content.kind === 'daily') {
@@ -135,14 +140,15 @@ function Card({ content }: { content: ShareContent }) {
 type Props = {
   visible: boolean; onClose: () => void; content: ShareContent; onCopied?: () => void;
   rematch?: React.ReactNode;
+  onPickSkin?: (skin: PieceSkin) => void;
 };
 
 // 결과 카드 미리보기 + 공유 (휴대폰: 이미지/텍스트, 웹: 텍스트)
-export function ShareCardModal({ visible, onClose, content, onCopied, rematch }: Props) {
+export function ShareCardModal({ visible, onClose, content, onCopied, rematch, onPickSkin }: Props) {
   const strings = useStrings();
   const insets = useSafeAreaInsets();
-  const [copied, setCopied] = useState(false);
-  const album = content.kind === 'badge' && !!content.stickers;
+  const [copied, setCopied] = useState<string>();
+  const album = content.kind === 'medals' || (content.kind === 'badge' && !!content.stickers);
   const cardRef = useRef<View>(null);
   useModalPresence(visible);
   const canShareImage = Platform.OS !== 'web';
@@ -165,7 +171,7 @@ export function ShareCardModal({ visible, onClose, content, onCopied, rematch }:
         else {
           await navigator.clipboard.writeText(text);
           if (onCopied) onCopied();
-          else setCopied(true);
+          else setCopied(text);
         }
       } else {
         await Share.share({ message: text });
@@ -180,14 +186,16 @@ export function ShareCardModal({ visible, onClose, content, onCopied, rematch }:
   const body = (
     <>
       <View ref={cardRef} collapsable={false}>
-        <Card content={content} />
+        {content.kind === 'medals' ? <MedalPhoto photo={content} onPick={onPickSkin} /> : <Card content={content} />}
       </View>
       <View style={[styles.actions, album && styles.albumActions]}>
+        {content.kind === 'medals' && <Text style={styles.photoHint}>{strings.skins.photoHint}</Text>}
+        {content.kind === 'medals' && rematch}
         {canShareImage && <GameButton label={strings.shareCard.shareImage} onPress={shareImage}
           size={album ? 'sm' : 'md'} style={album && styles.touch} />}
-        <GameButton label={copied ? strings.daily.copied : strings.shareCard.shareText} onPress={shareText}
+        <GameButton label={copied && copied === shareTextFor(strings, content) ? strings.daily.copied : strings.shareCard.shareText} onPress={shareText}
           variant={canShareImage ? 'white' : 'sun'} size={album ? 'sm' : 'md'} style={album && styles.touch} />
-        {rematch}
+        {content.kind !== 'medals' && rematch}
         <GameButton label={strings.shareCard.close} onPress={onClose} variant="white" size="sm" style={[styles.close, album && styles.touch]} />
       </View>
     </>
@@ -210,6 +218,8 @@ const styles = StyleSheet.create({
   albumOverlay: { flex: 1, backgroundColor: 'rgba(46, 42, 58, 0.55)' },
   albumBody: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: 10 },
   albumActions: { gap: 7 },
+  photoHint: { color: palette.white, fontSize: 15, textAlign: 'center', backgroundColor: palette.ink,
+    alignSelf: 'center', paddingHorizontal: 12, paddingVertical: 5, borderRadius: 14, overflow: 'hidden' },
   touch: { minHeight: 44 },
   albumTitle: { marginTop: 5, marginBottom: 4 },
   stickers: { flexDirection: 'row', gap: 8, marginTop: 13 },

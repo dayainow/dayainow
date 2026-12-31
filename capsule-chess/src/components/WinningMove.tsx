@@ -59,11 +59,14 @@ export function WinningMove({ before, move, after, reduced, mode, onClose, onNex
   );
 }
 
+export const rematchAction = (item: Highlight, s: ReturnType<typeof useStrings>) =>
+  !item.shuffle ? s.stickers.next : item.openingOrder ? s.review.sameMatch : s.review.freshMatch;
+
 function Rematch({ item, onPress }: { item: Highlight; onPress: () => void }) {
   const s = useStrings();
   const rival = opponentFor(getStage(item.stageId)!);
   const name = s.league.opponents[rival.index];
-  const action = !item.shuffle ? s.stickers.next : item.openingOrder ? s.review.sameMatch : s.review.freshMatch;
+  const action = rematchAction(item, s);
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={name + ' · ' + action} onPress={onPress}
       style={({ pressed }) => [styles.rematch, pressed && styles.pressed]}>

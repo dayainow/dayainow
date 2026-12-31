@@ -79,8 +79,9 @@ async function play(language, master = false) {
       await see(s.tactics.names.guard);
       await click(rematch);
       await see(s.daily.hint);
+      await see(s.rivalry.afterWin[0]);
       await see(s.tactics.names.attack + ' ›');
-      await wait(450);
+      await shot('rival-return');
       await mate([[16, 11], [11, 5], [5, 0]], s.stickers.upgraded);
       await see(s.rivalry.streak(2));
       await see(s.skins.unlocked);

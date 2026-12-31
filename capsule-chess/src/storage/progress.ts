@@ -7,7 +7,8 @@ import { SKINS, type PieceSkin, availableSkin } from '../campaign/skins';
 import { STAGES, getStage, starsFor, validMoves } from '../campaign/stages';
 import { isShuffleOrder } from '../engine/shuffle';
 import type { DailyCheckpoint } from '../game/puzzleCheckpoint';
-import { type Finish, type Highlight, addHighlightAnswer, readHighlights, saveHighlight, saveShuffleBest, shuffleBest } from '../puzzles/highlights';
+import { type PracticedFinish, matchedPractice } from '../game/review';
+import { PIN_LIMIT, type Finish, type Highlight, addHighlightAnswer, readHighlights, saveHighlight, saveShuffleBest, shuffleBest } from '../puzzles/highlights';
 import { MIN_RATING, type RankedDefeat, type RankedOutcome, START_RATING, ratingChange, readRankedDefeat, seasonKey, softReset } from '../game/ranked';
 import { previousDateKey, toDateKey } from '../utils/date';
 
@@ -205,11 +206,13 @@ export const applyStat = (progress: Progress, key: keyof Stats): Progress => ({
 export const recordStat = (key: keyof Stats): Promise<Progress> =>
   serial(async () => saveWithAchievements(applyStat(await loadProgress(), key)));
 
-const saveProgress = async (progress: Progress): Promise<void> => {
+const saveProgress = async (progress: Progress): Promise<boolean> => {
   try {
     await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
+    return true;
   } catch {
     // 저장 실패는 게임 진행에 영향 없음
+    return false;
   }
 };
 
@@ -292,10 +295,11 @@ type LeagueResult = {
   outcome: LeagueOutcome; shuffle: boolean; stars: number; fromReview?: boolean; skin?: PieceSkin;
   moves?: number; helped?: boolean; openingOrder?: string;
   finish?: Finish | null;
+  practiced?: PracticedFinish;
 };
 
 // 별, 스티커, 전적, 스킨 첫 승을 함께 저장한다. 복기로 이어 둔 판은 별만 갱신한다.
-export const recordLeagueResult = (stageId: number, { outcome, shuffle, stars, fromReview, skin, moves, helped, openingOrder, finish }: LeagueResult) =>
+export const recordLeagueResult = (stageId: number, { outcome, shuffle, stars, fromReview, skin, moves, helped, openingOrder, finish, practiced }: LeagueResult) =>
   serial(async () => {
     const before = await loadProgress();
     const stage = getStage(stageId);
@@ -307,8 +311,9 @@ export const recordLeagueResult = (stageId: number, { outcome, shuffle, stars, f
     const firstWin = outcome === 'win' && availableSkin(played, before) === played && !before.skinFirstWins[played];
     let highlights = before.highlights;
     if (!fromReview && outcome === 'win') {
-      if (before.rivals[stageId]?.last === 'lose' && finish) {
-        highlights = saveHighlight(highlights, stageId, shuffle, finish, openingOrder);
+      const repeated = validMoves(moves) && !!matchedPractice(practiced, finish ?? null, moves, !!helped);
+      if (finish && (repeated || before.rivals[stageId]?.last === 'lose')) {
+        highlights = saveHighlight(highlights, stageId, shuffle, finish, openingOrder, repeated);
       }
       if (shuffle && isShuffleOrder(openingOrder)) {
         const previous = shuffleBest(before.highlights, stageId, openingOrder);
@@ -338,6 +343,18 @@ export const recordLeagueResult = (stageId: number, { outcome, shuffle, stars, f
 
 // 수를 두자마자 나가도 마지막 쓰기가 끝난 뒤에 홈과 퍼즐에서 같은 기록을 읽는다.
 export const loadLatestProgress = () => serial(loadProgress);
+
+export const setHighlightPinned = (position: string, pinned: boolean) =>
+  serial(async () => {
+    const progress = await loadProgress();
+    const { highlights } = progress;
+    const item = highlights.find(entry => entry.position === position);
+    if (!item || !!item.pinned === pinned) return highlights;
+    if (pinned && highlights.filter(entry => entry.pinned).length >= PIN_LIMIT) return highlights;
+    if (pinned) item.pinned = true;
+    else delete item.pinned;
+    return await saveProgress(progress) ? highlights : null;
+  });
 
 // 화면에 남은 목록 대신 최신 저장본에 정답 한 수만 합친다. 초기화하거나 밀려난 판은 되살리지 않는다.
 export const recordHighlightAnswer = (position: string, key: string) =>

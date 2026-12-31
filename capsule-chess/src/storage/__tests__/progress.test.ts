@@ -1,8 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { rankedPreview } from '../../game/ranked';
 import { findMatingMoves } from '../../engine/mateSolver';
-import { HIGHLIGHT_LIMIT, canRematchHighlight, closeRematchTarget, highlightStatus, nextUnfinished, readHighlights, rematchTarget,
-  saveHighlight, shuffleBest, unpackHighlight } from '../../puzzles/highlights';
+import { HIGHLIGHT_LIMIT, PIN_LIMIT, canRematchHighlight, closeRematchTarget, highlightStatus, nextUnfinished, readHighlights, rematchTarget,
+  pinnedRematch, saveHighlight, shuffleBest, unpackHighlight } from '../../puzzles/highlights';
 import { getPracticePuzzle } from '../../puzzles/practice';
 import {
   applyAchievements,
@@ -26,6 +26,7 @@ import {
   recordStat,
   resetProgress,
   saveDailyCheckpoint,
+  setHighlightPinned,
   totalStars,
 } from '../progress';
 
@@ -99,6 +100,28 @@ describe('personal mate puzzles', () => {
     expect([2, 3, 4, 5, 10, 40].map(rematchTarget)).toEqual([2, 3, 4, 4, 9, 39]);
   });
 
+  it('only offers quick matches for pinned, answered puzzles against a cleared rival', () => {
+    const [item] = readHighlights([{ ...league, pinned: true, found: ['c4d5'] }]);
+    const campaign = { 5: 1 };
+    const best = { 5: 8 };
+    expect(pinnedRematch(item, [item], campaign, best)).toEqual({ best: 8, target: 7 });
+    expect(pinnedRematch(item, [item], campaign, { 5: 4 })).toEqual({ best: 4, target: 4 });
+    expect(pinnedRematch(item, [item], campaign, {})).toEqual({ best: undefined, target: undefined });
+    expect(pinnedRematch(item, [item], {}, best)).toBeNull();
+    expect(pinnedRematch({ ...item, pinned: undefined }, [item], campaign, best)).toBeNull();
+    expect(pinnedRematch({ ...item, found: [] }, [item], campaign, best)).toBeNull();
+  });
+
+  it('previews the fastest win for the same shuffle even with a second answer left', () => {
+    const [item] = readHighlights([{ ...mixed, pinned: true, openingOrder: 'NBQKR', found: ['c3b4'], setupBest: 7 }]);
+    const items = [item, { ...league, shuffle: true, openingOrder: 'NBQKR', setupBest: 6 },
+      { ...item, openingOrder: 'NRBQK', setupBest: 4 }, { ...item, stageId: 4, setupBest: 3 }];
+    expect(highlightStatus(item).done).toBe(false);
+    expect(pinnedRematch(item, items, { 5: 3 }, { 5: 8 })).toEqual({ best: 6, target: 5 });
+    const [legacy] = readHighlights([{ ...item, openingOrder: 'invalid' }]);
+    expect(pinnedRematch(legacy, items, { 5: 3 }, { 5: 8 })).toEqual({ best: undefined, target: undefined });
+  });
+
   it('reopens the winning shuffle, not the previous loss, after finding one valid answer', async () => {
     await recordStageResult(5, 3);
     await recordLeagueResult(5, { ...loss, shuffle: true, openingOrder: 'NRBQK' });
@@ -161,7 +184,46 @@ describe('personal mate puzzles', () => {
     expect(nextUnfinished([{ done: true }], 0)).toBeUndefined();
   });
 
-  it('stores only a real comeback and replaces a repeated position with the latest solution', async () => {
+  it('saves an unassisted practiced finish as a new puzzle without pre-solving it', async () => {
+    const practiced = { ...win.finish, moveNumber: 4 };
+    const result = { ...win, moves: 4, practiced };
+    await recordLeagueResult(5, { ...result, helped: true, stars: 2 });
+    await recordLeagueResult(5, { ...result, fromReview: true, stars: 2 });
+    await recordLeagueResult(5, { ...result, moves: 5 });
+    await recordLeagueResult(5, { ...result, finish: unpackHighlight(mixed) });
+    expect((await loadLatestProgress()).highlights).toEqual([]);
+    await recordLeagueResult(5, result);
+    const saved = await loadLatestProgress();
+    expect(saved.highlights).toEqual([{ ...league, practiced: true }]);
+    expect(highlightStatus(saved.highlights[0]).found).toBe(0);
+    await recordHighlightAnswer(league.position, 'c4d5');
+    await recordLeagueResult(5, loss);
+    await recordLeagueResult(5, win);
+    expect((await loadLatestProgress()).highlights).toEqual([{ ...league, practiced: true, found: ['c4d5'] }]);
+    expect(readHighlights([{ ...league, practiced: 'true' }])).toEqual([league]);
+  });
+
+  it('keeps saved answers but never credits a different replay or shuffle as the practiced move', async () => {
+    const finish = unpackHighlight(mixed);
+    const openingOrder = 'NBQKR';
+    const result = { ...shuffleWin, finish, openingOrder, moves: 5, practiced: { ...finish, moveNumber: 5 } };
+    await recordStageResult(5, 3);
+    await recordLeagueResult(5, result);
+    await recordHighlightAnswer(mixed.position, 'c3b4');
+    await recordLeagueResult(5, result);
+    const saved = (await loadLatestProgress()).highlights;
+    expect(saved).toEqual([{ ...mixed, practiced: true, openingOrder, setupBest: 5, found: ['c3b4'] }]);
+    const alternate = unpackHighlight({ ...mixed, from: 12 });
+    expect(saveHighlight(saved, 5, true, alternate, openingOrder)).toEqual([
+      { ...mixed, from: 12, openingOrder, found: ['c3b4'] },
+    ]);
+    expect(saveHighlight(saved, 5, true, finish, 'NRBQK')[0].practiced).toBeUndefined();
+    expect(saveHighlight(saved, 4, true, finish, openingOrder)[0].practiced).toBeUndefined();
+    await resetProgress();
+    expect((await loadLatestProgress()).highlights).toEqual([]);
+  });
+
+  it('stores a real comeback and replaces a repeated position with the latest solution', async () => {
     const first = await recordLeagueResult(5, win);
     expect(first.after.highlights).toEqual([]);
     await recordLeagueResult(5, loss);
@@ -189,11 +251,53 @@ describe('personal mate puzzles', () => {
     expect(await loadProgress()).toMatchObject({ ...old, highlights: [league, mixed] });
   });
 
+  const sampleScenes = () => Array.from({ length: HIGHLIGHT_LIMIT + 1 }, (_, i) => {
+    const before = getPracticePuzzle(i + 1)!.board;
+    return { before, move: findMatingMoves(before, 'w', 1)[0] };
+  });
+
+  it('preserves pins, shuffle records and puzzle answers when writes overlap or the same win returns', async () => {
+    const puzzle = { ...mixed, practiced: true, openingOrder: 'NBQKR', setupBest: 5 };
+    await AsyncStorage.setItem('progress:v1', JSON.stringify({ highlights: [league, puzzle], campaign: { 5: 3 } }));
+    const original = await loadProgress();
+    await Promise.all([setHighlightPinned(mixed.position, true), recordHighlightAnswer(mixed.position, 'a3b4'),
+      setHighlightPinned(mixed.position, true), setHighlightPinned('missing', true)]);
+    const pinned = { ...puzzle, pinned: true, found: ['a3b4'] };
+    expect(await loadLatestProgress()).toEqual({ ...original, highlights: [league, pinned] });
+    await recordLeagueResult(5, loss);
+    await recordLeagueResult(5, { ...shuffleWin, finish: unpackHighlight(mixed), openingOrder: 'NBQKR', moves: 7 });
+    expect((await loadProgress()).highlights).toEqual([pinned, league]);
+    await resetProgress();
+    expect(await setHighlightPinned(mixed.position, true)).toEqual([]);
+  });
+
+  it('protects pinned puzzles from eviction until unpinned and reserves room for new wins', async () => {
+    const scenes = sampleScenes();
+    const items = scenes.slice(1).map(scene => saveHighlight([], 1, false, scene)[0]);
+    const oldest = items.slice(-PIN_LIMIT);
+    await AsyncStorage.setItem('progress:v1', JSON.stringify({ highlights: items }));
+    await Promise.all([...oldest, items[0]].map(item => setHighlightPinned(item.position, true)));
+    const saved = (await loadProgress()).highlights;
+    expect(saved.filter(item => item.pinned)).toEqual(oldest.map(item => ({ ...item, pinned: true })));
+    const updated = saveHighlight(saved, 1, false, scenes[0]);
+    expect(updated).toHaveLength(HIGHLIGHT_LIMIT);
+    expect(updated.slice(1)).toEqual(saved.filter(item => item !== saved[HIGHLIGHT_LIMIT - PIN_LIMIT - 1]));
+    expect(readHighlights(updated)).toEqual(updated);
+    const released = await setHighlightPinned(oldest[PIN_LIMIT - 1].position, false);
+    expect(saveHighlight(released!, 1, false, scenes[0]).slice(1)).toEqual(saved.slice(0, -1));
+    const corrupt = items.map((item, i) => ({ ...item, pinned: i ? true : 'true' }));
+    expect(readHighlights(corrupt).filter(item => item.pinned)).toEqual(corrupt.slice(1, PIN_LIMIT + 1));
+  });
+
+  it('reports a failed pin without losing the saved puzzle', async () => {
+    await AsyncStorage.setItem('progress:v1', JSON.stringify({ highlights: [league] }));
+    jest.mocked(AsyncStorage.setItem).mockRejectedValueOnce(new Error('storage full'));
+    expect(await setHighlightPinned(league.position, true)).toBeNull();
+    expect((await loadProgress()).highlights).toEqual([league]);
+  });
+
   it('caps the newest distinct positions on both write and reload', () => {
-    const scenes = Array.from({ length: HIGHLIGHT_LIMIT + 1 }, (_, i) => {
-      const before = getPracticePuzzle(i + 1)!.board;
-      return { before, move: findMatingMoves(before, 'w', 1)[0] };
-    });
+    const scenes = sampleScenes();
     const items = scenes.map(scene => saveHighlight([], 1, false, scene)[0]);
     const saved = scenes.reduce<typeof items>((list, scene) => saveHighlight(list, 1, false, scene), []);
     expect(saved).toHaveLength(HIGHLIGHT_LIMIT);

@@ -151,7 +151,7 @@ async function check(language, route) {
     if (route === 'album') await fromAlbum(saved);
     else await press(s.stickers.sameSetup, true);
     await opening(route === 'fresh' ? 0.9 : 0.01);
-    await see(draw ? s.rivalry.tiebreak : s.rivalry.challenge);
+    await see(draw ? s.rivalry.tiebreak : s.rivalry.afterLoss[id - 1]);
     assert.deepEqual(await read(), saved);
     if (route === 'fresh') {
       await play([[15, 10]]);

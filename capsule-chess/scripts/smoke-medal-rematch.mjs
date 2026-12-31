@@ -1,4 +1,4 @@
-// node --import ./scripts/register-ts.mjs scripts/smoke-medal-rematch.mjs http://localhost:8081
+// node --import ./scripts/register-ts.mjs scripts/smoke-medal-rematch.mjs http://localhost:8081 [--challenge] [ko en ...]
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
 import puppeteer from 'puppeteer-core';
@@ -11,9 +11,11 @@ const out = 'release/candidate/screenshots';
 mkdirSync(out, { recursive: true });
 const browser = await puppeteer.launch({ executablePath: findBrowser(), headless: true });
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+const challenge = process.argv.includes('--challenge');
 const seed = {
   onboarded: true, guideDone: true, pieceSkin: 'fox',
-  campaign: { 1: 3, 2: 2, 3: 1 }, skinFirstWins: { dragon: 1 },
+  campaign: { 1: 3, 2: 2, 3: 1 }, skinFirstWins: challenge ? { fox: 2 } : { dragon: 1 },
+  ...(challenge && { rivals: { 1: { wins: 2, losses: 0, draws: 0, streak: 2, last: 'win', shuffle: false } } }),
 };
 
 async function check(language) {
@@ -22,11 +24,11 @@ async function check(language) {
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   const s = dictionaries[language];
-  const { see, press, tap, withFixedMoves } = puzzlePage(page);
+  const { see, press, tap, withFixedMoves } = puzzlePage(page, { touch: true });
   const read = () => page.evaluate(() => JSON.parse(localStorage.getItem('progress:v1')));
   const shot = async name => {
     await wait(name === 'win' ? 1500 : 450);
-    await page.screenshot({ path: out + '/medal-rematch-' + name + '-' + language + '.png' });
+    await page.screenshot({ path: out + (challenge ? '/medal-challenge-' : '/medal-rematch-') + name + '-' + language + '.png' });
   };
   // 미리보기나 뒤에 남은 화면을 빼고 실제로 누를 수 있는 판의 기물만 센다.
   const board = (skin, count) => page.waitForFunction((skin, count) =>
@@ -40,7 +42,7 @@ async function check(language) {
     }), { timeout: 12000 }, skin, count);
 
   try {
-    await page.setViewport({ width: 320, height: 568 });
+    await page.setViewport({ width: 320, height: 568, isMobile: true, hasTouch: true });
     await page.evaluateOnNewDocument((language, seed) => {
       if (localStorage.getItem('progress:v1')) return;
       localStorage.setItem('settings:v1', JSON.stringify({ language, soundEnabled: false }));
@@ -53,13 +55,15 @@ async function check(language) {
     assert.equal(before.pieceSkin, seed.pieceSkin);
     assert.deepEqual(before.campaign, seed.campaign);
     assert.deepEqual(before.skinFirstWins, seed.skinFirstWins);
-    const win = language === 'ko';
+    const win = challenge || language === 'ko';
     if (win) await page.evaluate(() => { window.originalRandom = Math.random; Math.random = () => 0.01; });
-    await press(s.skins.rematchWith(s.skins.names.dragon) + ' ›', true);
+    const rematch = s.skins.rematchWith(s.skins.names.dragon) + ' ›';
+    const offer = s.skins.medalChallenge(s.league.opponents[0]);
+    await press(challenge ? offer + ' · ' + rematch : rematch, true);
     await see(s.daily.hint);
     const url = new URL(page.url());
     assert.equal(url.pathname, '/campaign/1');
-    assert.equal(url.searchParams.get('entry'), 'medal');
+    assert.equal(url.searchParams.get('entry'), challenge ? 'medal-challenge' : 'medal');
     assert.equal(url.searchParams.get('skin'), 'dragon');
     await board('dragon', 16);
     await shot('board');
@@ -81,15 +85,33 @@ async function check(language) {
       const saved = await read();
       assert.equal(saved.pieceSkin, 'fox');
       assert.deepEqual(saved.campaign, seed.campaign);
-      assert.deepEqual(saved.skinFirstWins, seed.skinFirstWins);
+      assert.deepEqual(saved.skinFirstWins, { ...seed.skinFirstWins, dragon: 1 });
       assert.deepEqual(saved.shiny, { 1: true });
-      assert.deepEqual(saved.rivals[1], { wins: 1, losses: 0, draws: 0, streak: 1, last: 'win', shuffle: true });
+      if (challenge) {
+        await see(s.skins.firstWins + ' · 2/6');
+        await see(s.rivalry.crowned);
+        assert.equal(saved.rivals[1].streak, 3);
+        assert.equal(saved.rivals[1].crowned, true);
+      } else {
+        assert.deepEqual(saved.rivals[1], { wins: 1, losses: 0, draws: 0, streak: 1, last: 'win', shuffle: true });
+      }
       await press(s.stickers.next);
       await see(s.campaign.hint);
       assert.equal(new URL(page.url()).pathname, '/campaign/4');
       await board('fox', 19);
       await shot('next');
       assert.deepEqual(await read(), saved);
+      if (challenge) {
+        await page.goto(url.href);
+        await page.waitForFunction(() => location.pathname === '/skins');
+        await press(s.skins.names.dragon, true);
+        await see(s.skins.firstOpponent(s.league.opponents[0]));
+        await shot('earned');
+        assert.deepEqual(await read(), saved);
+        assert.deepEqual(errors, []);
+        console.log('PASS', language, 'dragon challenge → medal, crown and shiny → fox restored → stale challenge closed');
+        return;
+      }
 
       // 첫 승 스킨으로 마지막 스티커를 따면 기념 카드에만 그 스킨이 남고 평소 착용은 유지된다.
       await page.evaluate(() => {
@@ -138,7 +160,8 @@ async function check(language) {
 }
 
 try {
-  for (const language of process.argv.length > 3 ? process.argv.slice(3) : Object.keys(dictionaries)) await check(language);
+  const languages = process.argv.slice(3).filter(arg => arg !== '--challenge');
+  for (const language of languages.length ? languages : Object.keys(dictionaries)) await check(language);
 } finally {
   await browser.close();
 }

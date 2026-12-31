@@ -3,8 +3,11 @@ import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
 import puppeteer from 'puppeteer-core';
 import { buildStageBoard, getStage } from '../src/campaign/stages.ts';
+import { findMatingMoves } from '../src/engine/mateSolver.ts';
 import { dictionaries } from '../src/i18n/index.ts';
-import { HIGHLIGHT_LIMIT } from '../src/puzzles/highlights.ts';
+import { decodeBoard } from '../src/puzzles/codec.ts';
+import { HIGHLIGHT_LIMIT, PIN_LIMIT, saveHighlight } from '../src/puzzles/highlights.ts';
+import practice from '../src/puzzles/practice.json' with { type: 'json' };
 import { findBrowser } from './lib/browser.mjs';
 import { puzzlePage } from './lib/puzzle-page.mjs';
 
@@ -76,7 +79,40 @@ async function check(language) {
     const partial = await read();
     assert.deepEqual(partial.highlights[0].found, ['c4d5']);
     assert.deepEqual(partial.highlights[1].found, ['c3b4']);
-    await press(card(2, true), true);
+    const pinLabel = (action, n, shuffle = true) => card(n, shuffle).replace(s.review.myPuzzles, action);
+    await see(s.review.pinTip(PIN_LIMIT));
+    await press(pinLabel(s.review.pin, 1, false), true);
+    const goal = s.campaign.beatBest(8, 7);
+    await see(goal);
+    await shot('quick-normal');
+    await press(pinLabel(s.stickers.next, 1, false) + ' · ' + goal, true);
+    await see(s.battle.movesUsed(0) + ' / 7');
+    await foxOpening(buildStageBoard(getStage(5), false).flat());
+    await tap(15); await tap(10);
+    await see(s.battle.movesUsed(1) + ' / 7');
+    await page.goBack();
+    await press(pinLabel(s.review.unpin, 1, false), true);
+    await page.waitForFunction(() => !JSON.parse(localStorage.getItem('progress:v1')).highlights[0].pinned);
+    assert.deepEqual(await read(), partial);
+    await press(pinLabel(s.review.pin, 2), true);
+    await page.waitForFunction(() => JSON.parse(localStorage.getItem('progress:v1')).highlights[1].pinned === true);
+    await page.reload();
+    await see(resume);
+    await shot('pinned');
+    const quick = full ? pinLabel(s.review.sameMatch, 1) + ' · ' + s.campaign.beatBest(6, 5)
+      : pinLabel(s.review.freshMatch, 1);
+    await press(quick, true);
+    await see(s.stickers.rematch);
+    await see(s.battle.movesUsed(0));
+    if (full) {
+      await see(s.battle.movesUsed(0) + ' / 5');
+      await foxOpening(buildStageBoard(getStage(5), true, () => 0.01).flat());
+    } else {
+      assert.ok(!await page.evaluate(label => document.body.innerText.includes(label), s.battle.movesUsed(0) + ' / '));
+    }
+    await page.goBack();
+    await see(resume);
+    await press(card(1, true), true);
     await see(s.daily.mateIn(1) + ' · 1/2');
     await tap(12); await tap(6);
     await see(s.review.alreadyFound);
@@ -89,7 +125,9 @@ async function check(language) {
       return cells[10].contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
     }), { timeout: 5000 });
     await shot('remaining');
-    assert.deepEqual(await read(), partial);
+    const pinned = structuredClone(partial);
+    pinned.highlights[1].pinned = true;
+    assert.deepEqual(await read(), pinned);
     await tap(10); await tap(6);
     await see('2/2');
     await see(full ? s.practice.next : s.practice.retry);
@@ -104,6 +142,10 @@ async function check(language) {
     await see(done);
     assert.ok(!await page.evaluate(text => document.body.innerText.includes(text), resume));
     await shot('completed');
+    await press(pinLabel(s.review.unpin, 1), true);
+    await page.waitForFunction(() => !JSON.parse(localStorage.getItem('progress:v1')).highlights[1].pinned);
+    await page.reload();
+    await see(done);
     await press(card(2, true), true);
     await see('0/2');
     await tap(10); await tap(6);
@@ -202,8 +244,60 @@ async function check(language) {
       await page.reload();
       await see(s.campaign.beatBest(5, 4));
     }
+    if (language === 'ko') {
+      for (const [last, line] of [
+        ['win', s.rivalry.crownRun(2)],
+        ['draw', s.rivalry.tiebreak],
+        ['lose', s.rivalry.revenge + ' · ' + s.rivalry.score(3, 0, 1)],
+      ]) {
+        await page.evaluate(last => {
+          const progress = JSON.parse(localStorage.getItem('progress:v1'));
+          progress.highlights[0].pinned = true;
+          progress.rivals[5] = last === 'lose'
+            ? { wins: 3, draws: 0, losses: 1, streak: 0, last, shuffle: true, lostOrder: 'NBQKR', crowned: true }
+            : { wins: 1, draws: Number(last === 'draw'), losses: 0, streak: Number(last === 'win'), last, shuffle: false };
+          localStorage.setItem('progress:v1', JSON.stringify(progress));
+        }, last);
+        await page.goto(base + '/highlights');
+        await see(line);
+        await shot('rival-' + last);
+      }
+      const lost = await read();
+      await press(pinLabel(s.stickers.next, 1, false) + ' · ' + goal, true);
+      await foxOpening(buildStageBoard(getStage(5), false).flat());
+      assert.deepEqual(await read(), lost);
+      const filled = practice.puzzles.slice(0, HIGHLIGHT_LIMIT).map(({ b }, i) => {
+        const before = decodeBoard(b);
+        const move = findMatingMoves(before, 'w', 1)[0];
+        const [item] = saveHighlight([], 5, true, { before, move });
+        if (i >= HIGHLIGHT_LIMIT - PIN_LIMIT) item.pinned = true;
+        return item;
+      });
+      await page.evaluate(highlights => {
+        const progress = JSON.parse(localStorage.getItem('progress:v1'));
+        localStorage.setItem('progress:v1', JSON.stringify({ ...progress, highlights }));
+      }, filled);
+      await page.goto(base + '/highlights');
+      await see(s.review.pinsFull);
+      await shot('full');
+      const disabled = await page.evaluate(label => [...document.querySelectorAll('[role="button"]')].filter(el =>
+        el.getAttribute('aria-label')?.startsWith(label + ' · ') && el.getAttribute('aria-disabled') === 'true').length, s.review.pin);
+      assert.equal(disabled, HIGHLIGHT_LIMIT - PIN_LIMIT);
+      await press(pinLabel(s.review.unpin, 1), true);
+      await see(s.review.pinTip(PIN_LIMIT));
+      const replacement = pinLabel(s.review.pin, HIGHLIGHT_LIMIT - 1);
+      await page.evaluate(label => [...document.querySelectorAll('[role="button"]')].find(el =>
+        el.getAttribute('aria-label') === label).scrollIntoView({ block: 'center' }), replacement);
+      await press(replacement, true);
+      await see(s.review.pinsFull);
+      await shot('repinned');
+      const result = (await read()).highlights;
+      assert.equal(result.length, HIGHLIGHT_LIMIT);
+      assert.equal(result[HIGHLIGHT_LIMIT - PIN_LIMIT].pinned, undefined);
+      assert.equal(result[HIGHLIGHT_LIMIT - PIN_LIMIT - 1].pinned, true);
+    }
     assert.deepEqual(errors, []);
-    console.log('PASS', language, 'promotion → reload 1/2 → hint → replay → league → normal /',
+    console.log('PASS', language, 'promotion → pinned rematches → reload 1/2 → hint → unpin → replay → league → normal /',
       full ? 'same shuffle' : 'legacy shuffle', '→ stale link');
   } catch (error) {
     await shot('fail');

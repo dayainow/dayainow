@@ -13,7 +13,7 @@ export type AnalyticsEvents = {
   daily_wrong: { number: number; attempt: number };
   daily_solved: { number: number; attempts: number; hints: number };
   daily_practice_move: { number: number };
-  share: { source: 'daily' | 'stage' | 'badge'; format: 'image' | 'text' };
+  share: { source: 'daily' | 'stage' | 'badge' | 'medals'; format: 'image' | 'text' };
   reminder_prompt: { action: 'shown' | 'enabled' | 'denied' | 'dismissed' };
   stage_start: { stage: number; shuffle?: boolean; source?: 'intro' | 'quick' | 'restart' | 'review' };
   stage_first_move: { stage: number; shuffle?: boolean; followup?: 'next' | 'shuffle' | 'retry'; skin?: PieceSkin; revenge?: boolean };

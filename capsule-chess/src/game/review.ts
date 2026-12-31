@@ -43,6 +43,22 @@ const MISTAKE_THRESHOLD = 25; // 폰 두 개 반 이상 손해일 때만 실수�
 
 const sameMove = (a: Move, b: Move) => a.fromR === b.fromR && a.fromC === b.fromC && a.toR === b.toR && a.toC === b.toC;
 
+export type PracticedFinish = { before: Board; move: Move; moveNumber: number };
+
+// 수순이 갈라지면 같은 차례라도 신호를 주지 않는다.
+export function isPracticedPosition(practiced: PracticedFinish, board: Board, moveNumber: number) {
+  return practiced.moveNumber === moveNumber &&
+    practiced.before.every((row, r) => row.every((piece, c) => piece === board[r][c]));
+}
+
+// 같은 좌표여도 상대가 다르게 응수했다면 다른 장면이다. 추천 수가 아닌 직접 맞힌 수만 비교한다.
+export function matchedPractice(practiced: PracticedFinish | undefined, finish: ReturnType<typeof winningMove>,
+  moves: number, helped: boolean) {
+  if (!practiced || !finish || helped || !sameMove(practiced.move, finish.move)) return null;
+  if (!isPracticedPosition(practiced, finish.before, moves)) return null;
+  return finish.before[finish.move.fromR][finish.move.fromC];
+}
+
 // 정답 순서가 바뀌어도 같은 수를 알아볼 수 있게 출발·도착 칸을 저장한다.
 export const finishKey = (move: Move) => squareName(move.fromR, move.fromC) + squareName(move.toR, move.toC);
 
@@ -105,7 +121,7 @@ export const findTurningPoint = (timeline: TimelineStep[], side: Side = 'w', dep
 };
 
 // 연습은 끝난 대국의 한 장면만 사용한다. 원래 판과 수순에는 손대지 않는다.
-export type ReviewDrill = { before: Board; point: TurningPoint; moveNumber: number; playedScore: number; kind?: 'star' };
+export type ReviewDrill = { before: Board; point: TurningPoint; moveNumber: number; playedScore: number; kind?: 'star' | 'record' };
 type DrillEffect = { kind: 'mate' | 'check' | 'promotion' | 'quiet' }
   | { kind: 'capture'; piece: string }
   | { kind: 'pawnStop'; r: number; c: number };
@@ -123,8 +139,8 @@ export const buildReviewDrill = (timeline: TimelineStep[]): ReviewDrill | null =
   return { before, point, moveNumber, playedScore: scoreAfterMove(before, point.played, 'w', REVIEW_DEPTH) };
 };
 
-// 별 셋을 한 수 차이로 놓친 승리에서, 목표 수에 실제로 끝낼 수 있었을 때만 연습한다.
-export function buildStarDrill(timeline: TimelineStep[], par: number): ReviewDrill | null {
+// 별 셋이나 최단 기록을 한 수 차이로 놓친 승리에서, 목표 수에 실제로 끝낼 수 있었을 때만 연습한다.
+export function buildFinishDrill(timeline: TimelineStep[], par: number, kind: 'star' | 'record'): ReviewDrill | null {
   if (!Number.isInteger(par) || par < 1 || timeline.length !== 2 * par + 1) return null;
   if (timeline.some((step, i) => step.side !== (i % 2 ? 'b' : 'w'))) return null;
   const index = timeline.length - 3;
@@ -144,7 +160,7 @@ export function buildStarDrill(timeline: TimelineStep[], par: number): ReviewDri
   if (!best) return null;
   // 즉시 메이트 여부만 판정하므로 복기 점수는 사용하지 않는다.
   return {
-    kind: 'star', before, moveNumber: par, playedScore: 0,
+    kind, before, moveNumber: par, playedScore: 0,
     point: { index, played, best, loss: 0, playedReason: 'worse', bestReason: 'mate' },
   };
 }
@@ -166,7 +182,7 @@ export const tryDrillMove = ({ before, point, playedScore, kind }: ReviewDrill, 
   if (!getAllLegalMoves('w', before).some(legal => sameMove(legal, move))) return null;
   const board = simulateMove(before, move);
   let grade: DrillAttempt['grade'];
-  if (kind === 'star') {
+  if (kind === 'star' || kind === 'record') {
     grade = getGameStatus('b', board) === 'checkmate' ? 'solved' : 'miss';
   } else {
     // 복기와 같은 깊이로 비교한다. 추천 수와 다른 수라도 동점이면 정답이다.

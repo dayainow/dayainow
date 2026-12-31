@@ -1,8 +1,82 @@
 import { STAGES_PER_CAPSULE } from '../league';
-import { medalMatch, skinMatch } from '../skins';
+import { nextRecord } from '../rivalry';
+import { SKINS, hasMedalPhoto, lastMedalChallenge, medalChallenge, medalMatch, skinMatch } from '../skins';
 import { STAGES } from '../stages';
 
 const cleared = (count: number) => Object.fromEntries(STAGES.slice(0, count).map(s => [s.id, 2]));
+
+describe('six-skin photo', () => {
+  const wins = Object.freeze({ dragon: 1, fox: 2, mech: 3, classic: 1, stellar: 2, grove: 6 });
+  const saved = { campaign: cleared(6), shiny: { 1: true }, skinFirstWins: wins };
+
+  it.each(SKINS)('offers the last missing skin %s without replacing other first wins', skin => {
+    const progress = { ...saved, rivals: {}, skinFirstWins: Object.freeze({ ...wins, [skin]: undefined }) };
+    const match = lastMedalChallenge(progress, STAGES_PER_CAPSULE);
+    expect(match).toEqual({ skin, stage: STAGES[1] });
+    expect(hasMedalPhoto({ ...progress, skinFirstWins: { ...progress.skinFirstWins, [skin]: match?.stage.id } })).toBe(true);
+  });
+
+  it('requires five valid medals, an unlocked final skin and a playable rematch', () => {
+    const complete = { ...saved, rivals: {} };
+    const five = { ...complete, skinFirstWins: { ...wins, grove: undefined } };
+    expect(lastMedalChallenge(complete)).toBeNull();
+    expect(lastMedalChallenge({ ...five, skinFirstWins: { ...five.skinFirstWins, fox: undefined } })).toBeNull();
+    expect(lastMedalChallenge({ ...five, skinFirstWins: { ...five.skinFirstWins, fox: -1 } })).toBeNull();
+    expect(lastMedalChallenge({ ...five, shiny: {} })).toBeNull();
+    expect(lastMedalChallenge(five, 0)).toBeNull();
+    expect(lastMedalChallenge(five, 1)).toEqual({ skin: 'grove', stage: STAGES[0] });
+  });
+
+  it('opens from the old six medals even when the demo cannot replay one of the wins', () => {
+    expect(hasMedalPhoto(saved)).toBe(true);
+    expect(medalMatch(saved, 'grove', STAGES_PER_CAPSULE)).toBeNull();
+    expect(medalMatch(saved, 'grove')?.stage.id).toBe(6);
+    expect(hasMedalPhoto({ ...saved, skinFirstWins: { dragon: 1, fox: 1, mech: 1, classic: 1, stellar: 1, grove: 1 } })).toBe(true);
+  });
+
+  it('requires all six valid wins and a legitimately unlocked grove', () => {
+    expect(hasMedalPhoto({ ...saved, skinFirstWins: {} })).toBe(false);
+    expect(hasMedalPhoto({ ...saved, skinFirstWins: { ...wins, fox: undefined } })).toBe(false);
+    expect(hasMedalPhoto({ ...saved, skinFirstWins: { ...wins, dragon: -1 } })).toBe(false);
+    expect(hasMedalPhoto({ ...saved, campaign: cleared(5) })).toBe(false);
+    expect(hasMedalPhoto({ ...saved, shiny: {} })).toBe(false);
+  });
+});
+
+describe('medalChallenge', () => {
+  const first = nextRecord(undefined, 'win', false);
+  const second = nextRecord(first, 'win', true);
+  const progress = { campaign: cleared(3), shiny: {}, skinFirstWins: { fox: 1 }, rivals: {} };
+
+  it('only offers unlocked skins without a medal and never replaces a first win', () => {
+    for (const skin of ['unknown', 'toString', undefined, ['dragon'], 'grove', 'fox']) {
+      expect(medalChallenge(progress, skin)).toBeNull();
+    }
+    expect(medalChallenge(progress, 'dragon')).toEqual({ skin: 'dragon', stage: STAGES[0] });
+    expect(medalChallenge({ ...progress, shiny: { 1: true } }, 'grove')).toEqual({ skin: 'grove', stage: STAGES[1] });
+    expect(medalMatch(progress, 'fox')?.stage.id).toBe(1);
+  });
+
+  it('favors a double reward, then a crown, then a missing shiny, with a stable fallback', () => {
+    const rivals = { 2: second, 3: second };
+    const pick = (shiny: Record<string, boolean>) => medalChallenge({ ...progress, rivals, shiny }, 'mech')?.stage.id;
+    expect(pick({ 2: true })).toBe(3);
+    expect(pick({ 2: true, 3: true })).toBe(2);
+    const crowned = nextRecord(second, 'win', false);
+    const repeated = { ...second, wins: 5, crowned: true as const };
+    const saved = { ...progress, rivals: { 2: crowned, 3: repeated }, shiny: { 2: true, 3: true } };
+    expect(medalChallenge(saved, 'mech')?.stage.id).toBe(1);
+    expect(medalChallenge({ ...saved, shiny: { 1: true, 2: true, 3: true } }, 'mech')?.stage.id).toBe(1);
+  });
+
+  it('never starts an uncleared stage or goes beyond the demo', () => {
+    const limit = STAGES_PER_CAPSULE;
+    const saved = { ...progress, campaign: { 1: 4, 2: 1.5, [limit + 1]: 1 }, rivals: { [limit + 1]: second } };
+    expect(medalChallenge(saved, 'dragon', limit)).toBeNull();
+    expect(medalChallenge(saved, 'dragon')?.stage.id).toBe(limit + 1);
+    expect(medalChallenge({ ...progress, campaign: {} }, 'classic')).toBeNull();
+  });
+});
 
 describe('medalMatch', () => {
   it('keeps each medal tied to its first win even after a shiny rematch', () => {

@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { track } from '../analytics';
 import type { Move } from '../engine/chessEngine';
-import { type ReviewDrill, type TimelineStep, type TurningPoint, buildReviewDrill, buildStarDrill, buildTimeline, findTurningPoint, squareName, winningMove } from '../game/review';
+import { type PracticedFinish, type ReviewDrill, type TimelineStep, type TurningPoint, buildReviewDrill, buildFinishDrill, buildTimeline, findTurningPoint, squareName, winningMove } from '../game/review';
 import type { useChessGame } from '../game/useChessGame';
 import type { Strings } from '../i18n';
 import { useStrings } from '../i18n/LanguageProvider';
@@ -28,7 +28,7 @@ type Props = {
   onClose: () => void;
   onRetry?: (point: TurningPoint, solution?: Move) => void;
   drill?: ReviewDrill;
-  onNext?: () => void;
+  onNext?: (practiced?: PracticedFinish) => void;
 };
 
 type ReviewData = {
@@ -37,8 +37,8 @@ type ReviewData = {
 };
 
 // 결과 창 → 복기 → 결과 창. 창 두 개를 겹쳐 띄우지 않도록 하나를 닫고 잠깐 뒤에 다른 하나를 엶 (iOS)
-type ReviewOptions = { drillOnLoss?: boolean; starPar?: number };
-export const useReview = (game: ReturnType<typeof useChessGame>, { drillOnLoss = false, starPar }: ReviewOptions = {}) => {
+type ReviewOptions = { drillOnLoss?: boolean; starPar?: number; recordTarget?: number };
+export const useReview = (game: ReturnType<typeof useChessGame>, { drillOnLoss = false, starPar, recordTarget }: ReviewOptions = {}) => {
   const [data, setData] = useState<ReviewData | null>(null);
   const [hideResult, setHideResult] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -49,11 +49,12 @@ export const useReview = (game: ReturnType<typeof useChessGame>, { drillOnLoss =
   const lost = drillOnLoss && game.isGameOver && game.result?.winner === 'b';
   const ready = useDelayedFlag(lost, 450);
   const prepared = useMemo(() => {
-    if (starPar !== undefined && game.isGameOver && game.result?.winner === 'w') {
-      return buildStarDrill(buildTimeline(game.history, game.lastMove), starPar);
+    const target = starPar ?? recordTarget;
+    if (target !== undefined && game.isGameOver && game.result?.winner === 'w') {
+      return buildFinishDrill(buildTimeline(game.history, game.lastMove), target, starPar !== undefined ? 'star' : 'record');
     }
     return lost && ready ? buildReviewDrill(buildTimeline(game.history, game.lastMove)) : null;
-  }, [starPar, game.isGameOver, game.result?.winner, lost, ready, game.history, game.lastMove]);
+  }, [starPar, recordTarget, game.isGameOver, game.result?.winner, lost, ready, game.history, game.lastMove]);
 
   const openSheet = (drill?: ReviewDrill, finish?: ReviewData['finish']) => {
     const next = { timeline: finish ? [] : buildTimeline(game.history, game.lastMove), finalBoard: game.board, drill, finish };
@@ -71,7 +72,10 @@ export const useReview = (game: ReturnType<typeof useChessGame>, { drillOnLoss =
     setData(null);
     setHideResult(false);
   };
-  const drill = prepared ? { moveNumber: prepared.moveNumber, open: () => openSheet(prepared) } : null;
+  const drill = prepared ? {
+    kind: prepared.kind, moveNumber: prepared.moveNumber, missedMate: lost && prepared.point.bestReason === 'mate',
+    open: () => openSheet(prepared),
+  } : null;
   const last = winningMove(game);
   const openFinish = last ? (reduced: boolean, mode: 'replay' | 'puzzle') => openSheet(undefined, { ...last, reduced, mode }) : undefined;
   return { data, hideResult, canOpen: game.history.length > 0, open: () => openSheet(), openFinish, drill, close, reset };
@@ -138,7 +142,7 @@ function OpenReview({ timeline, finalBoard, source, shuffle, onClose, onRetry, d
     const r = strings.review;
     const bestWhy =
       found.bestReason === 'mate' ? r.bestMate : found.bestReason === 'capture' ? r.bestCapture(pieceName(found.bestCaptured)) : r.bestBetter;
-    const playedWhy = drill?.kind === 'star' ? r.starPlayed :
+    const playedWhy = drill?.kind === 'star' || drill?.kind === 'record' ? r.starPlayed :
       found.playedReason === 'mated' ? r.playedMated : found.playedReason === 'hangs' ? r.playedHangs(pieceName(found.playedLost)) : r.playedWorse;
     return (
       <Panel color={palette.sunLight} style={styles.insight}>

@@ -1,8 +1,54 @@
-import { crownChance, goldCollection, hasCrown, nextRecord, readRivals, victoryCollection } from '../rivalry';
+import { crownChance, goldCollection, hasCrown, nextRecord, readRivals, rematchLine, rivalLine, scoreLine, victoryCollection } from '../rivalry';
+import { dictionaries } from '../../i18n';
+import { ko } from '../../i18n/ko';
 import { getStage } from '../stages';
 
 const first = nextRecord(undefined, 'win', false);
 const second = nextRecord(first, 'win', true);
+
+describe('rival greetings', () => {
+  it.each(Object.entries(dictionaries))('%s has distinct first, win and loss lines for every rival', (_, s) => {
+    const loss = nextRecord(first, 'lose', true);
+    const greetings = s.league.opponents.flatMap((_, i) => {
+      const lines = [rivalLine(s, i), rivalLine(s, i, first), rivalLine(s, i, loss)];
+      expect(lines).toEqual([s.stickers.taunts[i], s.rivalry.afterWin[i], s.rivalry.afterLoss[i]]);
+      expect(rivalLine(s, i, nextRecord(loss, 'win', true))).toBe(lines[1]);
+      return lines;
+    });
+    expect(greetings.every(line => line?.trim())).toBe(true);
+    expect(new Set(greetings).size).toBe(s.league.opponents.length * 3);
+  });
+
+  it('keeps draws, crowns and win streaks ahead of personal greetings', () => {
+    expect(rivalLine(ko, 3, nextRecord(first, 'draw', true))).toBe(ko.rivalry.tiebreak);
+    expect(rivalLine(ko, 3, second)).toBe(ko.rivalry.crownPoint);
+    expect(rivalLine(ko, 3, nextRecord(second, 'win', false))).toBe(ko.rivalry.stopStreak(3));
+  });
+});
+
+describe('pinned rival goals', () => {
+  it('counts ordinary and shuffle wins together and stops offering an earned crown', () => {
+    expect(rematchLine(ko)).toBeNull();
+    expect(rematchLine(ko, first)).toBe(ko.rivalry.crownRun(2));
+    expect(rematchLine(ko, second)).toBe(ko.rivalry.crownPoint);
+    const third = nextRecord(second, 'win', false);
+    expect(rematchLine(ko, third)).toBe(scoreLine(ko, third));
+    const lost = nextRecord(third, 'lose', true, 'NBQKR');
+    expect(rematchLine(ko, lost)).toBe(ko.rivalry.revenge + ' · ' + scoreLine(ko, lost));
+    const repeated = nextRecord(nextRecord(lost, 'win', false), 'win', true);
+    expect(rematchLine(ko, repeated)).toBe(scoreLine(ko, repeated));
+  });
+
+  it('resets the unearned crown challenge after a loss or a draw', () => {
+    const loss = nextRecord(second, 'lose', false);
+    const draw = nextRecord(second, 'draw', true);
+    expect(rematchLine(ko, loss)).toContain(ko.rivalry.revenge);
+    expect(rematchLine(ko, draw)).toBe(ko.rivalry.tiebreak);
+    for (const result of [loss, draw]) {
+      expect(rematchLine(ko, nextRecord(result, 'win', false))).toBe(ko.rivalry.crownRun(2));
+    }
+  });
+});
 
 describe('gold badge rematches', () => {
   const campaign = { 1: 3, 2: 3, 3: 3, 4: 3, 5: 3 };

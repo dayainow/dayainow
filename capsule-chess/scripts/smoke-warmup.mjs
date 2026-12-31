@@ -81,7 +81,7 @@ async function run(source) {
       await see(s.daily.movesLeft(1));
     } else {
       await see(s.league.opponents[4]);
-      await see(s.rivalry.challenge);
+      await see(s.rivalry.afterLoss[4]);
       await see(s.rivalry.revenge);
     }
     await wait(600);

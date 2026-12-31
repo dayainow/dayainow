@@ -116,13 +116,23 @@ export function readRivals(saved: Record<string, unknown>) {
 
 export function rivalLine(s: Strings, index: number, record?: RivalRecord) {
   if (!record) return s.stickers.taunts[index];
-  if (record.last === 'lose') return s.rivalry.challenge;
+  // 승패는 블루 기준이고 대사는 상대가 한다. 왕관과 연승 안내는 그대로 우선한다.
+  if (record.last === 'lose') return s.rivalry.afterLoss[index];
   if (record.last === 'draw') return s.rivalry.tiebreak;
   if (crownChance(record)) return s.rivalry.crownPoint;
-  return record.streak >= 2 ? s.rivalry.stopStreak(record.streak) : s.rivalry.remember;
+  return record.streak >= 2 ? s.rivalry.stopStreak(record.streak) : s.rivalry.afterWin[index];
 }
 
 export function scoreLine(s: Strings, record: RivalRecord) {
   const score = s.rivalry.score(record.wins, record.draws, record.losses);
   return record.streak >= 2 ? score + ' · ' + s.rivalry.streak(record.streak) : score;
+}
+
+// 고정한 퍼즐의 상대 전적은 배치별 최단 기록과 달리 일반전과 셔플을 합쳐서 보여 준다.
+export function rematchLine(s: Strings, record?: RivalRecord) {
+  if (!record) return null;
+  if (record.last === 'lose') return s.rivalry.revenge + ' · ' + scoreLine(s, record);
+  if (record.last === 'draw') return s.rivalry.tiebreak;
+  if (hasCrown(record)) return scoreLine(s, record);
+  return crownChance(record) ? s.rivalry.crownPoint : s.rivalry.crownRun(CROWN_STREAK - record.streak);
 }

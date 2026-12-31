@@ -1,4 +1,4 @@
-// node --import ./scripts/register-ts.mjs scripts/smoke-league-drill.mjs http://localhost:8081 [--continue-only | --shuffle-practice | --retry-point] [ko en ...]
+// node --import ./scripts/register-ts.mjs scripts/smoke-league-drill.mjs http://localhost:8081 [--continue-only | --shuffle-practice | --retry-point | --mate-revenge] [ko en ...]
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
 import puppeteer from 'puppeteer-core';
@@ -32,11 +32,14 @@ const special = {
 
 async function check(language, route = 'league') {
   const practice = route.startsWith('practice-');
-  const instant = route === 'practice-mate';
+  const helped = route === 'mate-help';
+  const repeatMate = helped || route === 'mate-revenge' || route === 'practice-revenge';
+  const instant = route === 'practice-mate' || route === 'practice-revenge';
   const replay = ['practice-loss', 'practice-draw', 'practice-fork'].includes(route);
   const shuffle = route === 'shuffle' || practice;
   const resume = route === 'continue';
-  const scenario = special[route];
+  const scenario = repeatMate && !shuffle ? mate : special[route];
+  const missed = instant || scenario === mate || route === 'mastered';
   const stage = scenario?.stage ?? 5;
   const seed = scenario?.seed ?? (practice ? practiceSeed : stage === 4 ? stageFour : scenario || resume ? firstRun : {
     ...collection, rivals: { 5: { wins: 3, draws: 0, losses: 0, last: 'win', shuffle: false, streak: 3, crowned: true } },
@@ -47,7 +50,7 @@ async function check(language, route = 'league') {
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
-  const { see, tap, press } = puzzlePage(page, { touch: practice });
+  const { see, tap, press } = puzzlePage(page, { touch: practice || repeatMate });
   const shot = async name => {
     await wait(name === 'won' || name === 'comeback' ? 1550 : 400);
     await page.screenshot({ path: `${out}/league-drill-${route === 'league' ? '' : route + '-'}${name}-${language}.png` });
@@ -115,7 +118,7 @@ async function check(language, route = 'league') {
     }), { timeout: 12000 }, expected);
   const checkSpecial = async before => {
     await press(review.drill);
-    await see(review.drillGoal);
+    await see(missed ? review.starGoal(4) : review.drillGoal);
     await tap(scenario.solution[0]); await tap(scenario.solution[1]);
     const ends = route === 'mate' || route === 'mastered';
     await see(ends ? review.finishDrill : review.playOn);
@@ -131,7 +134,7 @@ async function check(language, route = 'league') {
       await checkChoices();
       const mastered = route === 'mastered';
       assert.equal((await read()).campaign[stage], mastered ? 3 : 2);
-      await see(mastered ? rivalry.challenge : s.campaign.starTarget(9));
+      await see(mastered ? rivalry.afterLoss[stage - 1] : s.campaign.starTarget(9));
       await press(mastered ? shuffleLink : s.stickers.next, true);
       await see(s.battle.movesUsed(0));
       await see(s.league.opponents[mastered ? 3 : 4]);
@@ -157,6 +160,59 @@ async function check(language, route = 'league') {
     const after = await read();
     assert.deepEqual(after.rivals, before.rivals);
     assert.deepEqual(after.bestMoves, before.bestMoves);
+  };
+  const repeatFinish = async before => {
+    const lead = shuffle ? [[15, 10], [17, 11], [11, 7], [23, 11]] : mate.loss.slice(0, 3);
+    const [a, b] = shuffle ? [7, 3] : mate.solution;
+    const turn = lead.length + 1;
+    await shot('lost');
+    await reachable([review.drill, shuffle ? s.stickers.sameSetup : rivalry.revenge, review.open]);
+    await press(review.drill);
+    await see(review.starGoal(turn));
+    await tap(a); await tap(b);
+    await see(shuffle ? review.practiceMate : review.finishDrill);
+    await shot('solved');
+    await reachable([rivalry.revenge, review.drillShow]);
+    assert.deepEqual(await read(), before);
+    await press(rivalry.revenge);
+    await see(s.battle.movesUsed(0));
+    await play(lead, 0, shuffle ? 0.01 : 0.9);
+    await see(review.familiar);
+    await wait(800);
+    await shot('familiar');
+    assert.deepEqual(await read(), before);
+    if (helped) {
+      // 한 수 물려 같은 배치로 돌아와도 연습 성공으로 기록하지 않는다.
+      await press(s.game.undo);
+      await see(s.battle.movesUsed(turn - 2));
+      await play(lead.slice(-1), turn - 2);
+      await page.waitForFunction(label => [...document.querySelectorAll('[role="button"]')].some(el =>
+        el.innerText.trim() === label && el.getAttribute('aria-disabled') !== 'true'), { timeout: 12000 }, s.campaign.hint);
+      assert.ok(!await page.evaluate(text => document.body.innerText.includes(text), review.familiar));
+      await press(s.campaign.hint);
+      await see(s.campaign.hintPiece);
+    }
+    await tap(a); await tap(b);
+    if (shuffle) await press(s.evolution.continue);
+    await see(helped ? rivalry.comeback : review.practicedComeback);
+    await shot('comeback');
+    await reachable([review.winningMove, review.finishPuzzle]);
+    if (!shuffle) await reachable([s.stickers.next, review.open, s.stickers.back, s.shareCard.share]);
+    const saved = await read();
+    assert.equal(saved.rivals[stage].wins, before.rivals[stage].wins + 1);
+    assert.equal(saved.rivals[stage].losses, 1);
+    assert.equal(saved.highlights[0].practiced, helped ? undefined : true);
+    assert.equal(saved.highlights[0].shuffle, shuffle);
+    assert.equal(saved.pieceSkin, 'fox');
+    if (shuffle) assert.deepEqual(saved.campaign, before.campaign);
+    else assert.equal(saved.campaign[stage], helped ? 2 : 3);
+    await press(review.winningMove, true);
+    await see(review.winningMove);
+    await press(review.close);
+    await see(helped ? rivalry.comeback : review.practicedComeback);
+    await press(review.finishPuzzle, true);
+    await see(s.daily.mateIn(1));
+    assert.deepEqual(await read(), saved);
   };
   const playOn = async before => {
     await press(review.playOn);
@@ -315,7 +371,7 @@ async function check(language, route = 'league') {
       await press(rivalry.revenge, true);
     }
     await see(s.stickers.rematch);
-    await see(rivalry.challenge);
+    await see(rivalry.afterLoss[stage - 1]);
     await see(s.battle.movesUsed(0));
     await expectBoard({ 0: 'bN', 1: 'bR', 3: 'bQ', 20: 'wN', 21: 'wR', 22: 'wB', 23: 'wQ', 24: 'wK' });
     assert.deepEqual(await read(), before);
@@ -334,7 +390,7 @@ async function check(language, route = 'league') {
   };
 
   try {
-    await page.setViewport({ width: 320, height: 568, isMobile: practice, hasTouch: practice });
+    await page.setViewport({ width: 320, height: 568, isMobile: practice || repeatMate, hasTouch: practice || repeatMate });
     if (language === 'ja') await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
     await page.evaluateOnNewDocument((language, seed) => {
       Math.random = () => 0.9;
@@ -361,9 +417,15 @@ async function check(language, route = 'league') {
       await play([[15, 10], [17, 11], [11, 7], [23, 11]], 0, 0.01);
       await play([[10, 6], [18, 13], [22, 14], [24, 18]], 4, 0.9);
     } else await play(scenario?.loss ?? loss);
-    await see(review.turningPoint(instant ? 5 : 4));
+    await see(missed ? review.missedMate(instant ? 5 : 4) : review.turningPoint(4));
     const retry = shuffle ? s.stickers.sameSetup : rivalry.revenge;
     await see(retry);
+    if (repeatMate) {
+      await repeatFinish(await read());
+      assert.deepEqual(errors, []);
+      console.log('PASS', language, route, helped ? 'undo + hint → ordinary comeback' : 'missed mate → practice → same turn → practiced win → replay and puzzle');
+      return;
+    }
     if (practice) {
       if (replay) assert.ok(!await page.evaluate(label => document.body.innerText.includes(label), review.drillTitle(4)));
       await practiceShuffle(await checkRecord(3, 0, 'lose', { ...firstRun, campaign: seed.campaign }));
@@ -408,7 +470,7 @@ async function check(language, route = 'league') {
     await page.evaluate(() => { Math.random = () => 0.01; });
     const beforeRevenge = resume ? await playOn(before) : before;
     await press(rivalry.revenge, resume);
-    await see(rivalry.challenge);
+    await see(rivalry.afterLoss[stage - 1]);
     await see(s.league.opponents[4]);
     if (shuffle) {
       // 연습 뒤 AI 난수가 바뀌어도 설욕전의 배치는 원래 판(0.9)과 같다.
@@ -453,14 +515,14 @@ try {
   const args = process.argv.slice(3);
   const selected = args.filter(arg => !arg.startsWith('--'));
   const languages = selected.length ? selected : Object.keys(dictionaries);
-  const routes = args.includes('--retry-point') ? ['practice-loss'] : args.includes('--shuffle-practice') ? ['practice-win']
+  const routes = args.includes('--mate-revenge') ? ['mate-revenge'] : args.includes('--retry-point') ? ['practice-loss'] : args.includes('--shuffle-practice') ? ['practice-win']
     : args.includes('--continue-only') ? ['continue'] : ['league', 'continue'];
   for (const route of routes) {
     for (const language of languages) await check(language, route);
   }
   if (routes.includes('league') && languages.includes('ko')) await check('ko', 'shuffle');
   if (languages.includes('ko')) {
-    const extra = routes.includes('practice-loss') ? ['practice-fork', 'practice-draw'] : routes.includes('practice-win')
+    const extra = routes.includes('mate-revenge') ? ['mate-help', 'practice-revenge'] : routes.includes('practice-loss') ? ['practice-fork', 'practice-draw'] : routes.includes('practice-win')
       ? ['practice-mate', 'practice-manual', 'practice-loss', 'practice-draw'] : Object.keys(special);
     for (const route of extra) await check('ko', route);
   }

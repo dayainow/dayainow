@@ -6,10 +6,13 @@ import { finishKey, finishPuzzle } from '../game/review';
 import { decodeBoard, encodeBoard } from './codec';
 
 export const HIGHLIGHT_LIMIT = 12;
+export const PIN_LIMIT = 3;
 export type Highlight = {
   stageId: number; shuffle: boolean; position: string; from: number; to: number; found?: string[];
   openingOrder?: string; // 셔플 시작 당시 블루 뒷줄. 예전 장면에는 없다.
   setupBest?: number; // 같은 상대와 같은 셔플 배치에서 도움 없이 이긴 최단 수
+  practiced?: true; // 연습에서 찾은 메이트를 다음 실전에서 그대로 성공
+  pinned?: true;
 };
 export type Finish = { before: ReturnType<typeof decodeBoard>; move: Move };
 
@@ -27,11 +30,13 @@ const isCell = (n: unknown): n is number =>
 // 한 장이 손상돼도 나머지 퍼즐과 대국 기록은 남긴다. 저장된 수로 실제 메이트가 되는지도 확인한다.
 function readHighlight(value: unknown): Highlight | null {
   if (!value || typeof value !== 'object') return null;
-  const { stageId, shuffle, position, from, to, found, openingOrder, setupBest } = value as Partial<Highlight>;
+  const { stageId, shuffle, position, from, to, found, openingOrder, setupBest, practiced, pinned } = value as Partial<Highlight>;
   if (typeof stageId !== 'number' || !getStage(stageId) || typeof shuffle !== 'boolean' ||
       typeof position !== 'string' || position.length !== BOARD_SIZE * BOARD_SIZE || /[^prnbqkPRNBQK.]/.test(position) ||
       position.split('k').length !== 2 || position.split('K').length !== 2 || !isCell(from) || !isCell(to)) return null;
   const item: Highlight = { stageId, shuffle, position, from, to };
+  if (practiced === true) item.practiced = true;
+  if (pinned === true) item.pinned = true;
   if (shuffle && isShuffleOrder(openingOrder)) {
     item.openingOrder = openingOrder;
     if (validMoves(setupBest)) item.setupBest = setupBest;
@@ -49,22 +54,37 @@ function readHighlight(value: unknown): Highlight | null {
 
 export function readHighlights(saved: unknown): Highlight[] {
   const list: Highlight[] = [];
+  let pins = 0;
   if (!Array.isArray(saved)) return list;
   for (const raw of saved) {
     const item = readHighlight(raw);
-    if (item && !list.some(old => old.position === item.position)) list.push(item);
+    if (!item || list.some(old => old.position === item.position)) continue;
+    if (item.pinned && ++pins > PIN_LIMIT) delete item.pinned;
+    list.push(item);
     if (list.length === HIGHLIGHT_LIMIT) break;
   }
   return list;
 }
 
-export function saveHighlight(list: Highlight[], stageId: number, shuffle: boolean, { before, move }: Finish, openingOrder?: string) {
+export function saveHighlight(list: Highlight[], stageId: number, shuffle: boolean, { before, move }: Finish,
+  openingOrder?: string, practiced = false) {
   const item = readHighlight({ stageId, shuffle, openingOrder, position: encodeBoard(before),
     from: move.fromR * BOARD_SIZE + move.fromC, to: move.toR * BOARD_SIZE + move.toC });
   if (!item) return list;
   const old = list.find(previous => previous.position === item.position);
   if (old?.found) item.found = old.found;
-  return [item, ...list.filter(old => old.position !== item.position)].slice(0, HIGHLIGHT_LIMIT);
+  if (old?.pinned) item.pinned = true;
+  // 같은 퍼즐의 정답은 공유하되 연습 표시는 실제 재생하는 수와 시작 배치가 같을 때만 이어받는다.
+  if (practiced || (old?.practiced && old.from === item.from && old.to === item.to &&
+      old.stageId === stageId && old.shuffle === shuffle && old.openingOrder === item.openingOrder)) item.practiced = true;
+  // 저장은 승리 시간순으로 유지한다. 가득 차면 고정하지 않은 가장 오래된 장면부터 비운다.
+  const next = [item, ...list.filter(old => old.position !== item.position)];
+  if (next.length > HIGHLIGHT_LIMIT) {
+    let oldest = next.length - 1;
+    while (oldest > 0 && next[oldest].pinned) oldest--;
+    next.splice(oldest, 1);
+  }
+  return next;
 }
 
 // 퍼즐의 마지막 장면은 실전 시작판으로 쓰지 않는다. 클리어한 상대에게만 다시 도전한다.
@@ -90,6 +110,14 @@ export function saveShuffleBest(items: Highlight[], stageId: number, order: stri
 
 // 이미 네 수 이내면 무리하게 더 짧은 메이트를 요구하지 않고 같은 기록에 도전한다.
 export const rematchTarget = (best: number) => best > 4 ? best - 1 : best;
+
+// 고정한 퍼즐은 한 번 찾은 정답으로도 바로 재대결할 수 있다. 옛 셔플은 새 판이라 목표를 붙이지 않는다.
+export function pinnedRematch(item: Highlight, items: Highlight[], campaign: Record<string, number>, bestMoves: Record<string, number>) {
+  if (!item.pinned || !canRematchHighlight(item, campaign)) return null;
+  const best = !item.shuffle ? bestMoves[item.stageId]
+    : item.openingOrder ? shuffleBest(items, item.stageId, item.openingOrder) : undefined;
+  return { best, target: best === undefined ? undefined : rematchTarget(best) };
+}
 
 // 목표와 정확히 한 수 차이일 때만 같은 시작판으로 곧장 다시 도전한다.
 export function closeRematchTarget(best: number | undefined, moves: number, helped: boolean) {

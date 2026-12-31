@@ -5,7 +5,6 @@ import { crownChance, hasCrown, rivalLine, scoreLine, type VictoryCollection } f
 import { SKINS, type PieceSkin, hasGrove } from '../campaign/skins';
 import type { Stage, StarChallenge } from '../campaign/stages';
 import { useStrings } from '../i18n/LanguageProvider';
-import { closeRematchTarget } from '../puzzles/highlights';
 import type { recordLeagueResult } from '../storage/progress';
 import { palette } from '../theme';
 import { CapsuleBadge } from '../ui/CapsuleBadge';
@@ -25,8 +24,10 @@ export type LeagueWin = Awaited<ReturnType<typeof recordLeagueResult>>;
 type Props = {
   visible: boolean; stage: Stage; next?: Stage; nextSkin?: PieceSkin; demoEnd: boolean;
   win: LeagueWin; stars: number; moves: number; helped: boolean; shuffle: boolean;
-  rematch?: { previous?: number; best?: number; onRetry: () => void };
-  fromReview: boolean; onSkins: (skin: PieceSkin) => void;
+  practicedPiece?: string | null;
+  rematch?: { previous?: number; best?: number; target?: number; onRetry: () => void; practice?: () => void };
+  fromReview: boolean; onSkins: (skin: PieceSkin, photo?: boolean) => void;
+  lastMedal?: { skin: PieceSkin; play: () => void };
   onNext: () => void; onShuffle: () => void; onRetry: () => void; onAlbum: () => void;
   onShare: (content: ShareContent) => void; onReview: () => void; onStarDrill?: () => void;
   onFinish?: (reduced: boolean, mode: 'replay' | 'puzzle') => void;
@@ -44,7 +45,7 @@ function Link({ label, onPress, compact }: { label: string; onPress: () => void;
 
 export function LeagueVictory({ visible, stage, next, nextSkin, demoEnd, win: { before, after }, stars, moves, helped, shuffle,
   fromReview, onSkins, onNext, onShuffle, onRetry, onAlbum, onShare, onReview, onStarDrill, nextChallenge,
-  collection, onCollect, onFinish, rematch: puzzle }: Props) {
+  collection, onCollect, onFinish, practicedPiece, rematch: puzzle, lastMedal }: Props) {
   const s = useStrings();
   const t = s.stickers;
   const reduced = useReducedMotion();
@@ -57,15 +58,17 @@ export function LeagueVictory({ visible, stage, next, nextSkin, demoEnd, win: { 
   const challenge = !fromReview && crownChance(record);
   const crownWon = !fromReview && !hasCrown(before.rivals[stage.id]) && hasCrown(record);
   const comeback = !fromReview && before.rivals[stage.id]?.last === 'lose';
+  const replayLabel = practicedPiece ? s.review.practicedComeback : s.rivalry.comeback;
   // 복기로 이겨도 원래 패배는 남는다. 무승부를 복기한 경우엔 설욕전을 권하지 않는다.
   const revenge = fromReview && !shuffle && record?.last === 'lose';
   // 금배지까지 모은 뒤에는 같은 상대에게서 더 얻을 수 있는 보상을 먼저 보여 준다.
   const goldRematch = !!gold && !nextChallenge && (challenge || !after.shiny[stage.id]);
-  const closeTarget = puzzle && !fromReview ? closeRematchTarget(puzzle.previous, moves, helped) : undefined;
-  const retry = closeTarget && puzzle && !onStarDrill && !nextChallenge && !goldRematch
-    ? { label: s.campaign.oneCloser(closeTarget), onPress: puzzle.onRetry } : undefined;
-  const collect = retry ? undefined : collection?.next;
-  const featured = revenge || !!onStarDrill || !!nextChallenge || goldRematch || !!collect || !!retry;
+  const retry = puzzle?.target && !onStarDrill && !nextChallenge && !goldRematch
+    ? { label: s.campaign.oneCloser(puzzle.target), onPress: puzzle.onRetry, target: puzzle.target, practice: puzzle.practice } : undefined;
+  // 퍼즐에서 이어 온 두 번째 승리라면 세 번째 판도 같은 배치로 둔다. 기록 재도전과는 버튼을 합친다.
+  const sameCrown = challenge && puzzle && !onStarDrill && !nextChallenge ? puzzle.onRetry : undefined;
+  const collect = retry || sameCrown ? undefined : collection?.next;
+  const featured = revenge || !!onStarDrill || !!nextChallenge || goldRematch || !!collect || !!retry || !!sameCrown;
   const previousStars = before.campaign[stage.id] ?? 0;
   const improved = comeback && !shuffle && previousStars > 0 && stars > previousStars;
   // 셔플에서는 같은 시작판의 퍼즐 기록만 비교한다.
@@ -77,16 +80,20 @@ export function LeagueVictory({ visible, stage, next, nextSkin, demoEnd, win: { 
   const unlocked = upgraded && !hasGrove(before) && hasGrove(after);
   const medal = SKINS.find(id => !before.skinFirstWins[id] && after.skinFirstWins[id] === stage.id);
   const completed = collection?.justCompleted;
-  const compact = useWindowDimensions().height < 640 && (!!badge || !!medal || challenge || crownWon || featured || !!completed);
+  const compact = useWindowDimensions().height < 640 && (!!badge || !!medal || challenge || crownWon || featured || !!completed || !!practicedPiece);
   const splitLinks = compact && !revenge;
-  const tight = compact && (featured || !!gold || !!completed);
-  // 추천 옆에는 리그 상대의 대사를 생략해 두 목표가 섞이지 않게 한다.
-  const briefPreview = !!retry || !!nextChallenge || !!collect || (tight && (!!badge || !!onStarDrill || !!completed));
+  const tight = compact && (featured || !!gold || !!completed || comeback);
+  // 작은 화면에서 설욕 장면과 퍼즐을 함께 보여 줄 때는 다음 상대의 대사를 생략한다.
+  const briefPreview = !!retry || !!sameCrown || !!nextChallenge || !!collect ||
+    (tight && (comeback || !!badge || !!onStarDrill || !!completed));
   const remaining = SKINS.filter(id => !after.skinFirstWins[id]);
-  // 새로 열린 세트가 우선이다. 미리 보기만 하며 직접 고르기 전에는 착용을 바꾸지 않는다.
-  const suggested = unlocked ? 'grove' : remaining[0];
-  const skinLink = unlocked ? '✦ ' + s.skins.unlocked : !suggested ? s.skins.allMedals :
+  const suggested = lastMedal?.skin ?? (unlocked ? 'grove' : remaining[0]);
+  const skinLink = lastMedal ? s.skins.playForPhoto(s.skins.names[lastMedal.skin]) :
+    unlocked ? '✦ ' + s.skins.unlocked : !suggested ? s.skins.allMedals :
     suggested === 'grove' && !hasGrove(after) ? s.skins.collection : s.skins.seeSet(s.skins.names[suggested]);
+  const medalCount = `${SKINS.length - remaining.length}/${SKINS.length}`;
+  const openMedal = (medal || unlocked) && lastMedal ? lastMedal.play :
+    medal ? () => onSkins(suggested ?? medal, !remaining.length) : undefined;
   const preview = next && !demoEnd ? opponentFor(next) : null;
   const nextLabel = preview && (collect ? t.normal + ' · ' + s.league.opponents[preview.index]
     : s.league.nextOpponent(s.league.opponents[preview.index]));
@@ -94,7 +101,7 @@ export function LeagueVictory({ visible, stage, next, nextSkin, demoEnd, win: { 
   const showNextChoice = featured && (!nextChallenge || (!!preview && next?.id !== nextChallenge.pick.stage.id));
   const onward = preview ? { label: t.next, onPress: onNext } : { label: t.back, onPress: onAlbum };
   const opponent = s.league.opponents[rival.index];
-  const target = after.campaign[stage.id] < 3 ? s.campaign.starTarget(stage.par) : s.rivalry.challenge;
+  const target = after.campaign[stage.id] < 3 ? s.campaign.starTarget(stage.par) : rivalLine(s, rival.index, record);
   const action = onStarDrill ? s.review.starDrill : s.rivalry.revenge;
   const rematch = (
     <Pressable accessibilityRole="button" accessibilityLabel={action}
@@ -128,10 +135,10 @@ export function LeagueVictory({ visible, stage, next, nextSkin, demoEnd, win: { 
       {nextRival}
     </Pressable>
   ) : onward;
-  const shuffleAction = retry && shuffle ? t.again : t.rematch;
-  const shuffleLabel = challenge ? s.rivalry.crownTry + ' · ' + shuffleAction : '✦ ' + shuffleAction;
+  const shuffleAction = (retry || sameCrown) && shuffle ? t.again : t.rematch;
+  const shuffleLabel = challenge && !sameCrown ? s.rivalry.crownTry + ' · ' + shuffleAction : '✦ ' + shuffleAction;
   const sameRival = '✦ ' + opponent + ' · ' + (challenge ? s.rivalry.crownTry : t.again);
-  const shuffleFeatured = goldRematch || collect?.stage.id === stage.id;
+  const shuffleFeatured = !sameCrown && (goldRematch || collect?.stage.id === stage.id);
   const shuffleChoice = challenge || goldRematch ? (
     <Pressable accessibilityRole="button" accessibilityLabel={shuffleLabel}
       accessibilityHint={challenge ? s.rivalry.crownPoint : t.shuffleGoal} onPress={onShuffle}
@@ -202,12 +209,21 @@ export function LeagueVictory({ visible, stage, next, nextSkin, demoEnd, win: { 
                 (comeback ? s.rivalry.comeback + ' · ' : '') + scoreLine(s, record)}</Text>
             )}
           </View>
+          {practicedPiece && !comeback && onFinish && (
+            <Pressable accessibilityRole="button" accessibilityLabel={s.review.practicedWin}
+              accessibilityHint={s.review.winningMove} onPress={() => onFinish(reduced, 'replay')}
+              style={({ pressed }) => [styles.practiced, pressed && styles.dim]}>
+              <PieceImage piece={practicedPiece} size={30} />
+              <Text style={styles.practicedText}>{s.review.practicedWin}</Text>
+              <Text style={styles.playIcon}>▶</Text>
+            </Pressable>
+          )}
           {record && comeback && onFinish && (
             <View style={styles.finishActions}>
               <Pressable accessibilityRole="button" accessibilityLabel={s.review.winningMove}
-                accessibilityHint={s.rivalry.comeback}
+                accessibilityHint={replayLabel}
                 onPress={() => onFinish(reduced, 'replay')} style={({ pressed }) => [styles.replay, pressed && { backgroundColor: palette.mint }]}>
-                <Text style={styles.finishText}>▶ {s.rivalry.comeback}</Text>
+                <Text style={styles.finishText}>▶ {replayLabel}</Text>
               </Pressable>
               <Pressable accessibilityRole="button" accessibilityLabel={s.review.finishPuzzle}
                 onPress={() => onFinish(reduced, 'puzzle')} style={({ pressed }) => [styles.replay, styles.puzzle, pressed && { backgroundColor: palette.blue }]}>
@@ -215,17 +231,18 @@ export function LeagueVictory({ visible, stage, next, nextSkin, demoEnd, win: { 
               </Pressable>
             </View>
           )}
-          {medal ? (
-            <Pressable accessibilityRole="button" style={styles.medal}
-              accessibilityLabel={skinLink + ' ›'} accessibilityHint={s.skins.firstWins + ' · ' + s.skins.names[medal]}
-              onPress={() => onSkins(suggested ?? medal)}>
-              <View>
+          {openMedal ? (
+            <Pressable accessibilityRole="button" style={[styles.medal, lastMedal && styles.finalMedal]}
+              accessibilityLabel={skinLink + ' ›'} accessibilityHint={lastMedal ? s.skins.oneWinToPhoto + ' · ' + t.rematch
+                : medal && s.skins.firstWins + ' · ' + s.skins.names[medal]}
+              onPress={openMedal}>
+              {medal ? <View>
                 <PieceImage piece="wP" skin={medal} size={36} />
                 <View style={styles.pin}><SkinMedal size={19} /></View>
-              </View>
+              </View> : <SkinMedal size={28} />}
               <View style={styles.medalText}>
-                <Text style={styles.medalTitle}>{s.skins.firstWins} · {SKINS.length - remaining.length}/{SKINS.length}</Text>
-                <Text style={styles.medalLink}>{skinLink} ›</Text>
+                <Text style={styles.medalTitle}>{lastMedal ? medalCount + ' · ' + s.skins.oneWinToPhoto : s.skins.firstWins + ' · ' + medalCount}</Text>
+                <Text style={styles.medalLink}>{skinLink}{'\u00a0›'}</Text>
               </View>
               {suggested && <PieceImage piece="wP" skin={suggested} size={30} />}
             </Pressable>
@@ -245,17 +262,29 @@ export function LeagueVictory({ visible, stage, next, nextSkin, demoEnd, win: { 
           {!featured && nextRival}
         </View>
       }
-      primary={retry ? (
-        <Pressable accessibilityRole="button" accessibilityLabel={retry.label} onPress={retry.onPress}
-          accessibilityHint={opponent + ' · ' + s.stickers.noHelp}
-          style={({ pressed }) => [styles.challenge, styles.closeRetry, pressed && styles.pressed]}>
-          <PieceImage piece={rival.avatar} size={36} />
-          <View style={styles.message}>
-            <Text style={styles.revengeGoal}>{s.campaign.oneAway}</Text>
-            <Text style={styles.retryTitle}>{retry.label}</Text>
-          </View>
-          <Text style={styles.arrow}>›</Text>
-        </Pressable>
+      primary={retry || sameCrown ? (
+        <View style={styles.retryGroup}>
+          <Pressable accessibilityRole="button" accessibilityLabel={retry?.label ?? s.rivalry.crownTry + ' · ' + s.review.sameMatch}
+            onPress={retry?.onPress ?? sameCrown}
+            accessibilityHint={[opponent, sameCrown && s.rivalry.crownPoint, retry && s.stickers.noHelp].filter(Boolean).join(' · ')}
+            style={({ pressed }) => [styles.challenge, styles.closeRetry, pressed && styles.pressed]}>
+            {sameCrown ? <RivalCrown size={32} /> : <PieceImage piece={rival.avatar} size={36} />}
+            <View style={styles.message}>
+              <Text style={styles.revengeGoal}>{sameCrown ? s.rivalry.crownPoint : s.campaign.oneAway}</Text>
+              <Text style={styles.retryTitle}>{retry?.label ?? s.review.sameMatch}</Text>
+            </View>
+            <Text style={styles.arrow}>›</Text>
+          </Pressable>
+          {retry?.practice && (
+            <Pressable accessibilityRole="button" accessibilityLabel={s.review.starDrill} onPress={retry.practice}
+              accessibilityHint={s.review.starGoal(retry.target)}
+              style={({ pressed }) => [styles.challenge, styles.practice, pressed && styles.pressed]}>
+              <PieceImage piece="wK" size={26} />
+              <Text style={styles.practiceLabel}>{s.review.starDrill}</Text>
+              <Text style={styles.revengeGoal}>{moves} → {retry.target}</Text>
+            </Pressable>
+          )}
+        </View>
       ) : collect ? (
         <GoldRematchButton next={collect} progress={after} compact={compact} onPress={() => onCollect(collect.stage.id)} />
       ) : nextChallenge ? (
@@ -268,7 +297,7 @@ export function LeagueVictory({ visible, stage, next, nextSkin, demoEnd, win: { 
             <Pressable accessibilityRole="button" accessibilityLabel={collect ? sameRival : shuffleLabel}
               onPress={onShuffle}
               style={styles.shuffleLink}>
-              {challenge && !collect && <Text style={styles.reward}>{s.rivalry.crownPoint}</Text>}
+              {challenge && !sameCrown && !collect && <Text style={styles.reward}>{s.rivalry.crownPoint}</Text>}
               <Text style={[styles.linkLabel, !!collect && compact && styles.small]}>
                 {collect ? sameRival : '✦ ' + shuffleAction}{'\u00a0›'}
               </Text>
@@ -277,8 +306,8 @@ export function LeagueVictory({ visible, stage, next, nextSkin, demoEnd, win: { 
           ) : !after.shiny[stage.id] && <Text style={styles.reward}>{t.shuffleGoal}</Text>)}
           {!featured && !shuffle && stars < 3 && <Text style={styles.target}>{s.campaign.starTarget(stage.par)}</Text>}
           <View style={styles.links}>
-            {!retry && shuffle && puzzle && <Link compact={splitLinks} label={s.review.sameMatch} onPress={puzzle.onRetry} />}
-            {!retry && !revenge && !shuffle && <Link compact={splitLinks} label={retryLabel} onPress={onRetry} />}
+            {!retry && !sameCrown && shuffle && puzzle && <Link compact={splitLinks} label={s.review.sameMatch} onPress={puzzle.onRetry} />}
+            {!retry && !sameCrown && !revenge && !shuffle && <Link compact={splitLinks} label={retryLabel} onPress={onRetry} />}
             {!shuffle && <Link compact={splitLinks} label={badge ? s.shareCard.shareBadge : s.shareCard.share} onPress={share} />}
             <Link compact={splitLinks} label={s.review.open} onPress={onReview} />
             {(preview || nextChallenge) && <Link compact={splitLinks} label={t.back} onPress={onAlbum} />}
@@ -307,6 +336,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 6, paddingVertical: 3, borderRadius: 8, textAlign: 'center' },
   result: { color: palette.mintDark, fontSize: 15, textAlign: 'center' },
   finishActions: { alignSelf: 'stretch', flexDirection: 'row', gap: 6 },
+  practiced: { alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44,
+    borderRadius: 14, paddingHorizontal: 10, paddingVertical: 3, backgroundColor: palette.blueLight },
+  practicedText: { flex: 1, color: '#225FA6', fontSize: 15, textAlign: 'center' },
+  playIcon: { color: '#225FA6', fontSize: 16 },
   replay: { flex: 1.55, minHeight: 42, justifyContent: 'center', borderRadius: 14, paddingHorizontal: 3, backgroundColor: palette.mintLight },
   finishText: { color: palette.mintDark, fontSize: 14, textAlign: 'center' },
   puzzle: { flex: 1, backgroundColor: palette.blueLight },
@@ -314,6 +347,7 @@ const styles = StyleSheet.create({
   medal: { alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', borderRadius: 14, backgroundColor: palette.sunLight,
     paddingHorizontal: 6, paddingVertical: 3, gap: 4, minHeight: 44 },
   pin: { position: 'absolute', bottom: -2, right: -3, transform: [{ rotate: '10deg' }] },
+  finalMedal: { backgroundColor: palette.mintLight },
   medalText: { flex: 1, alignItems: 'center' },
   medalTitle: { fontSize: 13, textAlign: 'center' },
   medalLink: { fontSize: 14, textAlign: 'center', color: '#225FA6' },
@@ -334,6 +368,9 @@ const styles = StyleSheet.create({
     backgroundColor: palette.cream, borderColor: palette.ink, borderWidth: 3, borderBottomWidth: 5, borderRadius: 14 },
   goldRematch: { backgroundColor: palette.sunLight },
   closeRetry: { backgroundColor: palette.sun, gap: 6 },
+  retryGroup: { gap: 7 },
+  practice: { backgroundColor: palette.mint, minHeight: 44, gap: 6 },
+  practiceLabel: { flex: 1, fontSize: 15, textAlign: 'center' },
   retryTitle: { fontSize: 17, textAlign: 'center' },
   revenge: { backgroundColor: palette.sun, flexDirection: 'column', paddingHorizontal: 5, gap: 1 },
   revengeHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap', columnGap: 6 },

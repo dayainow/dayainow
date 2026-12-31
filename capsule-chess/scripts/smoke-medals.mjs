@@ -59,6 +59,13 @@ async function check(mode, language, seed) {
     await see(count);
     const preview = mode === 'first' ? 'fox' : 'grove';
     assert.equal(new URL(page.url()).searchParams.get('preview'), preview);
+    if (mode === 'complete') {
+      await see(t.photoHint);
+      await see(t.names.grove + ' · 6/6');
+      await shot('photo');
+      await press(s.shareCard.close);
+      await page.waitForFunction(() => !new URL(location.href).searchParams.has('photo'));
+    }
     await shot('collection');
     assert.deepEqual(await read(), saved); // 다음 스킨을 열어 봐도 착용 상태는 그대로
     await page.reload();

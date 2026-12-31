@@ -96,7 +96,7 @@ async function run(language) {
       await shot('rivalry');
       await page.evaluate(() => { Math.random = () => 0.01; });
       await click(s.league.opponents[4] + '\n' + s.rivalry.score(0, 0, 1) + '\n' + s.rivalry.revenge + ' ›');
-      await see(s.rivalry.challenge);
+      await see(s.rivalry.afterLoss[4]);
       await wait(1200);
       await shot('grudge');
       await click(s.rivalry.revenge);
@@ -123,12 +123,14 @@ async function run(language) {
       assert.equal(equipped.pieceSkin, 'grove');
       assert.deepEqual(equipped.skinFirstWins, { stellar: 5 });
       assert.deepEqual(equipped.shiny, { 1: true });
-      await see(s.league.opponents[1]);
+      // 첫 승 도전과 하단 셔플 버튼은 서로 다른 상대를 추천한다.
+      await see(t.medalChallenge(s.league.opponents[1]));
+      await see(s.league.nextOpponent(s.league.opponents[2]));
       await shot('grove-ready');
       await press('✦ ' + s.stickers.rematch);
       await see(s.daily.hint);
-      assert.equal(page.url(), base + '/campaign/2?entry=album');
-      await assertSet('grove', 17);
+      assert.equal(page.url(), base + '/campaign/3?entry=album');
+      await assertSet('grove', 18);
       await shot('forest');
       await tap(15); await tap(10);
       await see(s.battle.movesUsed(1));
