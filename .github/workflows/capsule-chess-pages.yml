@@ -26,6 +26,7 @@ jobs:
       - run: npm test -- --runInBand
       - run: npx tsc --noEmit
       - run: npx expo export --platform web
+      - run: node --import ./scripts/register-ts.mjs scripts/pages-routes.mjs
       - run: |
           cp dist/index.html dist/404.html
           cp -R site dist/site
