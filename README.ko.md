@@ -4,9 +4,13 @@
 
 **안녕하세요, 홍대의입니다.** 작은 게임부터 생활 앱, 개발 도구까지 직접 만들고 실험해요.
 
-### 바로 해보기
+### 대표 프로젝트 · 모아몬
 
-**[모아몬](https://dayainow.github.io/lorehatch/?lang=ko&mode=demo)**　30초 동안 집중하며 도트 펫을 키워 보세요.
+**[모아몬](https://github.com/dayainow/lorehatch)** · 비공개 베타 / 출시 준비 중
+
+작은 알에서 친구를 만나고 돌보며 나만의 정원을 꾸미는 아기자기한 웹 게임입니다. 30종의 친구, 네 가지 정원 테마, 한·영 플레이를 준비했습니다. 첫 공개판은 무료 웹 게임을 목표로 하며, 최신 플레이 빌드는 아직 비공개 테스트 중입니다.
+
+### 바로 해보기
 
 **[캡슐체스](https://dayainow.github.io/dayainow/)**　작은 5×5 체스판에서 한 판 두세요.
 
@@ -19,7 +23,7 @@
 
 | 프로젝트 | 한 줄 소개 |
 | :-- | :-- |
-| [모아몬](https://github.com/dayainow/lorehatch) | 집중한 시간만큼 도트 펫이 자라요. |
+| [모아몬](https://github.com/dayainow/lorehatch) | 작은 친구를 부화시키고 돌보며 정원을 꾸며요. <sub>비공개 베타</sub> |
 | [캡슐체스](https://github.com/dayainow/dayainow/tree/main/capsule-chess) | 5×5 체스판에서 한 판 두거나 오늘의 퍼즐을 풀어 보세요. |
 | [메모빌](https://prototype-web-eosin.vercel.app/) <sub>비공개</sub> | 일기에 적은 기분에 따라 3D 마을의 날씨가 달라져요. |
 | [미니 체스](https://github.com/dayainow/dayainow/tree/main/minichess-prototype) | 캡슐체스의 초기 웹 버전에서 작은 체스판과 기물 배치를 시험해요. |
