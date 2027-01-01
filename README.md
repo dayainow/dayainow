@@ -2,37 +2,25 @@
 
 [한국어](./README.ko.md) · [Project index](./PROJECTS.md) · [Experience (KR)](https://candid-blini-c6f102.netlify.app/#experience) · [Contact](https://candid-blini-c6f102.netlify.app/#contact)
 
-**Hi, I’m Daeui Hong, a frontend engineer.** I build web apps with React and TypeScript and mobile apps with Flutter.
+**Hi, I’m Daeui Hong, a frontend engineer.** I take web and mobile apps from idea to launch. Some start with a small frustration. Others start with an idea that sounds fun to try.
 
-My goal is to make **AI output easy to check and correct**. In [CorpBrain](https://github.com/dayainow/corp-brain), clicking a citation highlights the passage behind an answer in the original document.
+I want to build **products people come back to**. When I keep running into the same problem along the way, I turn the solution into **a tool other developers can use**.
+
+### How two apps led to a developer tool
+
+I built [Today’s Library](https://github.com/dayainow/today-library) so I could find an open library nearby without checking each branch’s website. [Zero Won](https://github.com/dayainow/zero-won-poomgyeok) brings free exhibitions and concerts together in one place.
+
+Every release meant checking app IDs and build settings by hand. I turned those checks into [Expo Release Harness](https://github.com/dayainow/expo-release-harness) so other developers can run them with a single command before a build.
 
 ### Selected projects
 
-**[AI Got Kinder](https://github.com/dayainow/ai-got-kinder)** · [Try three examples](https://dayainow.github.io/ai-got-kinder/)<br>An AI rewrite can turn “I’m not sure about next week” into “I’ll definitely be there.” I put the drafts side by side so you can catch a promise you never made.
-
 **[YouthRx](https://github.com/dayainow/youthrx-app#readme)** · Mapo Youth Festival<br>About 80 visitors used the kiosk to find youth programs. I built the QR handoff to their phones and [tested 5,120 answer combinations](https://github.com/dayainow/youthrx-app/blob/5db164798d81ecd5715642be50b6a90227ff1016/scripts/check-coverage.ts) to check that both screens showed the same results.
 
-**[WebView Bridge Harness](https://github.com/dayainow/webview-bridge-harness)** · Developer tool<br>I built a browser simulator for Flutter payment callbacks so I could test success, cancellation and failure without launching the app each time.
+**[Moamon](https://github.com/dayainow/lorehatch#readme)** · [Private beta preview](https://github.com/dayainow/lorehatch/blob/f901d6af8ad1678c7bece0caae3b978eeba2268f/docs/screenshots/launch-preview-2026-12/forest-en.png)<br>Raise tiny companions in a pixel garden. I left out daily streaks and hunger penalties so you can come back whenever you feel like it.
 
-### Games on the side
-
-**[Moamon](https://github.com/dayainow/lorehatch#readme)** is a pixel garden where you raise tiny companions without worrying about a daily streak. [Private beta preview](https://github.com/dayainow/lorehatch/blob/f901d6af8ad1678c7bece0caae3b978eeba2268f/docs/screenshots/launch-preview-2026-12/forest-en.png)
-
-**[Capsule Chess](https://dayainow.github.io/dayainow/)** fits a quick match on a 5×5 board. [Source](https://github.com/dayainow/dayainow/tree/main/capsule-chess)
+**[AI Got Kinder](https://github.com/dayainow/ai-got-kinder)** · [Try three examples](https://dayainow.github.io/ai-got-kinder/)<br>An AI rewrite can turn “I’m not sure about next week” into “I’ll definitely be there.” I put the drafts side by side so you can catch a promise you never made.
 
 ### Browse by interest
-
-<details>
-<summary><strong>Games &amp; journals</strong>　<sub>Moamon, Capsule Chess, Memoville</sub></summary>
-
-| Project | What it does |
-| :-- | :-- |
-| [Moamon](https://github.com/dayainow/lorehatch) | Hatch, care for and collect tiny companions in a cozy garden. <sub>Private beta</sub> |
-| [Capsule Chess](https://github.com/dayainow/dayainow/tree/main/capsule-chess) | Play a 5×5 chess match or solve today’s puzzle. |
-| [Memoville](https://prototype-web-eosin.vercel.app/) <sub>private source</sub> | A mood diary that changes the weather in a 3D village. |
-| [Mini Chess](https://github.com/dayainow/dayainow/tree/main/minichess-prototype) | Try the board layouts that led to Capsule Chess. |
-
-</details>
 
 <details>
 <summary><strong>Everyday apps</strong>　<sub>Libraries, free events, local services</sub></summary>
@@ -47,6 +35,18 @@ My goal is to make **AI output easy to check and correct**. In [CorpBrain](https
 | [Mind Guide MCP](https://github.com/dayainow/mind-guide-mcp) | Look up nearby counseling centers and support programs in Kakao PlayMCP. |
 | [On-It](https://github.com/dayainow/On-It) | Organize your thoughts before choosing a counselor. Fork. |
 | [Classjinu Mockup](https://github.com/dayainow/classjinu-mockup) | Compare three homepage designs for an education advisory service. |
+
+</details>
+
+<details>
+<summary><strong>Games &amp; journals</strong>　<sub>Moamon, Capsule Chess, Memoville</sub></summary>
+
+| Project | What it does |
+| :-- | :-- |
+| [Moamon](https://github.com/dayainow/lorehatch) | Hatch, care for and collect tiny companions in a cozy garden. <sub>Private beta</sub> |
+| [Capsule Chess](https://github.com/dayainow/dayainow/tree/main/capsule-chess) | [Play a 5×5 chess match](https://dayainow.github.io/dayainow/) or solve today’s puzzle. |
+| [Memoville](https://prototype-web-eosin.vercel.app/) <sub>private source</sub> | A mood diary that changes the weather in a 3D village. |
+| [Mini Chess](https://github.com/dayainow/dayainow/tree/main/minichess-prototype) | Try the board layouts that led to Capsule Chess. |
 
 </details>
 

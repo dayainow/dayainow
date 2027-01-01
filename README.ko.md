@@ -2,37 +2,25 @@
 
 [English](./README.md) · [프로젝트 모아보기](./PROJECTS.md) · [경력](https://candid-blini-c6f102.netlify.app/#experience) · [연락처](https://candid-blini-c6f102.netlify.app/#contact)
 
-**프론트엔드 개발자 홍대의입니다.** React와 TypeScript로 웹 서비스를, Flutter로 모바일 앱을 만듭니다.
+**프론트엔드 개발자 홍대의입니다.** 웹 서비스와 모바일 앱을 직접 기획하고 출시합니다. 일상에서 불편을 느끼거나 ‘이런 게 있으면 재밌겠다’는 생각이 들면, 먼저 작게 만들어 써 봅니다.
 
-제 목표는 **AI의 답을 누구나 쉽게 검토하고 바로잡을 수 있게 하는 것**입니다. [CorpBrain](https://github.com/dayainow/corp-brain)에서는 답변의 출처를 누르면 근거가 된 문단을 원문에서 바로 볼 수 있도록 했습니다.
+**사람들이 다시 찾는 제품**을 만들고 싶습니다. 개발하면서 같은 문제를 여러 번 겪으면, 해결 방법을 **다른 개발자도 쓸 수 있는 도구**로 남깁니다.
+
+### 두 개의 앱과 하나의 개발 도구
+
+지금 문을 연 도서관을 찾으려고 홈페이지를 하나씩 확인하는 게 번거로워 [오늘의 도서관](https://github.com/dayainow/today-library)을 만들었습니다. 무료 전시와 공연을 한곳에 모은 [0원의품격](https://github.com/dayainow/zero-won-poomgyeok)도 비슷한 고민에서 출발했습니다.
+
+두 앱을 배포할 때마다 앱 ID와 빌드 설정을 일일이 확인했습니다. 이 과정을 자동화한 [Expo Release Harness](https://github.com/dayainow/expo-release-harness)를 공개해 다른 개발자도 명령어 한 줄로 같은 검사를 할 수 있게 했습니다.
 
 ### 대표 프로젝트
 
+**[청년정책 처방전](https://github.com/dayainow/youthrx-app#readme)** · 마포청년축제에서 약 80명 이용<br>키오스크가 추천한 정책을 휴대폰에서 다시 볼 수 있도록 QR 코드를 만들었습니다. 두 기기에서 결과가 같은지 [5,120가지 응답 조합으로 검증했습니다](https://github.com/dayainow/youthrx-app/blob/5db164798d81ecd5715642be50b6a90227ff1016/scripts/check-coverage.ts).
+
+**[모아몬](https://github.com/dayainow/lorehatch/blob/main/README.ko.md)** · [비공개 베타 화면 보기](https://github.com/dayainow/lorehatch/blob/f901d6af8ad1678c7bece0caae3b978eeba2268f/docs/screenshots/launch-preview-2026-12/forest-ko.png)<br>작은 동물을 돌보며 정원을 꾸미는 게임입니다. 매일 접속해야 한다는 부담 없이, 생각날 때마다 돌아올 수 있도록 만들었습니다.
+
 **[AI Got Kinder](https://github.com/dayainow/ai-got-kinder/blob/main/README.ko.md)** · [예문 비교하기](https://dayainow.github.io/ai-got-kinder/)<br>“다음 주는 아직 모르겠어”가 “다음 주엔 꼭 갈게”로 바뀌면 없던 약속이 생깁니다. 이런 변화를 놓치지 않도록 원문과 AI가 다듬은 문장을 나란히 보여 줍니다.
 
-**[청년정책 처방전](https://github.com/dayainow/youthrx-app#readme)** · 마포청년축제에서 약 80명 이용<br>QR 코드를 스캔하면 키오스크가 추천한 청년정책을 휴대폰에서 다시 볼 수 있습니다. 두 기기에서 같은 결과가 나오는지 [5,120가지 응답 조합으로 검증했습니다](https://github.com/dayainow/youthrx-app/blob/5db164798d81ecd5715642be50b6a90227ff1016/scripts/check-coverage.ts).
-
-**[WebView Bridge Harness](https://github.com/dayainow/webview-bridge-harness)** · 개발 도구<br>결제 화면을 고칠 때마다 Flutter 앱을 실행할 필요가 없도록, 브라우저에서 결제 성공·취소·실패를 재현하는 도구를 만들었습니다.
-
-### 틈틈이 만드는 게임
-
-**[모아몬](https://github.com/dayainow/lorehatch/blob/main/README.ko.md)** · 작은 동물들을 돌보며 정원을 꾸미는 게임입니다. 며칠 쉬어도 불이익이 없습니다. [비공개 베타 화면 보기](https://github.com/dayainow/lorehatch/blob/f901d6af8ad1678c7bece0caae3b978eeba2268f/docs/screenshots/launch-preview-2026-12/forest-ko.png)
-
-**[캡슐체스](https://dayainow.github.io/dayainow/)** · 짧은 시간에도 한 판을 끝낼 수 있도록 체스판을 5×5로 줄였습니다. [소스 코드](https://github.com/dayainow/dayainow/tree/main/capsule-chess)
-
 ### 분야별 프로젝트
-
-<details>
-<summary><strong>게임과 일기 앱</strong>　<sub>모아몬, 캡슐체스, 메모빌</sub></summary>
-
-| 프로젝트 | 주요 기능 |
-| :-- | :-- |
-| [모아몬](https://github.com/dayainow/lorehatch) | 알에서 깨어난 동물들을 돌보며 나만의 정원을 꾸미는 게임입니다. <sub>비공개 베타</sub> |
-| [캡슐체스](https://github.com/dayainow/dayainow/tree/main/capsule-chess) | 5×5 체스판에서 대국을 즐기거나 매일 새로운 퍼즐을 풀 수 있습니다. |
-| [메모빌](https://prototype-web-eosin.vercel.app/) <sub>코드 비공개</sub> | 그날의 기분을 일기에 적으면 3D 마을의 날씨가 달라집니다. |
-| [미니 체스](https://github.com/dayainow/dayainow/tree/main/minichess-prototype) | 체스판 크기와 기물 배치를 시험해 본 캡슐체스의 초기 웹 버전입니다. |
-
-</details>
 
 <details>
 <summary><strong>생활 앱과 커뮤니티</strong>　<sub>도서관, 무료 전시, 청년정책</sub></summary>
@@ -47,6 +35,18 @@
 | [마음길잡이](https://github.com/dayainow/mind-guide-mcp) | 카카오 PlayMCP에서 가까운 상담 기관과 이용 가능한 복지 제도를 안내합니다. |
 | [On-It](https://github.com/dayainow/On-It) | 고민을 정리하고 상담사를 찾을 수 있는 서비스입니다. 원본 저장소에서 포크했습니다. |
 | [클래스지누 시안](https://github.com/dayainow/classjinu-mockup) | 학점은행제 상담 사이트의 첫 화면을 세 가지로 디자인했습니다. |
+
+</details>
+
+<details>
+<summary><strong>게임과 일기 앱</strong>　<sub>모아몬, 캡슐체스, 메모빌</sub></summary>
+
+| 프로젝트 | 주요 기능 |
+| :-- | :-- |
+| [모아몬](https://github.com/dayainow/lorehatch) | 알에서 깨어난 동물들을 돌보며 나만의 정원을 꾸미는 게임입니다. <sub>비공개 베타</sub> |
+| [캡슐체스](https://github.com/dayainow/dayainow/tree/main/capsule-chess) | [5×5 체스판에서 한 판 두거나](https://dayainow.github.io/dayainow/) 매일 새로운 퍼즐을 풀 수 있습니다. |
+| [메모빌](https://prototype-web-eosin.vercel.app/) <sub>코드 비공개</sub> | 그날의 기분을 일기에 적으면 3D 마을의 날씨가 달라집니다. |
+| [미니 체스](https://github.com/dayainow/dayainow/tree/main/minichess-prototype) | 체스판 크기와 기물 배치를 시험해 본 캡슐체스의 초기 웹 버전입니다. |
 
 </details>
 
