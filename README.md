@@ -1,72 +1,154 @@
-# Daeui Hong · 홍대의
+![Daeui Hong · 홍대의 — Frontend, AI products and developer tools](./pastelwhale.png)
 
-**Product engineer working on AI and frontend systems**
+[한국어](./README.ko.md) · [Selected work](#featured-projects) · [Private projects](#projects-with-private-code) · [42 repositories](#all-public-repositories) · [7 more projects](#inside-this-repo)
 
-I build products that help people review AI-generated changes and trace answers to their sources. I work across React and TypeScript interfaces, APIs, and tools for AI agents.
-
-[한국어](./README.ko.md) · [Selected work](#featured-projects) · [Projects with private code](#projects-with-private-code) · [All 42 public repositories](#all-public-repositories)
+**I’m Daeui Hong, a product engineer.** I build React and TypeScript interfaces and the tools behind them. My recent work helps people check what an AI changed and trace an answer back to its source.
 
 <a name="featured-projects"></a>
 
 ## Selected work
 
-- **AI Got Kinder** · I built a writing tool that lets people compare an AI rewrite with the original and catch changes in meaning or intent. [Try three examples](https://dayainow.github.io/ai-got-kinder/) · [Source](https://github.com/dayainow/ai-got-kinder)
-- **Folio** · I built a local-first project planner with Gantt and Kanban views and an MCP tool that compares how staffing changes affect deadlines. [Schedule comparison demo](https://github.com/dayainow/folio/blob/main/docs/agents.md) · [Source](https://github.com/dayainow/folio)
-- **Enterprise AI Sandbox** · I built a Python sandbox that checks purchase orders, receipts and invoices to distinguish a delivery shortfall from an incomplete lookup. [90-second walkthrough](https://github.com/dayainow/enterprise-ai-sandbox#90-second-walkthrough) · [Source](https://github.com/dayainow/enterprise-ai-sandbox)
+<table>
+<tr>
+<td width="34%" align="center"><a href="https://dayainow.github.io/ai-got-kinder/"><img src="https://raw.githubusercontent.com/dayainow/ai-got-kinder/main/media/en-home.png" width="226" alt="Original message and suggested rewrite"></a></td>
+<td><strong>AI Got Kinder</strong> · Writing assistant<p>“Maybe next week” became “I’ll be there.” I built a side-by-side review so writers can catch a new promise before sending.</p><a href="https://dayainow.github.io/ai-got-kinder/">Try three examples</a> · <a href="https://github.com/dayainow/ai-got-kinder">Code</a></td>
+</tr>
+<tr>
+<td width="34%" align="center"><a href="https://github.com/dayainow/folio/blob/main/docs/agents.md"><img src="https://raw.githubusercontent.com/dayainow/folio/main/screenshots/projects-dashboard-en.png" width="226" alt="Folio project dashboard"></a></td>
+<td><strong>Folio</strong> · Project planning<p>Can we launch on Jan 14 if the QA owner is away? I built a scheduling tool that compares waiting with handing off QA and shows which deadlines move.</p><a href="https://github.com/dayainow/folio/blob/main/docs/agents.md">Compare the schedules</a> · <a href="https://github.com/dayainow/folio">Code</a></td>
+</tr>
+<tr>
+<td width="34%" align="center"><a href="https://github.com/dayainow/youthrx-app#readme"><img src="https://raw.githubusercontent.com/dayainow/youthrx-app/main/images/screen_intro.png" width="90" alt="YouthRx kiosk welcome screen"> <img src="https://raw.githubusercontent.com/dayainow/youthrx-app/main/images/screen_result_v2.png" width="90" alt="Personalized program recommendations"></a></td>
+<td><strong>YouthRx</strong> · Festival kiosk<p>I built a kiosk that matches visitors with youth programs and sends the results to their phones via QR code. Around 80 people tried it at the Mapo Youth Festival.</p><a href="https://github.com/dayainow/youthrx-app#readme">See the kiosk flow</a> · <a href="https://github.com/dayainow/youthrx-app">Code</a></td>
+</tr>
+</table>
 
 <a name="projects-with-private-code"></a>
 
 ## Projects with private source code
 
-- **OlaLab** · I built the AI tool discovery interface and connected it to community content so people can find tools and exercises by what they want to make. [Live site in English](https://www.olalab.kr/en)
-- **Memoville** · I built an Expo prototype in which mood journal entries change a 3D village. [Try the 3D prototype](https://prototype-web-eosin.vercel.app/)
-- **Critter** · I designed a workflow for AI testers to walk through landing pages and onboarding flows before launch and turn their observations into a review report. [Project overview in Korean](./personal-projects.md#웹-서비스)
-
-## Engineering walkthroughs
-
-- **[Agent Blackbox](./agent-blackbox/README.md#90-second-walkthrough)** · Follow the tool calls to see how a partial receipt query changes an invoice decision.
-- **[One Thin Slice](./one-thin-slice/README.md#90-second-walkthrough)** · See how a direct booking exposed a gap in a rule for hidden time slots, and how a regression test checks the fix.
+| Project | My contribution |
+| :--- | :--- |
+| **OlaLab**<br>Next.js · NestJS | I built the tool directory and connected it to community content. Visitors can start with a task, pick an AI tool and follow a guided exercise. [Explore OlaLab](https://www.olalab.kr/en) |
+| **Memoville**<br>Expo · Three.js | I connected an Expo mood journal to a 3D village. A journal entry changes the weather and how villagers react. [Explore the village](https://prototype-web-eosin.vercel.app/) |
+| **Critter**<br>UX research | I designed a pre-launch review in which AI testers walk through onboarding and document where they get stuck. [Project notes in Korean](./personal-projects.md#웹-서비스) |
 
 <a name="all-public-repositories"></a>
 
-## Browse all 42 public repositories
+## 42 public repositories by topic
 
-[Repository descriptions and timeline](./PROJECTS.md)
+[AI](#ai-and-data) · [Planning](#web-products) · [Apps](#mobile-and-interactive-apps) · [Design](#developer-tools) · [Testing](#ui-testing) · [Mobile](#mobile-integration) · [Performance](#engineering-labs) · [Archive](#profile-and-notes)
 
-### AI & data
+<a name="ai-and-data"></a>
 
-[AI Got Kinder](https://github.com/dayainow/ai-got-kinder) · [Enterprise AI Sandbox](https://github.com/dayainow/enterprise-ai-sandbox) · [HarnessHub](https://github.com/dayainow/harness-hub) · [CorpBrain](https://github.com/dayainow/corp-brain) · [Obsidian Chat Bot](https://github.com/dayainow/obsidian_chat_bot) · [Zarami](https://github.com/dayainow/zarami) · [Mind Guide MCP](https://github.com/dayainow/mind-guide-mcp) · [Evidence Triage Plugin](https://github.com/dayainow/samil-pwc-evidence-triage-plugin)
+### AI search & review
 
-### Web products
+| Project | What the user can verify |
+| :--- | :--- |
+| **[AI Got Kinder](https://github.com/dayainow/ai-got-kinder)**<br><sub>Claude · Codex</sub> | Compare a rewrite with the original to catch added promises, apologies or deadlines. |
+| **[Enterprise AI Sandbox](https://github.com/dayainow/enterprise-ai-sandbox)**<br><sub>Python</sub> | Match orders, receipts and invoices. A timeout leaves the quantity open for review. [90-second walkthrough](https://github.com/dayainow/enterprise-ai-sandbox#90-second-walkthrough) |
+| **[Evidence Triage Plugin](https://github.com/dayainow/samil-pwc-evidence-triage-plugin)**<br><sub>Codex · Python</sub> | Flag missing approvals and conflicting transaction records before drafting audit workpapers. Hackathon prototype. |
+| **[CorpBrain](https://github.com/dayainow/corp-brain)**<br><sub>Ollama · pgvector</sub> | Search company documents by access level and follow citations from a chat answer to the source. |
+| **[Obsidian Chat Bot](https://github.com/dayainow/obsidian_chat_bot)**<br><sub>TypeScript · RAG</sub> | Index a local Obsidian vault and rank passages from Markdown notes for a chat response. |
+| **[HarnessHub](https://github.com/dayainow/harness-hub)**<br><sub>Next.js · NestJS</sub> | Compare agent frameworks by supported models, benchmark results and licenses before adopting one. |
+| **[Mind Guide MCP](https://github.com/dayainow/mind-guide-mcp)**<br><sub>Python · FastMCP</sub> | Look up nearby counseling centers and welfare programs through Kakao PlayMCP. |
 
-[Folio](https://github.com/dayainow/folio) · [YouthRx](https://github.com/dayainow/youthrx-app) · [CARE ID](https://github.com/dayainow/care-id-dpp-platform) · [Goodz](https://github.com/dayainow/goodz) · [Beacon](https://github.com/dayainow/beacon-project-os) · [Humanity Association](https://github.com/dayainow/humanity-association) · [Classjinu Mockup](https://github.com/dayainow/classjinu-mockup) · [On-It](https://github.com/dayainow/On-It) (fork)
+<a name="web-products"></a>
 
-### Mobile & interactive apps
+### Planning & operations
 
-[Today’s Library](https://github.com/dayainow/today-library) · [Zero Won](https://github.com/dayainow/zero-won-poomgyeok) · [Moamon](https://github.com/dayainow/lorehatch)
+| Project | Workflow |
+| :--- | :--- |
+| **[Folio](https://github.com/dayainow/folio)**<br><sub>Next.js · MCP</sub> | Edit the same task in Kanban and Gantt, then compare how a change affects dependent tasks. |
+| **[Beacon](https://github.com/dayainow/beacon-project-os)**<br><sub>Node.js · SQLite</sub> | Read a local folder and Git history to find missing deliverables and compile a project record. |
+| **[Goodz](https://github.com/dayainow/goodz)**<br><sub>React · Express</sub> | Define project stages, assign tasks and record why the team chose to proceed, pause or stop. |
+| **[CARE ID](https://github.com/dayainow/care-id-dpp-platform)**<br><sub>TypeScript</sub> | Trace a garment through a simulated digital product passport and inspect the brand’s admin view. |
 
-### Developer tools
+<a name="mobile-and-interactive-apps"></a>
 
-**Frontend & design**
+### Public services & interactive apps
 
-[Figma-to-Code Harness](https://github.com/dayainow/figma-to-code-harness) · [Figma Publish Harness](https://github.com/dayainow/figma-publish) · [Component Harness](https://github.com/dayainow/component-harness) · [Frontend Collab Kit](https://github.com/dayainow/frontend-collab-kit) · [Form Validation Harness](https://github.com/dayainow/form-validation-harness) · [Auth Permission Harness](https://github.com/dayainow/auth-permission-harness) · [Audio Player Harness](https://github.com/dayainow/audio-player-harness)
+| Project | What people can do |
+| :--- | :--- |
+| **[YouthRx](https://github.com/dayainow/youthrx-app)**<br><sub>React · TypeScript</sub> | Answer questions on a shared tablet and scan a QR code to take personalized youth program recommendations home. |
+| **[Today’s Library](https://github.com/dayainow/today-library)**<br><sub>Expo · Public data</sub> | Find libraries open right now, sort by distance and save favorites. [Open app](https://today-library-sigma.vercel.app/) |
+| **[Zero Won](https://github.com/dayainow/zero-won-poomgyeok)**<br><sub>Expo · Public data</sub> | Browse free exhibitions, concerts and library events in one place. |
+| **[Zarami](https://github.com/dayainow/zarami)**<br><sub>Next.js · React Flow</sub> | Turn recurring skills in job postings into a learning map and track progress through quests. |
+| **[Moamon](https://github.com/dayainow/lorehatch)**<br><sub>JavaScript · PWA</sub> | Grow a pixel pet during focus sessions and unlock its next form. [30-second demo](https://dayainow.github.io/lorehatch/?lang=en&mode=demo) |
+| **[Humanity Association](https://github.com/dayainow/humanity-association)**<br><sub>Next.js · Zustand</sub> | Share a small act of kindness on an anonymous community board. |
+| **[Classjinu Mockup](https://github.com/dayainow/classjinu-mockup)**<br><sub>HTML</sub> | Compare three static homepage concepts for an education advising service. |
+| **[On-It](https://github.com/dayainow/On-It)**<br><sub>TypeScript</sub> | Organize personal concerns and look for a counselor. Fork of [On-It](https://github.com/josuhun0613/On-It). |
 
-**Testing, performance & delivery**
+<a name="developer-tools"></a>
 
-[AI Test Guard](https://github.com/dayainow/ai-test-guard) · [3-Layer Harness](https://github.com/dayainow/3-layer-harness) · [Frontend Agent Orchestrator Kit](https://github.com/dayainow/frontend-agent-orchestrator-kit) · [CI/CD Harness](https://github.com/dayainow/ci-cd-harness) · [Frontend Security Harness](https://github.com/dayainow/frontend-security-harness) · [Web Vitals RUM Harness](https://github.com/dayainow/web-vitals-rum-harness) · [Web Performance Audit Skill](https://github.com/dayainow/web-performance-audit-skill) · [GA Analytics Harness](https://github.com/dayainow/ga-analytics-harness)
+### Design to code & team workflows
 
-**Mobile integration & release**
+| Project | What the tool produces |
+| :--- | :--- |
+| **[Figma-to-Code Harness](https://github.com/dayainow/figma-to-code-harness)**<br><sub>React · Tailwind</sub> | Translate Figma Auto Layout rules for spacing and alignment into React components and Tailwind classes. |
+| **[Figma Publish Harness](https://github.com/dayainow/figma-publish)**<br><sub>Figma MCP · Next.js</sub> | Guide a team through both directions of a design handoff, from Figma to code and back. |
+| **[Component Harness](https://github.com/dayainow/component-harness)**<br><sub>Vite · React</sub> | Preview a component in isolation and compare its states before adding it to a page. |
+| **[Frontend Collab Kit](https://github.com/dayainow/frontend-collab-kit)**<br><sub>ESLint · Husky</sub> | Generate components from team templates and run shared formatting and lint checks before commit. |
+| **[3-Layer Harness](https://github.com/dayainow/3-layer-harness)**<br><sub>Shell · Hooks</sub> | Set up a project with shared instructions, automatic checks and role-specific agents. |
+| **[Frontend Agent Orchestrator Kit](https://github.com/dayainow/frontend-agent-orchestrator-kit)**<br><sub>React · Next.js</sub> | Split a UI task across agents for implementation, mock data, testing and release checks. |
 
-[WebView Bridge Harness](https://github.com/dayainow/webview-bridge-harness) · [Mobile Permission Harness](https://github.com/dayainow/mobile-permission-harness) · [Deep Link Harness](https://github.com/dayainow/deep-link-harness) · [Offline Sync Harness](https://github.com/dayainow/offline-sync-harness) · [Expo Release Harness](https://github.com/dayainow/expo-release-harness)
+<a name="ui-testing"></a>
 
-### Engineering labs
+### UI testing & security
 
-[Frontend Performance Lab](https://github.com/dayainow/frontend-performance-lab)
+| Project | Scenario under test |
+| :--- | :--- |
+| **[AI Test Guard](https://github.com/dayainow/ai-test-guard)**<br><sub>Vitest · Playwright</sub> | Check a UI change at three levels with unit tests, Storybook previews and browser flows. |
+| **[Form Validation Harness](https://github.com/dayainow/form-validation-harness)**<br><sub>React Hook Form</sub> | Replay form inputs to see when a conditional field becomes required or triggers an error. |
+| **[Auth Permission Harness](https://github.com/dayainow/auth-permission-harness)**<br><sub>TypeScript</sub> | Switch roles and organizations in the browser to check which menus and pages each user can access. |
+| **[Audio Player Harness](https://github.com/dayainow/audio-player-harness)**<br><sub>React · HLS</sub> | Load sample tracks and broken URLs to inspect playback state and error handling. |
+| **[Frontend Security Harness](https://github.com/dayainow/frontend-security-harness)**<br><sub>JSDOM · MSW</sub> | Run frontend security policy checks in a simulated browser before release. |
 
-### Profile & notes
+<a name="mobile-integration"></a>
 
-[dayainow](https://github.com/dayainow/dayainow) · [Profile backup](https://github.com/dayainow/profile-repo-backup)
+### Mobile integration & release
 
-[Repository timeline](./PROJECTS.md#repository-timeline) · [Skill Step Labs](https://github.com/skill-step-labs) · [Public project questions](https://github.com/dayainow/dayainow/issues)
+| Project | Device or network behavior |
+| :--- | :--- |
+| **[WebView Bridge Harness](https://github.com/dayainow/webview-bridge-harness)**<br><sub>Flutter · Next.js</sub> | Simulate Flutter payment callbacks in a browser and compare success, cancellation and failure. |
+| **[Mobile Permission Harness](https://github.com/dayainow/mobile-permission-harness)**<br><sub>TypeScript</sub> | Preview what the app shows when a user allows, denies or blocks camera and location access. |
+| **[Deep Link Harness](https://github.com/dayainow/deep-link-harness)**<br><sub>TypeScript</sub> | Verify that an external link opens the intended app screen with the expected parameters. |
+| **[Offline Sync Harness](https://github.com/dayainow/offline-sync-harness)**<br><sub>TypeScript</sub> | Queue edits made offline and replay them in order when the network returns. |
+| **[Expo Release Harness](https://github.com/dayainow/expo-release-harness)**<br><sub>Expo · EAS</sub> | Catch mismatched app IDs, build profiles and update settings before store submission. |
 
-I’m happy to discuss design trade-offs and implementation details in interviews.
+<a name="engineering-labs"></a>
+
+### Performance, analytics & delivery
+
+| Project | What gets measured or checked |
+| :--- | :--- |
+| **[Web Vitals RUM Harness](https://github.com/dayainow/web-vitals-rum-harness)**<br><sub>Next.js · Web Vitals</sub> | Collect loading speed, responsiveness and layout shifts from real visits by page and device. |
+| **[Web Performance Audit Skill](https://github.com/dayainow/web-performance-audit-skill)**<br><sub>Lighthouse</sub> | Find likely bottlenecks in a Lighthouse report, then repeat the measurement after a change. |
+| **[Frontend Performance Lab](https://github.com/dayainow/frontend-performance-lab)**<br><sub>Vite · Webpack</sub> | Compare bundle sizes across build tools and rendering costs across chart libraries. |
+| **[GA Analytics Harness](https://github.com/dayainow/ga-analytics-harness)**<br><sub>GA4 · MSW</sub> | Check event names and parameters against an analytics spec in CI. |
+| **[CI/CD Harness](https://github.com/dayainow/ci-cd-harness)**<br><sub>GitHub Actions</sub> | Run existing build, test and deploy commands and collect each stage’s result in one report. |
+
+<a name="profile-and-notes"></a>
+
+### Profile & archive
+
+| Project | Contents |
+| :--- | :--- |
+| **[dayainow](https://github.com/dayainow/dayainow)**<br><sub>Markdown</sub> | This bilingual portfolio and seven smaller projects, from Python experiments to mobile games. |
+| **[Profile backup](https://github.com/dayainow/profile-repo-backup)**<br><sub>Markdown</sub> | An earlier version of the profile, saved before the portfolio redesign. |
+
+<a name="inside-this-repo"></a>
+
+## Inside this repository
+
+| Project | What to explore |
+| :--- | :--- |
+| **[Agent Blackbox](https://github.com/dayainow/dayainow/tree/main/agent-blackbox)** | Replay a failed receipt lookup and replace one response to see when the agent changes its decision. [90-second walkthrough](https://github.com/dayainow/dayainow/blob/main/agent-blackbox/README.md#90-second-walkthrough) |
+| **[One Thin Slice](https://github.com/dayainow/dayainow/tree/main/one-thin-slice)** | Reproduce a direct booking for a hidden time slot and check the fix with a regression test. [90-second walkthrough](https://github.com/dayainow/dayainow/blob/main/one-thin-slice/README.md#90-second-walkthrough) |
+| **[Aurora](https://github.com/dayainow/dayainow/tree/main/aurora-w05)** | Compare capacity and delivery dates before accepting an order. Changing the assumptions resets approval. |
+| **[Inquiry Desk](https://github.com/dayainow/dayainow/tree/main/inquiry-desk)** | Separate a customer’s words, requirements and follow-up questions in a local case tracker. |
+| **[API Layer Codegen MCP](https://github.com/dayainow/dayainow/tree/main/api-layer-codegen-mcp)** | Generate TypeScript types, Zod schemas and query hooks from an API specification. |
+| **[Capsule Chess](https://github.com/dayainow/dayainow/tree/main/capsule-chess)** | Play short 5×5 chess matches against league rivals and practice with daily puzzles. [Play](https://dayainow.github.io/dayainow/) |
+| **[Mini Chess](https://github.com/dayainow/dayainow/tree/main/minichess-prototype)** | Try the compact board and starting positions in the original web prototype. |
+
+[Back to topics](#all-public-repositories) · [Timeline](./PROJECTS.md#repository-timeline) · [Skill Step Labs](https://github.com/skill-step-labs) · [Project questions](https://github.com/dayainow/dayainow/issues)

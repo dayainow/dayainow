@@ -135,7 +135,7 @@ Sorted by repository creation date in Korea, newest first. Includes one fork and
 | 08.06 | [Obsidian Chat Bot](https://github.com/dayainow/obsidian_chat_bot) | AI·데이터 | 로컬 마크다운 노트 기반 질의응답 |
 | 08.06 | [On-It](https://github.com/dayainow/On-It) | 웹 서비스 · Fork | 고민 정리와 상담사 찾기 |
 | 07.31 | [AI Test Guard](https://github.com/dayainow/ai-test-guard) | 개발 도구 | 단위·화면·브라우저 테스트 조합 |
-| 07.31 | [Figma-to-Code Harness](https://github.com/dayainow/figma-to-code-harness) | 개발 도구 | Figma 레이어에서 React 코드와 PR 생성 |
+| 07.31 | [Figma-to-Code Harness](https://github.com/dayainow/figma-to-code-harness) | 개발 도구 | Figma Auto Layout에서 React 코드 생성·비교 |
 | 07.29 | [CARE ID](https://github.com/dayainow/care-id-dpp-platform) | 웹 서비스 | 의류 이력을 확인하는 디지털 제품 여권 시뮬레이션 |
 | 07.25 | [Folio](https://github.com/dayainow/folio) | 웹 서비스 | 간트 차트와 칸반에서 같은 업무 편집 |
 | 07.15 | [Beacon](https://github.com/dayainow/beacon-project-os) | 개발 도구 | 프로젝트 폴더에서 빠진 기록 찾기 |
@@ -207,7 +207,7 @@ Sorted by repository creation date in Korea, newest first. Includes one fork and
 | [**청년정책 처방전**](https://github.com/dayainow/youthrx-app) | 오프라인 마포청년축제 부스 운영(80여 명 체험) — 맞춤형 청년정책 약봉투 처방 진단 앱 | React · Vite · TypeScript · Tailwind | [GitHub](https://github.com/dayainow/youthrx-app) |
 | [**CorpBrain**](https://github.com/dayainow/corp-brain) | RBAC 기반 로컬 RAG 사내 문서 챗봇 — 문서 트리 탐색·Slack 연동·품질 게이트(Hit@3 80%)·옵션형 Cross-encoder 리랭킹 | Next.js · Ollama · AI SDK · PgVector · Redis | [GitHub](https://github.com/dayainow/corp-brain) |
 | [**HarnessHub**](https://github.com/dayainow/harness-hub) | AI 에이전트·하네스 **발견·평가·설치** 카탈로그 (3D UI, CLI) | Next.js · NestJS · R3F · Redis | [GitHub](https://github.com/dayainow/harness-hub) |
-| [**Folio**](https://github.com/dayainow/folio) | 일지·문서·칸반·프로세스를 한 화면에서 연결하는 **local-first 개발자 워크스페이스** — Writing-first UI · `[[위키링크]]` 그래프 · MCP 자동기록 · Beacon 연동 | Next.js · React · TypeScript · Supabase · MCP | [GitHub](https://github.com/dayainow/folio) · v1.7.0 |
+| [**Folio**](https://github.com/dayainow/folio) | WBS·간트·칸반에서 같은 작업을 관리하고 MCP로 담당자 변경에 따른 후속 일정을 비교합니다. | Next.js · React · TypeScript · Supabase · MCP | [GitHub](https://github.com/dayainow/folio) |
 | [Zarami](https://zarami-iota.vercel.app/) | 실제 채용 데이터 기반 AI 커리어 로드맵 및 퀘스트 가이드 플랫폼 (개인화 스킬 트리·GitHub 잔디 연동 인증) | Next.js · TypeScript · Supabase · React Flow · Gemini & Groq | [GitHub](https://github.com/dayainow/zarami) · [v1.0](https://zarami-iota.vercel.app/) |
 | [**Beacon**](https://github.com/dayainow/beacon-project-os) | 프로젝트 폴더의 파일·Git을 자동 관찰해 부족한 근거, P0–P4 Gate, 산출물·변경 이력을 보여주고 Project Book으로 남기는 **로컬 우선 Project Navigation OS** | TypeScript · Node.js · SQLite · esbuild · pnpm | [GitHub](https://github.com/dayainow/beacon-project-os) · [v0.2.0](https://github.com/dayainow/beacon-project-os/releases/tag/v0.2.0) |
 | [**Goodz**](https://github.com/dayainow/goodz) | 기획→배포를 Template·Project Run·Stage·Task·GO/HOLD/KILL Gate·증거·감사 이력으로 관리하는 **Process Control Plane**. Commerce와 Internal Service는 이식성 Reference | TypeScript · Turborepo · React · Express · SQLite · GHA CI | [GitHub](https://github.com/dayainow/goodz) |
@@ -217,7 +217,7 @@ Sorted by repository creation date in Korea, newest first. Includes one fork and
 
 | 프로젝트 | 한 줄 소개 | 역할·기술 | 링크 |
 | --- | --- | --- | --- |
-| [**모아몬 (Moamon)**](https://github.com/dayainow/lorehatch) | 알을 부화시키고 집중 시간과 함께 도트 친구를 키우는 **local-first 펫 정원** — 30종(60가지 모습)·5개 서식지·친구 이야기 15편·추억 수첩·macOS 바탕화면 파트너 | JavaScript · PWA · Swift (macOS) | [GitHub](https://github.com/dayainow/lorehatch) · [**알파 체험**](https://dayainow.github.io/lorehatch/) |
+| [**모아몬 (Moamon)**](https://github.com/dayainow/lorehatch) | 알을 부화시키고 집중 시간과 함께 도트 친구를 키우는 **local-first 펫 정원** — 30종·종마다 세 가지 성장 단계·macOS 바탕화면 파트너 | JavaScript · PWA · Swift (macOS) | [GitHub](https://github.com/dayainow/lorehatch) · [**알파 체험**](https://dayainow.github.io/lorehatch/) |
 | [**캡슐체스 (Capsule Chess)**](https://github.com/dayainow/dayainow/tree/main/capsule-chess) | 5×5 체스를 몬스터 배틀 RPG 감성으로 만든 모바일 앱. 캡슐 리그 20단계 · 오늘의 퍼즐 · 퍼즐 도장 120문제 · 폰 진화 · 배지·업적 | Expo · React Native | [소스·README](https://github.com/dayainow/dayainow/tree/main/capsule-chess) · 스토어 출시 준비 중 |
 | [**오늘의 도서관**](https://github.com/dayainow/today-library) | 전국 공공도서관 **지금 열린 곳** 검색·즐겨찾기·길찾기 | Expo · TypeScript · Vercel API | [**배포**](https://today-library-sigma.vercel.app) |
 | [**0원의품격**](https://github.com/dayainow/zero-won-poomgyeok) | 0원 문화행사·전시 정보 앱 | Expo · TypeScript · Vercel API | [**배포**](https://zero-won-poomgyeok.vercel.app) |
@@ -284,7 +284,7 @@ cd one-thin-slice && python3 -B demo.py
 
 | 프로젝트 | 소개 |
 | --- | --- |
-| [**Figma-to-Code Harness**](https://github.com/dayainow/figma-to-code-harness) | Figma REST API Node → TypeScript React AST 파이프라인 & Webhook 자동 PR & 4대 업계 엔진(Figma Code Connect, Visual Copilot, Locofy, MCP AST) 샌드박스 |
+| [**Figma-to-Code Harness**](https://github.com/dayainow/figma-to-code-harness) | Figma Auto Layout의 방향·간격·정렬을 React TSX와 Tailwind 클래스로 변환하고 결과를 비교합니다. |
 | [**Figma Publish Harness**](https://github.com/dayainow/figma-publish) | Figma ↔ Next.js **양방향** 퍼블·동기화 (Skill · Rule · MCP 순서 표준화) |
 | [**3-Layer Harness**](https://github.com/dayainow/3-layer-harness) | Hooks · 공유 지침 · 전문 에이전트 템플릿 |
 | [**Web Performance Audit Skill**](https://github.com/dayainow/web-performance-audit-skill) | Lighthouse → 병목 진단 → 개선안 → 재검증 루프 |
