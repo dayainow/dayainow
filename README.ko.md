@@ -1,8 +1,10 @@
 ![Daeui Hong · 홍대의 — Frontend, AI products and developer tools](./pastelwhale.png)
 
-[English](./README.md) · [대표작](#대표-프로젝트) · [비공개 프로젝트](#코드가-비공개인-프로젝트) · [공개 저장소 42개](#분야별-공개-저장소-42개) · [프로필 속 프로젝트 7개](#프로필-저장소-안의-프로젝트)
+[English](./README.md) · [대표작](#대표-프로젝트) · [비공개 프로젝트](#코드가-비공개인-프로젝트) · [공개 저장소 42개](#분야별-공개-저장소-42개) · [추가 프로젝트 7개](#프로필-저장소-안의-프로젝트) · [연락처](https://candid-blini-c6f102.netlify.app/#contact)
 
-**프로덕트 엔지니어 홍대의입니다.** React와 TypeScript로 화면을 만들고, 그 뒤에서 동작하는 API와 에이전트 도구를 개발합니다. 최근에는 AI가 바꾼 내용과 답변의 근거를 사람이 직접 확인할 수 있는 제품을 만들고 있습니다.
+**웹과 모바일 제품을 4년 넘게 개발한 프론트엔드 엔지니어 홍대의입니다.** React와 TypeScript, Flutter를 다룹니다. 최근에는 AI가 제안한 문장과 일정 변경안을 사람이 직접 검토하고 결정할 수 있는 도구를 만듭니다.
+
+**재생 버튼을 누르고 플레이어가 열리기까지 10~15초 → 3~5초**. 푸딩툰 앱에서 파일을 병렬로 내려받고 WebView에서 미디어를 미리 읽도록 바꿨습니다. [실무 경험](./PROJECTS.md#실무-경험)
 
 <a name="featured-projects"></a>
 
@@ -11,15 +13,15 @@
 <table>
 <tr>
 <td width="34%" align="center"><a href="https://dayainow.github.io/ai-got-kinder/"><img src="https://raw.githubusercontent.com/dayainow/ai-got-kinder/main/media/ko-home.png" width="226" alt="원문과 AI 수정안 비교 화면"></a></td>
-<td><strong>갓카인더</strong> · 한영 글쓰기 도구<p>“다음 주는 아직 모르겠어”가 “다음 주엔 꼭 갈게”로 바뀌었습니다. 보내기 전에 새로 생긴 약속을 알아볼 수 있도록 원문과 AI 수정안을 나란히 배치했습니다.</p><a href="https://dayainow.github.io/ai-got-kinder/">예제 3개 체험</a> · <a href="https://github.com/dayainow/ai-got-kinder">코드</a></td>
+<td><strong><a href="https://github.com/dayainow/ai-got-kinder">갓카인더</a></strong> · 한영 글쓰기 도구<p>“다음 주는 아직 모르겠어”가 “꼭 갈게”로 바뀌면 없던 약속이 생깁니다. 원문과 수정안을 나란히 보여 주고 문장이 바뀌면 이전 승인을 해제하도록 만들었습니다.</p><a href="https://dayainow.github.io/ai-got-kinder/">예제 체험</a> · <a href="https://github.com/dayainow/ai-got-kinder/blob/d72a8b4ed4b939333ab02006c47a56f902228ab4/src/review.mjs#L19-L29">승인 로직</a> · <a href="https://github.com/dayainow/ai-got-kinder/blob/d72a8b4ed4b939333ab02006c47a56f902228ab4/test/review.test.mjs#L24-L27">테스트</a></td>
 </tr>
 <tr>
 <td width="34%" align="center"><a href="https://github.com/dayainow/folio/blob/main/docs/agents.md#한국어"><img src="https://raw.githubusercontent.com/dayainow/folio/main/screenshots/projects-dashboard.png" width="226" alt="Folio 프로젝트 대시보드"></a></td>
-<td><strong>Folio</strong> · 프로젝트 일정 관리<p>QA 담당자가 자리를 비워도 1월 14일에 출시할 수 있을까요? 담당자를 기다릴 때와 다른 팀원에게 맡길 때의 후속 일정을 비교하는 도구를 만들었습니다.</p><a href="https://github.com/dayainow/folio/blob/main/docs/agents.md#한국어">일정 비교 사례</a> · <a href="https://github.com/dayainow/folio">코드</a></td>
+<td><strong><a href="https://github.com/dayainow/folio">Folio</a></strong> · MCP 일정 비교<p>1월 14일 출시를 앞두고 QA 담당자가 자리를 비운 예시입니다. 기존 담당자가 가능한 18~19일과 동료가 맡을 수 있는 12~13일을 비교하고, 실제 배정은 팀이 결정하도록 했습니다.</p><a href="https://github.com/dayainow/folio/blob/main/docs/agents.md#한국어">시연 방법</a> · <a href="https://github.com/dayainow/folio/blob/a0149091f6ed92076b5c3c1e873a894002639066/src/mcp/wbs-options.ts#L70-L105">일정 계산</a> · <a href="https://github.com/dayainow/folio/blob/a0149091f6ed92076b5c3c1e873a894002639066/src/mcp/agent-demo.test.ts#L22-L34">테스트</a></td>
 </tr>
 <tr>
 <td width="34%" align="center"><a href="https://github.com/dayainow/youthrx-app#readme"><img src="https://raw.githubusercontent.com/dayainow/youthrx-app/main/images/screen_intro.png" width="46%" alt="청년정책 처방전 시작 화면"> <img src="https://raw.githubusercontent.com/dayainow/youthrx-app/main/images/screen_result_v2.png" width="46%" alt="맞춤 청년정책 결과 화면"></a></td>
-<td><strong>청년정책 처방전</strong> · 축제 키오스크<p>마포청년축제 부스에서 약 80명이 체험했습니다. 공용 태블릿에서 추천받은 청년정책을 각자의 휴대폰으로 가져갈 수 있도록 QR 전달 기능을 구현했습니다.</p><a href="https://github.com/dayainow/youthrx-app#readme">화면 흐름 보기</a> · <a href="https://github.com/dayainow/youthrx-app">코드</a></td>
+<td><strong><a href="https://github.com/dayainow/youthrx-app">청년정책 처방전</a></strong> · 축제 키오스크<p>마포청년축제에서 약 80명이 체험했습니다. 태블릿의 청년정책 추천 결과를 휴대폰에 전달하는 QR 기능을 만들고, 응답 조합 5,120개로 결과 복원을 자동 검증했습니다.</p><a href="https://github.com/dayainow/youthrx-app#readme">화면 보기</a> · <a href="https://github.com/dayainow/youthrx-app/blob/5db164798d81ecd5715642be50b6a90227ff1016/src/engine/qr.ts#L15-L54">QR 구현</a> · <a href="https://github.com/dayainow/youthrx-app/blob/5db164798d81ecd5715642be50b6a90227ff1016/scripts/check-coverage.ts#L17-L49">테스트</a></td>
 </tr>
 </table>
 
@@ -46,11 +48,11 @@
 | 프로젝트 | 사용자가 확인할 수 있는 것 |
 | :--- | :--- |
 | **[AI Got Kinder](https://github.com/dayainow/ai-got-kinder)**<br><sub>Claude · Codex</sub> | 원문과 AI 수정안을 대조해 새로 생긴 약속이나 사과, 기한을 찾습니다. |
-| **[Enterprise AI Sandbox](https://github.com/dayainow/enterprise-ai-sandbox)**<br><sub>Python</sub> | 발주·입고·청구 수량을 대조하고, 조회가 중단되면 수량 확정을 보류합니다. [90초 시연](https://github.com/dayainow/enterprise-ai-sandbox#90-second-walkthrough) |
+| **[Enterprise AI Sandbox](https://github.com/dayainow/enterprise-ai-sandbox)**<br><sub>Python</sub> | 청구 100개 중 입고 80개가 보일 때, 조회가 끝났으면 20개 부족으로 판정하고 중단됐으면 재조회를 요청합니다. [90초 시연](https://github.com/dayainow/enterprise-ai-sandbox#90-second-walkthrough) · [조회 중단 테스트](https://github.com/dayainow/enterprise-ai-sandbox/blob/3aaa3f0144c04f009220ebdd43ee760168f80290/tests/test_match.py#L66-L83) |
 | **[Evidence Triage Plugin](https://github.com/dayainow/samil-pwc-evidence-triage-plugin)**<br><sub>Codex · Python</sub> | 감사 조서 작성 전에 누락된 승인 자료와 거래 증빙 간 불일치를 찾는 해커톤 시제품입니다. |
 | **[CorpBrain](https://github.com/dayainow/corp-brain)**<br><sub>Ollama · pgvector</sub> | 사용자 권한에 맞는 사내 문서를 검색하고 답변에서 근거 문서까지 따라갑니다. |
 | **[Obsidian Chat Bot](https://github.com/dayainow/obsidian_chat_bot)**<br><sub>TypeScript · RAG</sub> | 로컬 Obsidian 노트를 색인하고 질문과 관련된 문단을 찾아 답변에 활용합니다. |
-| **[HarnessHub](https://github.com/dayainow/harness-hub)**<br><sub>Next.js · NestJS</sub> | AI 에이전트 도구를 도입하기 전에 지원 모델, 평가 결과, 라이선스를 비교합니다. |
+| **[HarnessHub](https://github.com/dayainow/harness-hub)**<br><sub>Next.js · NestJS</sub> | AI 에이전트 도구를 도입하기 전에 지원 모델, 평가 결과, 라이선스를 비교합니다. [라이선스 표시](https://github.com/dayainow/harness-hub/blob/959bedab4cd55eca39069aa27f176d770e885b99/client_front/src/components/LicenseBadge.tsx#L1-L42) |
 | **[마음길잡이](https://github.com/dayainow/mind-guide-mcp)**<br><sub>Python · FastMCP</sub> | 카카오 PlayMCP에서 지역과 상황에 맞는 상담기관과 복지제도를 찾습니다. |
 
 <a name="web-products"></a>
@@ -110,7 +112,7 @@
 
 | 프로젝트 | 기기·네트워크 동작 |
 | :--- | :--- |
-| **[WebView Bridge Harness](https://github.com/dayainow/webview-bridge-harness)**<br><sub>Flutter · Next.js</sub> | 브라우저에서 Flutter 앱의 결제 성공·취소·실패 응답을 재현해 웹 화면을 비교합니다. |
+| **[WebView Bridge Harness](https://github.com/dayainow/webview-bridge-harness)**<br><sub>Flutter · Next.js</sub> | 브라우저에서 Flutter 앱의 결제 성공·취소·실패 응답을 재현해 웹 화면을 비교합니다. [결제 처리 코드](https://github.com/dayainow/webview-bridge-harness/blob/a4c4c7fdbcaec1b1a5623fc2ff4ad47eccc6d2d3/public/webview-bridge-mock.js#L120-L131) |
 | **[Mobile Permission Harness](https://github.com/dayainow/mobile-permission-harness)**<br><sub>TypeScript</sub> | 카메라와 위치 권한을 허용·거부·차단했을 때 앱이 보여 주는 화면을 확인합니다. |
 | **[Deep Link Harness](https://github.com/dayainow/deep-link-harness)**<br><sub>TypeScript</sub> | 외부 링크가 올바른 앱 화면으로 이동하고 필요한 값을 전달하는지 확인합니다. |
 | **[Offline Sync Harness](https://github.com/dayainow/offline-sync-harness)**<br><sub>TypeScript</sub> | 오프라인에서 요청을 대기열에 저장하고 연결이 복구되면 순서대로 다시 전송합니다. |
@@ -151,4 +153,4 @@
 | **[Capsule Chess](https://github.com/dayainow/dayainow/tree/main/capsule-chess)** | 5×5 체스판에서 리그 상대와 대결하고 매일 새 퍼즐을 풉니다. [플레이](https://dayainow.github.io/dayainow/) |
 | **[Mini Chess](https://github.com/dayainow/dayainow/tree/main/minichess-prototype)** | 초기 웹 프로토타입에서 작은 체스판과 기물 배치를 시험합니다. |
 
-[분야별 목차](#분야별-공개-저장소-42개) · [저장소 연표](./PROJECTS.md#github-timeline--2026) · [Skill Step Labs](https://github.com/skill-step-labs) · [공개 프로젝트 문의](https://github.com/dayainow/dayainow/issues)
+[분야별 목차](#분야별-공개-저장소-42개) · [저장소 연표](./PROJECTS.md#github-timeline--2026) · [연락처](https://candid-blini-c6f102.netlify.app/#contact) · [Skill Step Labs](https://github.com/skill-step-labs) · [공개 프로젝트 문의](https://github.com/dayainow/dayainow/issues)

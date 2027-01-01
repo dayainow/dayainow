@@ -4,11 +4,27 @@
 
 [Projects with private source code](./README.md#projects-with-private-source-code) · [코드가 비공개인 프로젝트](./README.ko.md#코드가-비공개인-프로젝트)
 
-I build web and mobile products with React and TypeScript. My recent AI projects explore how people can check an answer against the records behind it.
+## Work experience
 
-프론트엔드에서 출발해 API와 배포까지 직접 다룹니다. 요즘은 AI의 판단을 사용자가 어떤 근거로 확인할 수 있을지 실험하고, 개발 중 반복하는 검증을 도구로 만듭니다.
+Selected frontend work at Doobidub and Enterblock. [Original portfolio in Korean](https://candid-blini-c6f102.netlify.app/#experience) · [Contact](https://candid-blini-c6f102.netlify.app/#contact)
 
-[이전 포트폴리오](https://candid-blini-c6f102.netlify.app/) · [프로젝트 상세 문서](./personal-projects.md) · [문의](https://github.com/dayainow/dayainow/issues)
+| Product | Engineering decision | Result |
+| :--- | :--- | :--- |
+| Mobile player · Doobidub | I started independent downloads in parallel in Flutter and standardized preloading and Blob URLs in the WebView. | Time from tapping Play to the player opening fell from **10–15s to 3–5s** with both changes in place. |
+| Digital library · Doobidub | I used the domain to select the brand and a separate check to decide whether a reader could borrow a book. | One Next.js codebase served **four brands** and supported both trial and live lending. |
+| Home energy · Enterblock | I connected wallet authentication to the certificate flow for energy data. | Desktop users could scan a QR code and mobile users could open their wallet through a deep link. |
+
+## 실무 경험
+
+두비덥과 엔터블록에서 맡은 프론트엔드 작업입니다. [경력 원문](https://candid-blini-c6f102.netlify.app/#experience) · [연락처](https://candid-blini-c6f102.netlify.app/#contact)
+
+| 제품 | 직접 내린 설계 결정 | 결과 |
+| :--- | :--- | :--- |
+| 푸딩툰 · 두비덥 | Flutter에서 독립적인 파일을 병렬로 내려받고 WebView의 미디어 사전 로딩과 Blob URL 처리를 통일했습니다. | 두 변경을 함께 적용한 뒤 재생 버튼을 누르고 플레이어가 열리기까지 **10~15초에서 3~5초로** 줄었습니다. |
+| 보고팡 · 두비덥 | 도메인에 맞춰 브랜드를 정하고, 실제 대출 가능 여부는 별도로 판단하도록 설계했습니다. | Next.js 코드베이스 하나로 **4개 브랜드**를 운영하고 시범 이용과 실제 대출을 구분했습니다. |
+| 홈 에너지 · 엔터블록 | 지갑 인증부터 에너지 데이터 인증서 발급까지 사용자 흐름을 연결했습니다. | PC에서는 QR을 스캔하고 모바일에서는 딥링크로 지갑을 열 수 있게 했습니다. |
+
+[프로젝트 상세 문서](./personal-projects.md) · [공개 프로젝트 문의](https://github.com/dayainow/dayainow/issues)
 
 ## 공개 저장소 42개 · 42 public repositories
 
