@@ -2,7 +2,7 @@
 
 [English profile](./README.md) · [한국어 프로필](./README.ko.md)
 
-[Projects with private source code](./README.md#projects-with-private-code) · [코드가 비공개인 프로젝트](./README.ko.md#projects-with-private-code)
+[Projects with private source code](./README.md#projects-with-private-source-code) · [코드가 비공개인 프로젝트](./README.ko.md#코드가-비공개인-프로젝트)
 
 I build web and mobile products with React and TypeScript. My recent AI projects explore how people can check an answer against the records behind it.
 
@@ -12,7 +12,7 @@ I build web and mobile products with React and TypeScript. My recent AI projects
 
 ## 공개 저장소 42개 · 42 public repositories
 
-[AI·데이터 / AI & data](#ai-and-data) · [웹 서비스 / Web products](#web-products) · [모바일·인터랙션 / Mobile & interactive apps](#mobile-and-interactive-apps) · [개발 도구 / Developer tools](#developer-tools) · [기술 실습 / Engineering labs](#engineering-labs) · [프로필·기록 / Profile & notes](#profile-and-notes)
+[AI·데이터 / AI & data](#ai데이터--ai--data) · [웹 서비스 / Web products](#웹-서비스--web-products) · [모바일·인터랙션 / Mobile & interactive apps](#모바일인터랙션--mobile--interactive-apps) · [개발 도구 / Developer tools](#개발-도구--developer-tools) · [기술 실습 / Engineering labs](#기술-실습--engineering-labs) · [프로필·기록 / Profile & notes](#프로필기록--profile--notes)
 
 <a name="ai-and-data"></a>
 
@@ -101,7 +101,7 @@ I build web and mobile products with React and TypeScript. My recent AI projects
 | --- | --- | --- |
 | [Frontend Performance Lab](https://github.com/dayainow/frontend-performance-lab) | 웹 번들·차트 렌더링 성능과 모바일 빌드 과정을 실습 | Explore web bundling, chart rendering performance and mobile builds |
 
-[Skill Step Labs 조직의 실습 저장소 · Labs in the Skill Step Labs organization](#skill-step-labs-organization)
+[Skill Step Labs 조직의 실습 저장소 · Labs in the Skill Step Labs organization](#조직-랩--skill-step-labs)
 
 <a name="profile-and-notes"></a>
 

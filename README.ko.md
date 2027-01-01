@@ -1,6 +1,6 @@
 ![Daeui Hong · 홍대의 — Frontend, AI products and developer tools](./pastelwhale.png)
 
-[English](./README.md) · [대표작](#featured-projects) · [비공개 프로젝트](#projects-with-private-code) · [공개 저장소 42개](#all-public-repositories) · [프로필 속 프로젝트 7개](#inside-this-repo)
+[English](./README.md) · [대표작](#대표-프로젝트) · [비공개 프로젝트](#코드가-비공개인-프로젝트) · [공개 저장소 42개](#분야별-공개-저장소-42개) · [프로필 속 프로젝트 7개](#프로필-저장소-안의-프로젝트)
 
 **프로덕트 엔지니어 홍대의입니다.** React와 TypeScript로 화면을 만들고, 그 뒤에서 동작하는 API와 에이전트 도구를 개발합니다. 최근에는 AI가 바꾼 내용과 답변의 근거를 사람이 직접 확인할 수 있는 제품을 만들고 있습니다.
 
@@ -37,7 +37,7 @@
 
 ## 분야별 공개 저장소 42개
 
-[AI 검색](#ai-and-data) · [업무 관리](#web-products) · [앱·서비스](#mobile-and-interactive-apps) · [디자인·협업](#developer-tools) · [UI 테스트](#ui-testing) · [모바일 연동](#mobile-integration) · [성능·배포](#engineering-labs) · [기록](#profile-and-notes)
+[AI 검색](#ai-검색검토) · [업무 관리](#프로젝트-관리업무-시스템) · [앱·서비스](#생활-서비스모바일게임) · [디자인·협업](#디자인-구현팀-협업) · [UI 테스트](#ui-테스트보안) · [모바일 연동](#모바일-연동출시) · [성능·배포](#성능분석배포) · [기록](#프로필기록)
 
 <a name="ai-and-data"></a>
 
@@ -151,4 +151,4 @@
 | **[Capsule Chess](https://github.com/dayainow/dayainow/tree/main/capsule-chess)** | 5×5 체스판에서 리그 상대와 대결하고 매일 새 퍼즐을 풉니다. [플레이](https://dayainow.github.io/dayainow/) |
 | **[Mini Chess](https://github.com/dayainow/dayainow/tree/main/minichess-prototype)** | 초기 웹 프로토타입에서 작은 체스판과 기물 배치를 시험합니다. |
 
-[분야별 목차](#all-public-repositories) · [저장소 연표](./PROJECTS.md#repository-timeline) · [Skill Step Labs](https://github.com/skill-step-labs) · [공개 프로젝트 문의](https://github.com/dayainow/dayainow/issues)
+[분야별 목차](#분야별-공개-저장소-42개) · [저장소 연표](./PROJECTS.md#github-timeline--2026) · [Skill Step Labs](https://github.com/skill-step-labs) · [공개 프로젝트 문의](https://github.com/dayainow/dayainow/issues)

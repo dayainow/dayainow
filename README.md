@@ -1,6 +1,6 @@
 ![Daeui Hong · 홍대의 — Frontend, AI products and developer tools](./pastelwhale.png)
 
-[한국어](./README.ko.md) · [Selected work](#featured-projects) · [Private projects](#projects-with-private-code) · [42 repositories](#all-public-repositories) · [7 more projects](#inside-this-repo)
+[한국어](./README.ko.md) · [Selected work](#selected-work) · [Private projects](#projects-with-private-source-code) · [42 repositories](#42-public-repositories-by-topic) · [7 more projects](#inside-this-repository)
 
 **I’m Daeui Hong, a product engineer.** I build React and TypeScript interfaces and the tools behind them. My recent work helps people check what an AI changed and trace an answer back to its source.
 
@@ -37,7 +37,7 @@
 
 ## 42 public repositories by topic
 
-[AI](#ai-and-data) · [Planning](#web-products) · [Apps](#mobile-and-interactive-apps) · [Design](#developer-tools) · [Testing](#ui-testing) · [Mobile](#mobile-integration) · [Performance](#engineering-labs) · [Archive](#profile-and-notes)
+[AI](#ai-search--review) · [Planning](#planning--operations) · [Apps](#public-services--interactive-apps) · [Design](#design-to-code--team-workflows) · [Testing](#ui-testing--security) · [Mobile](#mobile-integration--release) · [Performance](#performance-analytics--delivery) · [Archive](#profile--archive)
 
 <a name="ai-and-data"></a>
 
@@ -151,4 +151,4 @@
 | **[Capsule Chess](https://github.com/dayainow/dayainow/tree/main/capsule-chess)** | Play short 5×5 chess matches against league rivals and practice with daily puzzles. [Play](https://dayainow.github.io/dayainow/) |
 | **[Mini Chess](https://github.com/dayainow/dayainow/tree/main/minichess-prototype)** | Try the compact board and starting positions in the original web prototype. |
 
-[Back to topics](#all-public-repositories) · [Timeline](./PROJECTS.md#repository-timeline) · [Skill Step Labs](https://github.com/skill-step-labs) · [Project questions](https://github.com/dayainow/dayainow/issues)
+[Back to topics](#42-public-repositories-by-topic) · [Timeline](./PROJECTS.md#github-timeline--2026) · [Skill Step Labs](https://github.com/skill-step-labs) · [Project questions](https://github.com/dayainow/dayainow/issues)
