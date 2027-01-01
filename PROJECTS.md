@@ -2,6 +2,8 @@
 
 [English profile](./README.md) · [한국어 프로필](./README.ko.md)
 
+[Projects with private source code](./README.md#projects-with-private-code) · [코드가 비공개인 프로젝트](./README.ko.md#projects-with-private-code)
+
 I build web and mobile products with React and TypeScript. My recent AI projects explore how people can check an answer against the records behind it.
 
 프론트엔드에서 출발해 API와 배포까지 직접 다룹니다. 요즘은 AI의 판단을 사용자가 어떤 근거로 확인할 수 있을지 실험하고, 개발 중 반복하는 검증을 도구로 만듭니다.

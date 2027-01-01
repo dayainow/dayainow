@@ -1,30 +1,31 @@
-![Daeui Hong · pastelwhale — Frontend, AI products and developer tools](./pastelwhale.png)
+# Daeui Hong · 홍대의
 
-[한국어](./README.ko.md)
+**Product engineer working on AI and frontend systems**
 
-**I build AI products that show people what changed and where an answer came from.**
+I build products that help people review AI-generated changes and trace answers to their sources. I work across React and TypeScript interfaces, APIs, and tools for AI agents.
 
-I started with React and TypeScript. Today I also build tools for AI agents and the infrastructure they run on.
+[한국어](./README.ko.md) · [Selected work](#featured-projects) · [Projects with private code](#projects-with-private-code) · [All 42 public repositories](#all-public-repositories)
 
-## [AI Got Kinder](https://github.com/dayainow/ai-got-kinder)
+<a name="featured-projects"></a>
 
-A rewrite can turn “maybe next week” into a promise. Compare both versions before you send.
+## Selected work
 
-[Try the examples](https://dayainow.github.io/ai-got-kinder/) · [Get the preview](https://github.com/dayainow/ai-got-kinder/releases/tag/v0.2.0-preview.3) · [Read the code](https://github.com/dayainow/ai-got-kinder)
+- **AI Got Kinder** · I built a writing tool that lets people compare an AI rewrite with the original and catch changes in meaning or intent. [Try three examples](https://dayainow.github.io/ai-got-kinder/) · [Source](https://github.com/dayainow/ai-got-kinder)
+- **Folio** · I built a local-first project planner with Gantt and Kanban views and an MCP tool that compares how staffing changes affect deadlines. [Schedule comparison demo](https://github.com/dayainow/folio/blob/main/docs/agents.md) · [Source](https://github.com/dayainow/folio)
+- **Enterprise AI Sandbox** · I built a Python sandbox that checks purchase orders, receipts and invoices to distinguish a delivery shortfall from an incomplete lookup. [90-second walkthrough](https://github.com/dayainow/enterprise-ai-sandbox#90-second-walkthrough) · [Source](https://github.com/dayainow/enterprise-ai-sandbox)
 
-## Featured projects
+<a name="projects-with-private-code"></a>
 
-- **[Folio](https://github.com/dayainow/folio)** — Plan work in WBS, Gantt and Kanban. An [MCP demo](https://github.com/dayainow/folio/blob/main/docs/agents.md) compares how a staffing change moves a launch date.
-- **[Enterprise AI Sandbox](https://github.com/dayainow/enterprise-ai-sandbox)** — Match purchase orders, receipts and invoices. Check whether a missing quantity reflects a short delivery or an interrupted lookup.
-- **[WebView Bridge Harness](https://github.com/dayainow/webview-bridge-harness)** — Test how a web screen responds to login, payment and other Flutter callbacks in a browser.
-- **[Today’s Library](https://github.com/dayainow/today-library)** — Find nearby public libraries that are open now. [Try it](https://today-library-sigma.vercel.app).
+## Projects with private source code
 
-[Browse all 42 public repositories](#all-public-repositories)
+- **OlaLab** · I built the AI tool discovery interface and connected it to community content so people can find tools and exercises by what they want to make. [Live site in English](https://www.olalab.kr/en)
+- **Memoville** · I built an Expo prototype in which mood journal entries change a 3D village. [Try the 3D prototype](https://prototype-web-eosin.vercel.app/)
+- **Critter** · I designed a workflow for AI testers to walk through landing pages and onboarding flows before launch and turn their observations into a review report. [Project overview in Korean](./personal-projects.md#웹-서비스)
 
-## Two 90-second walkthroughs
+## Engineering walkthroughs
 
-- [Agent Blackbox](https://github.com/dayainow/dayainow/blob/main/agent-blackbox/README.md#90-second-walkthrough) — An invoice says 100. The records show 80. Is stock missing, or did the query time out?
-- [One Thin Slice](https://github.com/dayainow/dayainow/blob/main/one-thin-slice/README.md#90-second-walkthrough) — Hiding a time slot still let people book it directly. I added a test and applied the same rule to both paths.
+- **[Agent Blackbox](./agent-blackbox/README.md#90-second-walkthrough)** · Follow the tool calls to see how a partial receipt query changes an invoice decision.
+- **[One Thin Slice](./one-thin-slice/README.md#90-second-walkthrough)** · See how a direct booking exposed a gap in a rule for hidden time slots, and how a regression test checks the fix.
 
 <a name="all-public-repositories"></a>
 
