@@ -18,7 +18,7 @@
 <td><strong>Folio</strong> · 프로젝트 일정 관리<p>QA 담당자가 자리를 비워도 1월 14일에 출시할 수 있을까요? 담당자를 기다릴 때와 다른 팀원에게 맡길 때의 후속 일정을 비교하는 도구를 만들었습니다.</p><a href="https://github.com/dayainow/folio/blob/main/docs/agents.md#한국어">일정 비교 사례</a> · <a href="https://github.com/dayainow/folio">코드</a></td>
 </tr>
 <tr>
-<td width="34%" align="center"><a href="https://github.com/dayainow/youthrx-app#readme"><img src="https://raw.githubusercontent.com/dayainow/youthrx-app/main/images/screen_intro.png" width="90" alt="청년정책 처방전 시작 화면"> <img src="https://raw.githubusercontent.com/dayainow/youthrx-app/main/images/screen_result_v2.png" width="90" alt="맞춤 청년정책 결과 화면"></a></td>
+<td width="34%" align="center"><a href="https://github.com/dayainow/youthrx-app#readme"><img src="https://raw.githubusercontent.com/dayainow/youthrx-app/main/images/screen_intro.png" width="46%" alt="청년정책 처방전 시작 화면"> <img src="https://raw.githubusercontent.com/dayainow/youthrx-app/main/images/screen_result_v2.png" width="46%" alt="맞춤 청년정책 결과 화면"></a></td>
 <td><strong>청년정책 처방전</strong> · 축제 키오스크<p>마포청년축제 부스에서 약 80명이 체험했습니다. 공용 태블릿에서 추천받은 청년정책을 각자의 휴대폰으로 가져갈 수 있도록 QR 전달 기능을 구현했습니다.</p><a href="https://github.com/dayainow/youthrx-app#readme">화면 흐름 보기</a> · <a href="https://github.com/dayainow/youthrx-app">코드</a></td>
 </tr>
 </table>

@@ -18,7 +18,7 @@
 <td><strong>Folio</strong> · Project planning<p>Can we launch on Jan 14 if the QA owner is away? I built a scheduling tool that compares waiting with handing off QA and shows which deadlines move.</p><a href="https://github.com/dayainow/folio/blob/main/docs/agents.md">Compare the schedules</a> · <a href="https://github.com/dayainow/folio">Code</a></td>
 </tr>
 <tr>
-<td width="34%" align="center"><a href="https://github.com/dayainow/youthrx-app#readme"><img src="https://raw.githubusercontent.com/dayainow/youthrx-app/main/images/screen_intro.png" width="90" alt="YouthRx kiosk welcome screen"> <img src="https://raw.githubusercontent.com/dayainow/youthrx-app/main/images/screen_result_v2.png" width="90" alt="Personalized program recommendations"></a></td>
+<td width="34%" align="center"><a href="https://github.com/dayainow/youthrx-app#readme"><img src="https://raw.githubusercontent.com/dayainow/youthrx-app/main/images/screen_intro.png" width="46%" alt="YouthRx kiosk welcome screen"> <img src="https://raw.githubusercontent.com/dayainow/youthrx-app/main/images/screen_result_v2.png" width="46%" alt="Personalized program recommendations"></a></td>
 <td><strong>YouthRx</strong> · Festival kiosk<p>I built a kiosk that matches visitors with youth programs and sends the results to their phones via QR code. Around 80 people tried it at the Mapo Youth Festival.</p><a href="https://github.com/dayainow/youthrx-app#readme">See the kiosk flow</a> · <a href="https://github.com/dayainow/youthrx-app">Code</a></td>
 </tr>
 </table>
