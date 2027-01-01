@@ -53,8 +53,8 @@ export function puzzlePage(page, { touch = false } = {}) {
       await original.dispose();
     }
   };
-  const foxOpening = async pieces => {
-    await page.waitForFunction(pieces => [...document.querySelectorAll('div')].some(board => {
+  const skinOpening = async (pieces, skin) => {
+    await page.waitForFunction((pieces, skin) => [...document.querySelectorAll('div')].some(board => {
       if (getComputedStyle(board).borderTopWidth !== '4px') return false;
       const cells = board.querySelectorAll('div[tabindex="0"]');
       return cells.length === pieces.length && pieces.every((piece, index) => {
@@ -66,9 +66,9 @@ export function puzzlePage(page, { touch = false } = {}) {
         if (!img?.naturalWidth) return false;
         // Pages 번들에서는 파일명에 Expo의 콘텐츠 해시가 붙는다.
         const path = decodeURIComponent(img.src).replace(/\.[a-f0-9]{32}\.png\b/, '.png');
-        return path.includes('/pieces/fox/' + piece + '.png');
+        return path.includes('/pieces/' + (skin === 'classic' ? '' : skin + '/') + piece + '.png');
       });
-    }), { timeout: 12000 }, pieces);
+    }), { timeout: 12000 }, pieces, skin);
   };
-  return { see, click, tap, press, withFixedMoves, foxOpening };
+  return { see, click, tap, press, withFixedMoves, skinOpening, foxOpening: pieces => skinOpening(pieces, 'fox') };
 }

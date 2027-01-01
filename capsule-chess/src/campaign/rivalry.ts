@@ -12,7 +12,10 @@ export type RivalRecord = {
   last: LeagueOutcome;
   shuffle: boolean;
   crowned?: true;
-  lostOrder?: string; // 직전 결과가 셔플 패배일 때만 존재한다.
+  // 직전 셔플의 결과에 해당하는 배치 한 개만 남긴다.
+  lostOrder?: string;
+  drawnOrder?: string;
+  crownOrder?: string;
 };
 
 export const CROWN_STREAK = 3;
@@ -24,8 +27,30 @@ export function hasCrown(record?: RivalRecord): boolean {
     (record.crowned === true && record.wins - record.streak >= CROWN_STREAK);
 }
 
+// 이미 왕관을 받은 상대의 새 연승은 전적에만 남긴다.
+export function crownProgress(record?: RivalRecord): number {
+  return record?.last === 'win' && !hasCrown(record) ? record.streak : 0;
+}
+
 export function crownChance(record?: RivalRecord): boolean {
-  return record?.streak === CROWN_STREAK - 1 && !hasCrown(record);
+  return crownProgress(record) === CROWN_STREAK - 1;
+}
+
+// 일반전에서 별 셋으로 설욕하며 승패가 같아졌을 때만 같은 상대가 한 판 더 청한다.
+export function levelRematch(s: Strings, stage: Stage, before: RivalRecord | undefined, after: RivalRecord | undefined, stars: number) {
+  if (stars !== 3 || before?.last !== 'lose' || after?.last !== 'win' || after.shuffle ||
+    after.wins !== after.losses || after.wins !== before.wins + 1 || after.losses !== before.losses) return null;
+  return { label: s.rivalry.levelMatch(after.wins), line: s.rivalry.levelLines[stage.ai.style] };
+}
+
+// 패배·무승부의 시작판으로 이긴 뒤, 같은 판을 직접 선택한 경우에만 2연승 뒤에도 이어 간다.
+export function canContinueCrownSetup(before: RivalRecord | undefined, after: RivalRecord | undefined,
+  order: string, continuedOrder?: string): boolean {
+  if (!before?.shuffle || !after?.shuffle || !isShuffleOrder(order)) return false;
+  if (crownChance(after)) return before.last === 'win' && continuedOrder === order;
+  if (crownProgress(after) !== 1) return false;
+  return (before.last === 'lose' && before.lostOrder === order) ||
+    (before.last === 'draw' && before.drawnOrder === order);
 }
 
 export type GoldSticker = { stage: Stage; shiny: boolean; crowned: boolean };
@@ -36,16 +61,41 @@ type GoldProgress = {
   campaign: Record<string, number>; shiny: Record<string, boolean>; rivals: Record<string, RivalRecord>;
 };
 
-// 앨범과 셔플 결과가 같은 기록을 쓴다. 금배지가 없을 때와 수집을 끝냈을 때를 구분한다.
-export function goldCollection({ campaign, shiny, rivals }: GoldProgress, capsuleId: number, limit: number): GoldCollection | null {
-  if (!hasGoldBadge(campaign, capsuleId)) return null;
-  const stages = STAGES.filter(stage => stage.world === capsuleId && stage.id <= limit);
-  if (stages.length !== STAGES_PER_CAPSULE) return null;
+// 금배지 전에도 진행 중인 연승을 이어 간다. 같은 연승이면 반짝 스티커가 없는 상대부터.
+export function nextCrownRun({ campaign, shiny, rivals }: GoldProgress, limit: number): GoldRematch | null {
+  const running = STAGES.filter(({ id }) => {
+    const record = rivals[id];
+    return id <= limit && [1, 2, 3].includes(campaign[id]) && crownProgress(record) > 0;
+  });
+  const [stage] = running.sort((a, b) => rivals[b.id].streak - rivals[a.id].streak ||
+    Number(!!shiny[a.id]) - Number(!!shiny[b.id]));
+  return stage ? { stage, goal: crownChance(rivals[stage.id]) ? 'crown' : 'streak' } : null;
+}
 
-  const stickers = stages.map(stage => ({
-    stage, shiny: !!shiny[stage.id], crowned: hasCrown(rivals[stage.id]),
-  }));
-  return { stickers, next: goldRematch(stickers, rivals) };
+// 2연승은 방금 이긴 상대와 마무리한다. 새 왕관을 딴 판에서만 다른 연승을 이어 간다.
+export function followupCrownRun(
+  { before, after }: { before: GoldProgress; after: GoldProgress }, stage: Stage, limit: number,
+): GoldRematch | null {
+  const record = after.rivals[stage.id];
+  if (stage.id > limit || record?.last !== 'win' || !record.shuffle || hasCrown(before.rivals[stage.id])) return null;
+  if (crownChance(record)) return { stage, goal: 'crown' };
+  return hasCrown(record) ? nextCrownRun(after, limit) : null;
+}
+
+// 금배지 전에도 이번 캡슐에서 실제로 얻은 스티커의 보상만 센다.
+export function capsuleStickers({ campaign, shiny, rivals }: GoldProgress, capsuleId: number, limit = Infinity): GoldSticker[] {
+  return STAGES.filter(stage => stage.world === capsuleId && stage.id <= limit).map(stage => {
+    const earned = campaign[stage.id] > 0;
+    return { stage, shiny: earned && shiny[stage.id] === true, crowned: earned && hasCrown(rivals[stage.id]) };
+  });
+}
+
+// 앨범과 셔플 결과가 같은 기록을 쓴다. 금배지가 없을 때와 수집을 끝냈을 때를 구분한다.
+export function goldCollection(progress: GoldProgress, capsuleId: number, limit: number): GoldCollection | null {
+  if (!hasGoldBadge(progress.campaign, capsuleId)) return null;
+  const stickers = capsuleStickers(progress, capsuleId, limit);
+  if (stickers.length !== STAGES_PER_CAPSULE) return null;
+  return { stickers, next: goldRematch(stickers, progress.rivals) };
 }
 
 export function isCompleteSet(stickers?: GoldSticker[]) {
@@ -83,7 +133,8 @@ export function goldGoalText(s: Strings, { stage, goal }: GoldRematch, progress:
 }
 
 // 일반전과 셔플은 같은 상대다. 설욕전은 직전에 졌던 방식으로 시작한다.
-export function nextRecord(previous: RivalRecord | undefined, last: LeagueOutcome, shuffle: boolean, order?: string): RivalRecord {
+export function nextRecord(previous: RivalRecord | undefined, last: LeagueOutcome, shuffle: boolean, order?: string,
+  keepCrownSetup = false): RivalRecord {
   const record: RivalRecord = {
     wins: (previous?.wins ?? 0) + Number(last === 'win'),
     draws: (previous?.draws ?? 0) + Number(last === 'draw'),
@@ -93,7 +144,11 @@ export function nextRecord(previous: RivalRecord | undefined, last: LeagueOutcom
     shuffle,
   };
   if (hasCrown(previous) || record.streak >= CROWN_STREAK) record.crowned = true;
-  if (shuffle && last === 'lose' && isShuffleOrder(order)) record.lostOrder = order;
+  if (shuffle && isShuffleOrder(order)) {
+    if (last === 'lose') record.lostOrder = order;
+    if (last === 'draw') record.drawnOrder = order;
+    if (keepCrownSetup && canContinueCrownSetup(previous, record, order, previous?.crownOrder)) record.crownOrder = order;
+  }
   return record;
 }
 
@@ -108,6 +163,8 @@ export function readRivals(saved: Record<string, unknown>) {
       if (hasCrown(r)) record.crowned = true;
       else delete record.crowned;
       if (!r.shuffle || r.last !== 'lose' || !isShuffleOrder(r.lostOrder)) delete record.lostOrder;
+      if (!r.shuffle || r.last !== 'draw' || !isShuffleOrder(r.drawnOrder)) delete record.drawnOrder;
+      if (!r.shuffle || !crownProgress(record) || !(r.losses || r.draws) || !isShuffleOrder(r.crownOrder)) delete record.crownOrder;
       rivals[id] = record;
     }
   }

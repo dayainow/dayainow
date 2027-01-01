@@ -160,7 +160,7 @@ async function check(language) {
       return true;
     }, { timeout: 7000 }, s.league.title);
     await press(s.league.title);
-    await page.waitForFunction(() => location.pathname === '/campaign');
+    await page.waitForFunction(path => location.pathname === path, {}, new URL(base + '/campaign').pathname);
     await see(label);
     await shot('league');
     await press(label, true);
@@ -212,7 +212,7 @@ async function check(language) {
       await see(done);
     }
     await page.goto(base + '/campaign/5?entry=highlight&position=missing');
-    await page.waitForFunction(() => location.pathname === '/highlights');
+    await page.waitForFunction(path => location.pathname === path, {}, new URL(base + '/highlights').pathname);
     await see(done);
     assert.deepEqual(await read(), after);
     if (full) {
@@ -223,7 +223,7 @@ async function check(language) {
       await see(s.campaign.beatBest(6, 5));
       await withFixedMoves(async () => {
         for (const [i, [from, to]] of [[15, 10], [17, 12], [16, 10], [21, 9], [10, 6]].entries()) {
-          await see(s.battle.movesUsed(i) + ' / 5');
+          await see(i === 4 ? s.battle.recordGoal.beat + ' 4 / 5' : s.battle.movesUsed(i) + ' / 5');
           await page.waitForFunction(label => [...document.querySelectorAll('[role="button"]')].some(el =>
             el.innerText.trim() === label && el.getAttribute('aria-disabled') !== 'true'), {}, s.daily.hint);
           await tap(from); await tap(to);
@@ -312,5 +312,8 @@ try {
   const selected = process.argv.slice(3);
   for (const language of selected.length ? selected : Object.keys(dictionaries)) await check(language);
 } finally {
+  const child = browser.process();
   await browser.close();
+  child?.stdout?.destroy();
+  child?.stderr?.destroy();
 }

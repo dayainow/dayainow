@@ -6,10 +6,13 @@ import { track } from '../../src/analytics';
 import { DemoGate } from '../../src/demo/DemoGate';
 import { AVAILABLE_PUZZLES, DEMO_STAGES, FULL_GAME } from '../../src/demo/edition';
 import { warmupNumber } from '../../src/puzzles/practice';
-import { canRematchHighlight, closeRematchTarget, rematchTarget, shuffleBest } from '../../src/puzzles/highlights';
+import { canRematchHighlight, closeRematchTarget, rematchPace, rematchTarget, shuffleBest } from '../../src/puzzles/highlights';
 import { lastStarStage, newBadge, newGoldBadge, opponentFor, stageInCapsule } from '../../src/campaign/league';
-import { goldCollection, goldGoalText, rivalLine, scoreLine, victoryCollection, type GoldRematch } from '../../src/campaign/rivalry';
-import { lastMedalChallenge, medalChallenge, medalMatch } from '../../src/campaign/skins';
+import {
+  CROWN_STREAK, crownProgress, followupCrownRun, goldCollection, goldGoalText, nextCrownRun,
+  rivalLine, scoreLine, victoryCollection, type GoldRematch,
+} from '../../src/campaign/rivalry';
+import { SKINS, followupMedalChallenge, groveDebut, lastMedalChallenge, medalChallenge, medalMatch, medalRetryMatch, nextPhotoMatch, photoRetryMatch } from '../../src/campaign/skins';
 import {
   type RestartMode, type Stage, buildStageBoard, followupStarChallenge, getStage, isStageUnlocked, nextStageId,
   restartStageBoard, restoreStageShuffle, stageStarChallenge, starGoal, starsFor,
@@ -19,6 +22,7 @@ import { ChessBoard } from '../../src/components/ChessBoard';
 import { EvolutionOverlay } from '../../src/components/EvolutionOverlay';
 import { GameControls } from '../../src/components/GameControls';
 import { LeagueVictory, type LeagueWin } from '../../src/components/LeagueVictory';
+import { CrownMeter } from '../../src/components/RivalSticker';
 import { RivalTag, RivalTactics } from '../../src/components/RivalTactics';
 import { ResultModal } from '../../src/components/ResultModal';
 import { ShuffleRetryButton } from '../../src/components/ShuffleRetryButton';
@@ -33,7 +37,7 @@ import { battleEvent } from '../../src/game/commentary';
 import { type GuideStep, captureGuideMove, firstGuideMove, suggestedBlueMove } from '../../src/game/guide';
 import { powerOf } from '../../src/game/material';
 import { type ReviewStart, reviewStartAt, useChessGame } from '../../src/game/useChessGame';
-import { type PracticedFinish, isPracticedPosition, matchedPractice, winningMove } from '../../src/game/review';
+import { type PracticedMove, type ReviewPosition, matchesReviewPosition, matchedPractice, practiceReplay, replayedMove, winningMove } from '../../src/game/review';
 import { useStrings } from '../../src/i18n/LanguageProvider';
 import { type Progress, loadLatestProgress, recordGuideDone, recordLeagueResult, recordStat } from '../../src/storage/progress';
 import { requestReviewLater } from '../../src/review';
@@ -41,7 +45,8 @@ import { palette } from '../../src/theme';
 import { DialogBox } from '../../src/ui/DialogBox';
 import { GameButton } from '../../src/ui/GameButton';
 import { MascotFace } from '../../src/ui/MascotFace';
-import { SkinContext, usePieceSkin } from '../../src/ui/PieceImage';
+import { PieceImage, SkinContext, usePieceSkin } from '../../src/ui/PieceImage';
+import { useSkinEquipment, type SkinEquipment } from '../../src/ui/useSkinEquipment';
 import { TeamPanel } from '../../src/ui/TeamPanel';
 import { useDelayedFlag } from '../../src/ui/useDelayedFlag';
 import { Text } from '../../src/ui/Text';
@@ -49,7 +54,10 @@ import { Text } from '../../src/ui/Text';
 const EVOLVE_DELAY = 420; // 기물이 끝 줄에 미끄러져 도착한 뒤 진화 연출 시작
 const RESULT_DELAY_MS = 1100; // 체크메이트 도장을 보고 나서 결과 창
 const isRecordEntry = (entry?: string) => entry === 'best' || entry === 'best-next' || entry === 'gold';
-const isMedalEntry = (entry?: string) => entry === 'medal' || entry === 'medal-challenge';
+const isMedalRematch = (entry?: string) => entry === 'medal' || entry === 'photo-retry' || entry === 'photo-record';
+const isMedalChallenge = (entry?: string) => entry === 'medal-challenge' || entry === 'medal-retry';
+const isMedalEntry = (entry?: string) => isMedalRematch(entry) || isMedalChallenge(entry);
+const isCrownEntry = (entry?: string) => entry === 'crown' || entry === 'crown-next';
 const stageLimit = FULL_GAME ? Infinity : DEMO_STAGES;
 
 export default function StageRoute() {
@@ -71,6 +79,7 @@ type BattleProps = { stage: Stage; quickStart: boolean; entry?: string };
 
 function StagePlay({ medalSkin, position, ...props }: BattleProps & { medalSkin?: string; position?: string }) {
   const { stage, entry } = props;
+  const equipment = useSkinEquipment();
   const [progress, setProgress] = useState<Progress | null>(null);
   useEffect(() => {
     loadLatestProgress().then(setProgress);
@@ -86,42 +95,52 @@ function StagePlay({ medalSkin, position, ...props }: BattleProps & { medalSkin?
   if (entry === 'gold') {
     if (lastStarStage(progress.campaign, stage.world)?.id !== stage.id) return <Redirect href="/campaign" />;
   } else if (isRecordEntry(entry) && !progress.bestMoves[stage.id]) return <Redirect href="/campaign" />;
-  if ((entry === 'album' || entry === 'revenge') && !(progress.campaign[stage.id] > 0)) return <Redirect href="/campaign" />;
-  if (entry === 'revenge') {
-    // 저장된 패배가 사라진 예전 링크로 다른 판을 시작하지 않는다.
-    const restored = restoreStageShuffle(stage, progress.rivals[stage.id]?.lostOrder);
+  const replay = entry === 'revenge' || entry === 'tiebreak' || entry === 'crown-retry';
+  if ((entry === 'album' || replay) && !(progress.campaign[stage.id] > 0)) return <Redirect href="/campaign" />;
+  if (replay) {
+    // 직전 결과가 바뀌었다면 예전 링크로 다른 판을 시작하지 않는다.
+    const rival = progress.rivals[stage.id];
+    const order = entry === 'revenge' ? rival?.lostOrder : entry === 'tiebreak' ? rival?.drawnOrder : rival?.crownOrder;
+    const restored = restoreStageShuffle(stage, order);
     return restored ? <Battle {...props} progress={progress} restored={restored} /> : <Redirect href="/campaign" />;
   }
-  const pick = entry === 'album' || entry === 'album-next' ? goldCollection(progress, stage.world, stageLimit)?.next : null;
+  const pick = isCrownEntry(entry) ? nextCrownRun(progress, stageLimit)
+    : entry === 'album' || entry === 'album-next' ? goldCollection(progress, stage.world, stageLimit)?.next : null;
   const collectionGoal = pick?.stage.id === stage.id ? pick : undefined;
-  if (entry === 'album-next' && !collectionGoal) return <Redirect href="/campaign" />;
+  if ((entry === 'album-next' || isCrownEntry(entry)) && !collectionGoal) return <Redirect href="/campaign" />;
   if (isMedalEntry(entry)) {
-    const match = entry === 'medal' ? medalMatch(progress, medalSkin, stageLimit)
+    const retry = entry === 'photo-retry' ? photoRetryMatch(progress, stageLimit)
+      : entry === 'medal-retry' ? medalRetryMatch(progress, stageLimit) : null;
+    const match = entry === 'photo-retry' || entry === 'medal-retry' ? retry : isMedalRematch(entry) ? medalMatch(progress, medalSkin, stageLimit)
       : medalChallenge(progress, medalSkin, stageLimit);
-    if (!match || match.stage.id !== stage.id) return <Redirect href="/skins" />;
-    // 메달 도전과 재대결에서만 선택한 스킨을 쓴다. 다음 리그 대국은 원래 착용 상태로 돌아간다.
+    if (!match || match.skin !== medalSkin || match.stage.id !== stage.id) return <Redirect href="/skins" />;
+    const order = entry === 'photo-record' ? progress.photoRecords[match.skin]?.order : retry?.order;
+    const restored = order ? restoreStageShuffle(stage, order) : null;
+    if ((retry || entry === 'photo-record') && !restored) return <Redirect href="/skins" />;
+    // 직접 착용하기 전까지는 메달 도전과 재대결에서만 선택한 스킨을 쓴다.
     return (
       <SkinContext.Provider value={{ skin: match.skin, setSkin: () => {} }}>
-        <Battle {...props} progress={progress} />
+        <Battle {...props} progress={progress} equipment={equipment} restored={restored ?? undefined} />
       </SkinContext.Provider>
     );
   }
-  return <Battle {...props} progress={progress} collectionGoal={collectionGoal} />;
+  const restored = isCrownEntry(entry) ? restoreStageShuffle(stage, progress.rivals[stage.id]?.crownOrder) : null;
+  return <Battle {...props} progress={progress} collectionGoal={collectionGoal} restored={restored ?? undefined} />;
 }
 
-function Battle({ stage, quickStart, entry, progress, collectionGoal, restored, puzzleStart = false }: BattleProps & {
+function Battle({ stage, quickStart, entry, progress, collectionGoal, restored, equipment, puzzleStart = false }: BattleProps & {
   progress: Progress; collectionGoal?: GoldRematch; restored?: ReturnType<typeof buildStageBoard>;
-  puzzleStart?: boolean;
+  puzzleStart?: boolean; equipment?: SkinEquipment;
 }) {
   const strings = useStrings();
   const { width, height } = useWindowDimensions();
   const compact = height < 660 || width < 360;
   const column = [styles.column, compact && styles.compactColumn];
-  const [shuffle, setShuffle] = useState(!!restored || entry === 'album' || entry === 'album-next' || isMedalEntry(entry));
+  const [shuffle, setShuffle] = useState(!!restored || !!collectionGoal || entry === 'album' || isMedalEntry(entry));
   const [initialBoard] = useState(() => restored ?? buildStageBoard(stage, shuffle));
   // 앨범에서 처음 시작한 판은 제외하고, 승리 화면에서 다른 상대에게 둔 첫 수만 센다.
   const followup = useRef<'next' | 'shuffle' | 'retry' | undefined>(
-    entry === 'next' || entry === 'best-next' || entry === 'album-next' ? 'next' : undefined);
+    entry === 'next' || entry === 'best-next' || entry === 'album-next' || entry === 'crown-next' ? 'next' : undefined);
   const game = useChessGame({ initialBoard, ai: stage.ai });
   // 같은 화면에서 여러 번 섞어도 이번 판의 첫 수 직전 배치를 사용한다.
   const openingBoard = game.history[0]?.board ?? game.board;
@@ -129,7 +148,10 @@ function Battle({ stage, quickStart, entry, progress, collectionGoal, restored, 
   const [latest, setLatest] = useState(progress);
   const record = latest.rivals[stage.id];
   const [puzzleRun, setPuzzleRun] = useState(puzzleStart);
-  const [practiced, setPracticed] = useState<PracticedFinish>();
+  const [continuedOrder, setContinuedOrder] = useState(
+    restored && (isCrownEntry(entry) || entry === 'crown-retry') ? record?.crownOrder : undefined);
+  const [retryPoint, setRetryPoint] = useState<ReviewPosition | PracticedMove>();
+  const practiced = retryPoint && 'move' in retryPoint ? retryPoint : undefined;
   const [fromReview, setFromReview] = useState(false);
   const [practiceStart, setPracticeStart] = useState<ReviewStart | null>(null);
   const shufflePractice = shuffle && fromReview;
@@ -161,19 +183,43 @@ function Battle({ stage, quickStart, entry, progress, collectionGoal, restored, 
   const nextId = isMedalEntry(entry) ? nextStageId(progress.campaign) : stage.id + 1;
   const nextStage = nextId ? getStage(nextId) : undefined;
   const won = game.result?.winner === 'w';
-  const bestForBoard = (saved: Progress) => shuffle
-    ? shuffleBest(saved.highlights, stage.id, backRankOrder(openingBoard)) : saved.bestMoves[stage.id];
-  const best = puzzleRun && !fromReview && !undos && !hints && !game.isGameOver ? bestForBoard(latest) : undefined;
-  const target = best !== undefined ? rematchTarget(best) : undefined;
+  const order = shuffle ? backRankOrder(openingBoard) : '';
+  const photoRun = isMedalRematch(entry) && shuffle && (win?.before ?? latest).photoStars.length === SKINS.length
+    && (!latest.photoRecords[skin] || latest.photoRecords[skin].order === order);
+  const recordRun = puzzleRun || photoRun;
+  const bestForBoard = (saved: Progress) => photoRun ? saved.photoRecords[skin]?.best
+    : shuffle ? shuffleBest(saved.highlights, stage.id, order) : saved.bestMoves[stage.id];
+  const best = recordRun && !fromReview && !undos && !hints && !game.isGameOver ? bestForBoard(latest) : undefined;
+  // 힌트와 무르기를 써도 연승은 이어진다. 복기 연습은 연승에 포함하지 않는다.
+  const streak = fromReview || game.isGameOver ? 0 : crownProgress(record);
+  const pace = rematchPace(best, game.blueMoves);
+  const cue = game.canPlayerMove && pace?.cue;
+  const moveCount = strings.battle.movesUsed(game.blueMoves) + (pace ? ' / ' + pace.limit : '');
+  const recordBadge = cue && (
+    <View accessible accessibilityLiveRegion="polite"
+      accessibilityLabel={[strings.side.w, strings.battle.recordGoal[cue], moveCount].join(' · ')}
+      style={[styles.goal, cue === 'beat' ? styles.lastChance : styles.earned]}>
+      <Text style={[styles.goalText, compact && styles.smallGoal, cue === 'beat' && styles.lastChanceText]}>
+        {strings.battle.recordGoal[cue]} {game.blueMoves} / {pace.limit}
+      </Text>
+    </View>
+  );
   // 마지막 기회에 이긴 판은 다음 목표로 넘어가지 않고 결과 창과 같은 별을 표시한다.
   const goal = shuffle || game.isGameOver ? null : starGoal(stage, game.blueMoves, undos + hints);
+  // 좁은 화면에서 두 목표가 나란히 뜨면 팀 이름 자리도 쓴다. 팀 기물과 전력은 그대로 둔다.
+  const compactTeam = width < 420 && (!shuffle || recordRun);
+  const teamName = compactTeam && goal && recordBadge ? undefined : compactTeam ? strings.side.w : strings.battle.me;
   const earnedStars = !shuffle && game.isGameOver && game.result?.winner === 'w'
     ? starsFor(stage, game.result.blueMoves, undos + hints) : 0;
   const starPar = earnedStars === 2 && !fromReview && undos + hints === 0
     && game.blueMoves === stage.par + 1 && win?.after.campaign[stage.id] === 2 ? stage.par : undefined;
-  const recordTarget = win && puzzleRun && !fromReview && won
-    ? closeRematchTarget(bestForBoard(win.before), game.blueMoves, undos + hints > 0) : undefined;
-  const review = useReview(game, { drillOnLoss: !fromReview, starPar, recordTarget });
+  // 한 수 차이 문구는 기존 목표로 판단한다. 금별 사진에서는 더 늦게 이겼어도 다음 목표를 연습한다.
+  const helped = undos + hints > 0;
+  const recordWin = win && recordRun && !fromReview && won ? win : undefined;
+  const recordTarget = recordWin && closeRematchTarget(bestForBoard(recordWin.before), game.blueMoves, helped);
+  const photoBest = recordWin && photoRun && !helped ? bestForBoard(recordWin.after) : undefined;
+  const drillTarget = photoBest ? rematchTarget(photoBest) : recordTarget;
+  const review = useReview(game, { drillOnLoss: !fromReview, starPar, recordTarget: drillTarget });
   const resultReady = useDelayedFlag(game.isGameOver, RESULT_DELAY_MS) && game.isGameOver;
 
   useEffect(() => {
@@ -205,7 +251,11 @@ function Battle({ stage, quickStart, entry, progress, collectionGoal, restored, 
     track('stage_end', { stage: stage.id, shuffle, result: outcome, moves: game.result.blueMoves, stars: earnedStars, undos, revenge });
     let active = true;
     recordLeagueResult(stage.id, {
-      outcome, stars: earnedStars, shuffle, fromReview, skin, moves: game.result.blueMoves, helped: undos + hints > 0,
+      outcome, stars: earnedStars, shuffle, fromReview, skin, moves: game.result.blueMoves, helped,
+      medalRematch: isMedalRematch(entry),
+      medalChallenge: isMedalChallenge(entry),
+      // 새 셔플이 우연히 같은 순서여도 왕관 배치를 선택한 것으로 보지 않는다.
+      keepCrownSetup: shuffle && !recordRun && !isMedalEntry(entry) && (record?.last !== 'win' || continuedOrder === order),
       openingOrder: shuffle ? backRankOrder(openingBoard) : undefined,
       finish: winningMove(game), practiced,
     }).then(saved => {
@@ -293,10 +343,14 @@ function Battle({ stage, quickStart, entry, progress, collectionGoal, restored, 
   };
 
   // 처음부터 다시: 무르기 횟수, 지난 판 결과(별·배지), 대기 중인 연출·소리도 새로
-  const restart = (mode: RestartMode = 'same', options?: { fromPuzzle?: boolean; practiced?: PracticedFinish }) => {
+  const restart = (mode: RestartMode = 'same', options?: { fromPuzzle?: boolean; practiced?: PracticedMove }) => {
     const mix = mode === 'same' ? shuffle : mode === 'shuffle';
-    setPuzzleRun(!!options?.fromPuzzle || (puzzleRun && mode !== 'shuffle' && mix === shuffle));
-    setPracticed(options?.practiced);
+    if (mode !== 'same' || options?.fromPuzzle) setContinuedOrder(undefined);
+    const sameSetup = mode !== 'shuffle' && mix === shuffle;
+    setPuzzleRun(!!options?.fromPuzzle || (puzzleRun && sameSetup));
+    // 연습에서 맞힌 수가 수순에 남아 있으면 같은 배치의 첫 실전까지 기억한다.
+    const solved = fromReview && sameSetup && replayedMove(practiced, game) ? practiced : undefined;
+    setRetryPoint(solved ?? (mode === 'same' ? options?.practiced ?? review.lossPoint : undefined));
     followup.current = game.isGameOver && won && !shufflePractice ? (mix ? 'shuffle' : 'retry') : undefined;
     setShuffle(mix);
     setFromReview(false);
@@ -321,7 +375,8 @@ function Battle({ stage, quickStart, entry, progress, collectionGoal, restored, 
 
   const resumeReview = (start: ReviewStart, { solution, hint }: { solution?: Move; hint?: Move } = {}) => {
     if (!game.retryFrom(start)) return;
-    setPracticed(undefined);
+    // 복기에서 본 추천 수는 제외하고 한 수 연습에서 맞힌 답만 남긴다.
+    setRetryPoint(solution && review.lossPoint ? { ...review.lossPoint, move: solution } : undefined);
     if (shuffle) setPracticeStart(start);
     pendingSolution.current = solution ?? null;
     setFromReview(true);
@@ -393,16 +448,31 @@ function Battle({ stage, quickStart, entry, progress, collectionGoal, restored, 
       : strings.stickers.nextStar(pick.target, pick.stars);
     opening = goalText + '\n' + strings.stickers.noHelp;
   }
-  if (best !== undefined && target !== undefined && !game.lastMove) {
+  if (photoRun && !latest.photoRecords[skin] && !fromReview && !game.lastMove && !hints && !undos) {
+    opening = strings.skins.photoRecord + '\n' + strings.stickers.noHelp;
+  }
+  if (best !== undefined && !game.lastMove) {
+    const target = rematchTarget(best);
     opening = (target < best ? strings.campaign.beatBest(best, target) : strings.campaign.retryBest(best))
       + '\n' + strings.stickers.noHelp;
   }
-  const familiar = revenge && practiced && game.canPlayerMove && !undos && !hints &&
-    isPracticedPosition(practiced, game.board, game.blueMoves + 1);
+  // 바로 끝나지 않는 수는 다음 내 수를 두기 전까지만 표시한다. 체크와 응수 대사는 가리지 않는다.
+  const repeatedPiece = !fromReview && !helped && !game.isGameOver && practiced?.moveNumber === game.blueMoves
+    ? replayedMove(practiced, game) : null;
+  const atRetryPoint = !fromReview && (revenge || practiced) && retryPoint && game.canPlayerMove && !undos && !hints &&
+    matchesReviewPosition(retryPoint, game.board, game.blueMoves + 1);
+  const reminder = atRetryPoint && !game.checkedKing && game.drawRemaining > 8
+    ? practiced ? strings.review.familiar : strings.review.retryPoint
+    : null;
+  // 동률 기회를 넘긴 직후 한 차례만 안내한다. 체크와 무승부 경고, 기물 변화는 그대로 알린다.
+  const crownReminder = streak === CROWN_STREAK - 1 && game.blueMoves === best && game.canPlayerMove &&
+    !game.checkedKing && game.drawRemaining > 8 && !game.lastCaptured && !game.lastPromoted
+    ? strings.rivalry.crownStillOn : null;
   const commentary = game.isGameOver
     ? game.result?.drawReason ? strings.endings[game.result.drawReason] : line
-    : familiar ? strings.review.familiar
     : game.drawRemaining <= 8 ? strings.endings.warning(game.drawRemaining, game.drawCanReset) : line;
+  const earlierMove = win && !fromReview && win.before.rivals[stage.id]?.last === 'lose'
+    ? practiceReplay(practiced, game, helped) : undefined;
   const drill = review.drill;
   const compactResult = compact && (!!drill || shuffle);
   // 별 둘을 새로 따면서 별 셋을 한 수 차로 놓쳤다면 방금 판의 연습을 우선한다.
@@ -411,7 +481,19 @@ function Battle({ stage, quickStart, entry, progress, collectionGoal, restored, 
   // 메달 재대결도 수집을 완성할 수 있지만 임시 스킨으로 다른 상대를 추천하지 않는다.
   const collection = win && !fromReview
     ? victoryCollection(win, stage.world, stageLimit, shuffle && !isMedalEntry(entry)) : null;
-  const lastMedal = win && !fromReview && lastMedalChallenge(win.after, stageLimit);
+  const crownRun = win && !fromReview && shuffle && isCrownEntry(entry) ? followupCrownRun(win, stage, stageLimit) : null;
+  const continueCrown = win && !fromReview && shuffle && win.after.rivals[stage.id]?.crownOrder === order;
+  const medalOffer = win && !fromReview ? lastMedalChallenge(win.after, stageLimit) ??
+    (isMedalChallenge(entry) ? followupMedalChallenge(win, skin, stageLimit) : null) : null;
+  const debut = win && shuffle && !fromReview && !medalOffer && !isMedalEntry(entry) && !recordRun
+    ? groveDebut(win, stageLimit) : null;
+  const challengeOffer = (match: ReturnType<typeof medalChallenge>) => match ? {
+    skin: match.skin, opponent: match.stage.id, play: () => router.replace({
+      pathname: '/campaign/[stage]', params: { stage: match.stage.id, entry: 'medal-challenge', skin: match.skin },
+    }),
+  } : undefined;
+  const photoOffer = win && win.after.photoStars.length > win.before.photoStars.length
+    ? nextPhotoMatch(win.after, stageLimit) : null;
   const reviewLink = { label: strings.review.open, onPress: review.open };
   const stageList = { label: strings.campaign.list, onPress: () => router.dismissTo('/campaign') };
   const warmup = {
@@ -460,22 +542,29 @@ function Battle({ stage, quickStart, entry, progress, collectionGoal, restored, 
           compact={compact}
           side="w"
           avatar="wK"
-          name={!shuffle && width < 420 ? strings.side.w : strings.battle.me}
-          detail={strings.battle.movesUsed(game.blueMoves) + (target && game.blueMoves <= target ? ' / ' + target : '')}
-          tag={goal || earnedStars > 0 ? (
+          name={teamName}
+          detail={recordBadge ? undefined : moveCount}
+          powerTag={streak > 0 ? <CrownMeter streak={streak} /> : repeatedPiece ? (
+            <View accessible accessibilityLiveRegion="polite" accessibilityLabel={strings.review.repeatedMove} style={styles.repeated}>
+              <PieceImage piece={repeatedPiece} size={16} />
+              <Text style={styles.repeatedText}>✓ {strings.review.repeatedMove}</Text>
+            </View>
+          ) : undefined}
+          tag={goal || earnedStars > 0 ? (<>
+            {recordBadge}
             <View accessible accessibilityLabel={goal ? strings.battle.goalHint(goal.stars, goal.remaining) : undefined}
               style={[styles.goal, goal?.remaining === 1 && styles.lastChance, !goal && styles.earned]}>
               <Text style={[styles.goalText, compact && styles.smallGoal, goal?.remaining === 1 && styles.lastChanceText]}>
                 {goal ? strings.battle.goal(goal.stars, goal.remaining) : '★'.repeat(earnedStars)}
               </Text>
             </View>
-          ) : undefined}
+          </>) : recordBadge || undefined}
           power={powerOf(game.board, 'w')}
           maxPower={maxPower.w}
           active={game.turn === 'w' && !game.isGameOver}
         />
         <DialogBox compact={compact} text={hint ? (hintSelected ? strings.campaign.hintTarget : strings.campaign.hintPiece)
-          : notice ?? guideText ?? opening ?? commentary} />
+          : notice ?? guideText ?? reminder ?? opening ?? crownReminder ?? commentary} />
         <GameControls
           hint={{
             label: shuffle ? strings.daily.hint : strings.campaign.hint,
@@ -519,27 +608,34 @@ function Battle({ stage, quickStart, entry, progress, collectionGoal, restored, 
         <LeagueVictory
           visible={resultReady && !evolving && !hideResult && !review.hideResult}
           stage={stage} next={nextStage} demoEnd={!!nextStage && nextStage.id > DEMO_STAGES && !FULL_GAME}
-          nextSkin={isMedalEntry(entry) ? progress.pieceSkin : undefined}
-          win={win} stars={earnedStars} moves={game.result?.blueMoves ?? 0} helped={undos + hints > 0}
-          practicedPiece={matchedPractice(practiced, winningMove(game), game.blueMoves, fromReview || undos + hints > 0)}
-          rematch={puzzleRun && !fromReview ? {
+          equipment={equipment}
+          win={win} stars={earnedStars} moves={game.result?.blueMoves ?? 0} helped={helped}
+          practiceTurn={earlierMove?.moveNumber}
+          practicedPiece={matchedPractice(practiced, winningMove(game), game.blueMoves, fromReview || helped)}
+          rematch={recordRun && !fromReview ? {
+            photoRun,
             previous: bestForBoard(win.before), best: bestForBoard(win.after), onRetry: () => restart(),
             target: recordTarget, practice: drill?.kind === 'record' ? drill.open : undefined,
           } : undefined}
           shuffle={shuffle} fromReview={fromReview} onShuffle={() => restart('shuffle')} onRetry={() => restart('league')}
           onSkins={(preview, photo) => router.replace({ pathname: '/skins', params: { preview, ...(photo && { photo: '1' }) } })}
-          lastMedal={lastMedal ? { skin: lastMedal.skin, play: () => router.replace({
-            pathname: '/campaign/[stage]', params: { stage: lastMedal.stage.id, entry: 'medal-challenge', skin: lastMedal.skin },
+          medalOffer={challengeOffer(medalOffer)} groveOffer={challengeOffer(debut)}
+          photoOffer={photoOffer ? { skin: photoOffer.skin, opponent: photoOffer.stage.id, play: () => router.replace({
+            pathname: '/campaign/[stage]', params: { stage: photoOffer.stage.id, entry: 'medal', skin: photoOffer.skin },
           }) } : undefined}
           onStarDrill={drill?.kind === 'star' ? drill.open : undefined} onReview={review.open} onFinish={review.openFinish}
           onShare={openShare} onAlbum={() => router.dismissTo('/campaign')}
           nextChallenge={nextPick ? { pick: nextPick, onPress: () => router.replace({
             pathname: '/campaign/[stage]', params: { stage: nextPick.stage.id, entry: 'best-next' },
           }) } : undefined}
-          collection={collection}
+          collection={collection} crownRun={crownRun}
+          onContinueCrown={continueCrown ? () => {
+            setContinuedOrder(order);
+            restart();
+          } : undefined}
           onCollect={id => {
             if (id === stage.id) restart('shuffle');
-            else router.replace({ pathname: '/campaign/[stage]', params: { stage: id, entry: 'album-next' } });
+            else router.replace({ pathname: '/campaign/[stage]', params: { stage: id, entry: crownRun ? 'crown-next' : 'album-next' } });
           }}
           onNext={() => {
             if (!nextStage) return;
@@ -577,7 +673,7 @@ function Battle({ stage, quickStart, entry, progress, collectionGoal, restored, 
       ) : null}
 
       {review.data?.finish ? (
-        <WinningMove {...review.data.finish} after={review.data.finalBoard} onClose={review.close}
+        <WinningMove {...review.data.finish} practice={earlierMove} after={review.data.finalBoard} onClose={review.close}
           highlight={win?.after.highlights[0]} onRematch={() => restart('same', { fromPuzzle: true })}
           onProgress={updated => setWin(current => current && ({
             ...current, after: { ...current.after, highlights: current.after.highlights.map(item =>
@@ -620,6 +716,8 @@ const styles = StyleSheet.create({
   lastChance: { backgroundColor: palette.ink },
   lastChanceText: { color: palette.sun },
   earned: { backgroundColor: palette.mint },
+  repeated: { flexDirection: 'row', alignItems: 'center', gap: 3, borderRadius: 8, paddingHorizontal: 5, backgroundColor: palette.mint },
+  repeatedText: { fontSize: 12, lineHeight: 15 },
   outcome: { marginTop: 8, gap: 8 },
   record: { fontSize: 16, textAlign: 'center', color: palette.ink },
   container: { flex: 1, backgroundColor: palette.bg, alignItems: 'center', justifyContent: 'center', paddingTop: 6, paddingBottom: 16 },

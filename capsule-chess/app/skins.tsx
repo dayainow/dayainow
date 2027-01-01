@@ -4,18 +4,19 @@ import { Image, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } f
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { track } from '../src/analytics';
 import { opponentFor } from '../src/campaign/league';
-import { SKINS, type PieceSkin, hasGrove, hasMedalPhoto, lastMedalChallenge, medalChallenge, medalMatch, skinMatch } from '../src/campaign/skins';
+import { SKINS, type PieceSkin, hasGrove, hasMedalPhoto, lastMedalChallenge, medalChallenge, medalMatch, medalRetryMatch, skinMatch } from '../src/campaign/skins';
 import { MiniBoard } from '../src/components/MiniBoard';
-import { ShareCardModal } from '../src/components/ShareCard';
+import { MedalPhotoModal } from '../src/components/MedalPhotoModal';
+import { ShuffleRank, rankNames } from '../src/components/ShuffleRetryButton';
 import { DEMO_STAGES, FULL_GAME } from '../src/demo/edition';
 import { INITIAL_BOARD } from '../src/engine/chessEngine';
-import { feedback } from '../src/feedback/feedback';
 import { useStrings } from '../src/i18n/LanguageProvider';
-import { type Progress, equipSkin, loadLatestProgress } from '../src/storage/progress';
+import { type Progress, loadLatestProgress } from '../src/storage/progress';
 import { palette } from '../src/theme';
 import { GameButton } from '../src/ui/GameButton';
 import { Panel } from '../src/ui/Panel';
-import { PieceImage, usePieceSkin } from '../src/ui/PieceImage';
+import { PieceImage } from '../src/ui/PieceImage';
+import { useSkinEquipment } from '../src/ui/useSkinEquipment';
 import { SkinMedal } from '../src/ui/SkinMedal';
 import { Alive } from '../src/ui/Alive';
 import { skinScene } from '../src/ui/skinScenes';
@@ -30,19 +31,22 @@ const colors: Record<PieceSkin, string> = {
 
 export default function SkinsScreen() {
   const s = useStrings();
-  const { skin, setSkin } = usePieceSkin();
+  const { skin, equip, saving, failed } = useSkinEquipment();
   const { preview, photo } = useLocalSearchParams<{ preview?: string; photo?: string }>();
   const [showPhoto, setShowPhoto] = useState(photo === '1');
   const [choice, select] = useState<PieceSkin | undefined>(SKINS.find(id => id === preview));
   const [type, setType] = useState<typeof TYPES[number]>('K');
   const [board, setBoard] = useState(false);
   const [progress, setProgress] = useState<Progress | null>(null);
-  const [saving, setSaving] = useState(false);
   const medals = Object.keys(progress?.skinFirstWins ?? {}).length;
   const complete = !!progress && hasMedalPhoto(progress);
   const limit = FULL_GAME ? undefined : DEMO_STAGES;
   const last = progress && medals === SKINS.length - 1 ? lastMedalChallenge(progress, limit) : null;
-  const selected = choice ?? last?.skin ?? (skin === 'classic' ? 'dragon' : skin);
+  const pending = progress && medalRetryMatch(progress, limit);
+  const selected = choice ?? pending?.skin ?? last?.skin ?? (skin === 'classic' ? 'dragon' : skin);
+  const retry = pending?.skin === selected ? pending : null;
+  const retryRival = retry ? s.league.opponents[opponentFor(retry.stage).index] : '';
+  const retryTitle = retry ? (retry.draw ? s.rivalry.decider : s.rivalry.revenge) + ' · ' + retryRival : '';
   const finale = last?.skin === selected;
   const firstWin = progress?.skinFirstWins[selected];
   const rematch = finale ? last : progress && (firstWin ? medalMatch : medalChallenge)(progress, selected, limit);
@@ -56,24 +60,27 @@ export default function SkinsScreen() {
   };
   const startMedalMatch = () => {
     if (!rematch) return;
-    if (showPhoto) closePhoto();
     router.push({ pathname: '/campaign/[stage]',
       params: { stage: rematch.stage.id, entry: firstWin ? 'medal' : 'medal-challenge', skin: rematch.skin } });
   };
   const { width, height } = useWindowDimensions();
   const reduced = useReducedMotion();
   const desktop = width >= 840;
-  const compact = height < (desktop ? 680 : 820);
-  const short = !desktop && height < 730;
-  const smallCase = !desktop && height < 620 && (medals > 0 || !!rematch);
+  // 세로로 쌓는 화면에서는 재도전 버튼과 간격을 뺀 높이로 전시 크기를 고른다.
+  const availableHeight = !desktop && retry ? height - 54 : height;
+  const compact = availableHeight < (desktop ? 680 : 820);
+  const short = !desktop && availableHeight < 730;
+  const smallCase = !desktop && availableHeight < 620 && (medals > 0 || !!rematch);
+  const smallRetry = smallCase && !!retry;
   const dock = !desktop && (compact || width >= 420);
   const wide = desktop ? 462 : Math.min(width - (compact ? 20 : 28), 460);
   // 고정 버튼 위로 두 줄짜리 스킨 이름도 보이도록 작은 화면에서는 전시 공간을 줄인다.
-  const pairLimit = smallCase ? 112 : height < 620 ? Math.max(112, height * 0.21) : height * 0.24;
+  const pairLimit = smallRetry ? Math.max(78, availableHeight - 476)
+    : smallCase ? 112 : height < 620 ? Math.max(112, height * 0.21) : availableHeight * 0.24;
   const pairHeight = Math.round(Math.min((wide - 6) * 0.6, dock ? pairLimit : wide));
-  const hero = Math.round(pairHeight * 0.64);
+  const hero = Math.round(pairHeight * (smallRetry && pairHeight < 110 ? 0.58 : 0.64));
   const buttonSize = short ? 'sm' : 'md';
-  const cardSize = desktop ? 89 : smallCase ? 32 : height < 620 ? 36 : short ? 45 : compact ? 54 : 65;
+  const cardSize = desktop ? 89 : height < 620 ? (smallCase ? 32 : 36) : short ? 45 : compact ? 54 : 65;
   const icon = Math.floor((wide - 43) / 6);
   const scene = skinScene(selected);
   const unlocked = !!progress && hasGrove(progress);
@@ -101,18 +108,6 @@ export default function SkinsScreen() {
     if (ready) track('skin_preview', { skin: selected });
   }, [ready, selected]);
 
-  const equip = async () => {
-    setSaving(true);
-    try {
-      const saved = await equipSkin(selected);
-      if (saved === selected) track('skin_equip', { skin: saved });
-      setSkin(saved);
-      feedback.select();
-    } finally {
-      setSaving(false);
-    }
-  };
-
   const actions = !progress ? null : equipped && !locked && match && rival ? (
     <View style={styles.action}>
       <View style={styles.opponent}>
@@ -131,7 +126,7 @@ export default function SkinsScreen() {
   ) : (
     <View style={styles.action}>
       <Text style={[styles.note, short && styles.smallNote]} accessibilityLiveRegion="polite">
-        {locked ? s.skins.locked : scene ? s.skins.bundle : s.skins.info}
+        {locked ? s.skins.locked : failed === selected ? s.review.pinFailed : scene ? s.skins.bundle : s.skins.info}
       </Text>
       {locked ? (
         <GameButton size={buttonSize} label={(canShuffle ? s.stickers.rematch : s.league.title) + ' ›'} variant="white"
@@ -139,7 +134,7 @@ export default function SkinsScreen() {
             ? router.push({ pathname: '/campaign/[stage]', params: { stage: 1, entry: 'album' } })
             : router.push('/campaign/1')} />
       ) : (
-        <GameButton size={buttonSize} label={s.skins.use} disabled={saving} onPress={equip} />
+        <GameButton size={buttonSize} style={styles.equip} label={s.skins.use} disabled={saving} onPress={() => equip(selected)} />
       )}
     </View>
   );
@@ -179,7 +174,7 @@ export default function SkinsScreen() {
             </Text>
           </View>
           {!board && (
-            <View style={styles.tray}>
+            <View style={[styles.tray, smallRetry && styles.tightTray]}>
               {TYPES.map(id => (
                 <Pressable key={id} accessibilityRole="button" accessibilityLabel={s.pieces[id]}
                   accessibilityState={{ selected: type === id }} onPress={() => setType(id)}
@@ -203,6 +198,19 @@ export default function SkinsScreen() {
         </Panel>
 
         <View style={[styles.catalog, short && styles.tightCatalog, { width: desktop ? Math.min(424, width - wide - 60) : wide }]}>
+          {retry && (
+            <Pressable accessibilityRole="button" accessibilityLabel={[s.skins.names[selected], retryTitle, s.stickers.sameSetup].join(' · ')}
+              accessibilityHint={rankNames(s, retry.order)} disabled={saving}
+              style={({ pressed }) => [styles.rematch, styles.retry, pressed && styles.pressed]}
+              onPress={() => router.push({ pathname: '/campaign/[stage]',
+                params: { stage: retry.stage.id, entry: 'medal-retry', skin: retry.skin } })}>
+              <ShuffleRank small order={retry.order} skin={selected} />
+              <View style={styles.rematchText}>
+                <Text style={[styles.rematchTitle, short && styles.smallNote]}>{smallRetry ? retryRival : retryTitle}</Text>
+                <Text style={[styles.rematchLink, short && styles.smallNote]}>{s.stickers.sameSetup} ›</Text>
+              </View>
+            </Pressable>
+          )}
           <View style={styles.medalBar}>
             {rematch ? (
               <Pressable accessibilityRole="button" accessibilityLabel={finale ? finalLabel : firstWin ? rematchLabel : medalTitle + ' · ' + rematchLabel}
@@ -210,7 +218,7 @@ export default function SkinsScreen() {
                   : firstWin ? medalTitle + ' · ' + s.stickers.rematch : s.stickers.rematch}
                 disabled={saving} style={({ pressed }) => [styles.medalRow, styles.rematch, !firstWin && styles.challenge, pressed && styles.pressed]}
                 onPress={startMedalMatch}>
-                {!(complete && smallCase) && <PieceImage skin={selected} piece={opponentFor(rematch.stage).avatar} size={short ? 32 : 40} />}
+                {!((complete || retry) && smallCase) && <PieceImage skin={selected} piece={opponentFor(rematch.stage).avatar} size={short ? 32 : 40} />}
                 <View style={styles.rematchText}>
                   <Text style={[styles.rematchTitle, short && styles.smallNote]}>{finale ? s.skins.oneWinToPhoto : medalTitle}</Text>
                   <Text style={[styles.rematchLink, short && styles.smallNote]}>
@@ -237,7 +245,7 @@ export default function SkinsScreen() {
               </Pressable>
             )}
           </View>
-          <View style={[styles.grid, smallCase && styles.tightCatalog]}>
+          <View style={[styles.grid, smallCase && styles.tightGrid]}>
             {SKINS.map(id => {
               const active = selected === id;
               const beaten = progress?.skinFirstWins[id];
@@ -246,7 +254,7 @@ export default function SkinsScreen() {
                   accessibilityHint={beaten ? s.skins.firstOpponent(s.league.opponents[beaten - 1]) : undefined}
                   accessibilityState={{ selected: active }} onPress={() => select(id)}
                   style={[styles.tile, active && styles.selected]}>
-                  <View style={[styles.portrait, { backgroundColor: colors[id] }]}>
+                  <View style={[styles.portrait, smallRetry && styles.tightPortrait, { backgroundColor: colors[id] }]}>
                     <PieceImage piece="wP" skin={id} size={cardSize} />
                     {!!beaten && <View style={styles.medal}><SkinMedal size={short ? 19 : 24} /></View>}
                     {skin === id && <Text style={styles.check}>✓</Text>}
@@ -261,11 +269,8 @@ export default function SkinsScreen() {
         </View>
       </ScrollView>
       {dock && <View style={[styles.dock, { width: wide }]}>{actions}</View>}
-      {showPhoto && complete && firstWin && (
-        <ShareCardModal visible onClose={closePhoto} onPickSkin={select}
-          content={{ kind: 'medals', lead: selected, opponent: s.league.opponents[firstWin - 1] }}
-          rematch={rematch && <GameButton size="sm" style={styles.medalSpace} label={rematchLabel}
-            accessibilityLabel={rematchLabel} variant="mint" onPress={startMedalMatch} />} />
+      {showPhoto && complete && (
+        <MedalPhotoModal progress={progress} lead={selected} onPick={select} onClose={closePhoto} />
       )}
     </SafeAreaView>
   );
@@ -291,6 +296,7 @@ const styles = StyleSheet.create({
   base: { position: 'absolute', bottom: -4, height: '18%', borderRadius: '50%', borderWidth: 3, borderColor: palette.ink },
   caption: { position: 'absolute', bottom: 4, alignSelf: 'center', left: '33%', width: '34%', fontSize: 15, textAlign: 'center' },
   tray: { flexDirection: 'row', paddingHorizontal: 6, paddingTop: 6, gap: 3 },
+  tightTray: { paddingTop: 2 },
   piece: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 12, borderWidth: 2, borderColor: 'transparent' },
   chosen: { borderColor: palette.ink, backgroundColor: palette.sunLight },
   links: { flexDirection: 'row', alignItems: 'center' },
@@ -308,6 +314,7 @@ const styles = StyleSheet.create({
   medalTotal: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   stackTotal: { flexDirection: 'column', gap: 0 },
   rematch: { minHeight: 44, paddingHorizontal: 8, paddingVertical: 3, backgroundColor: palette.sunLight, borderRadius: 13 },
+  retry: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   challenge: { backgroundColor: palette.mintLight },
   pressed: { backgroundColor: palette.sun },
   rematchText: { flex: 1 },
@@ -317,10 +324,12 @@ const styles = StyleSheet.create({
   medalCount: { color: palette.mintDark, fontSize: 16 },
   medal: { position: 'absolute', left: 3, top: 3, transform: [{ rotate: '-10deg' }] },
   grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 8 },
+  tightGrid: { rowGap: 4 },
   tile: { width: '32%', overflow: 'hidden', alignItems: 'center', backgroundColor: palette.white, borderWidth: 2,
     borderBottomWidth: 4, borderColor: palette.ink, borderRadius: 15 },
   selected: { backgroundColor: palette.sun },
   portrait: { width: '100%', alignItems: 'center', justifyContent: 'center', paddingVertical: 2 },
+  tightPortrait: { paddingVertical: 1 },
   check: { position: 'absolute', right: 3, top: 3, color: palette.white, backgroundColor: palette.mintDark,
     textAlign: 'center', width: 20, height: 20, borderRadius: 10, fontSize: 15, lineHeight: 20 },
   lock: { position: 'absolute', right: 4, top: 4, fontSize: 14 },
@@ -333,6 +342,7 @@ const styles = StyleSheet.create({
   opponent: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
   rivalName: { flexShrink: 1, fontSize: 15 },
   buttons: { flexDirection: 'row', gap: 8 },
+  equip: { minHeight: 44 },
   album: { flex: 1, minHeight: 44, paddingHorizontal: 4 },
   play: { flex: 1.9, minHeight: 44, paddingHorizontal: 4 },
   dock: { alignSelf: 'center', paddingVertical: 6 },

@@ -96,6 +96,7 @@ function GameStack() {
         <Stack.Screen name="settings" options={{ title: strings.screens.settings }} />
         <Stack.Screen name="achievements" options={{ title: strings.achievements.title }} />
         <Stack.Screen name="practice/index" options={{ title: strings.practice.title }} />
+        <Stack.Screen name="practice/trio" options={{ title: strings.practice.trio }} />
         <Stack.Screen name="highlights" options={{ title: strings.review.myPuzzles }} />
         <Stack.Screen name="themes" options={{ title: strings.themes.title }} />
         <Stack.Screen name="skins" options={{ title: strings.skins.title }} />

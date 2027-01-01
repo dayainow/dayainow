@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { type Move, findKing, isInCheck, simulateMove } from '../engine/chessEngine';
-import { findMatingMoves, forcesMate, isCheckmated, pickStubbornReply } from '../engine/mateSolver';
+import { findMateDefense, findMatingMoves, isCheckmated, pickStubbornReply } from '../engine/mateSolver';
 import { feedback } from '../feedback/feedback';
 import { useStrings } from '../i18n/LanguageProvider';
 import type { PuzzleCheckpoint, resumePuzzle } from './puzzleCheckpoint';
@@ -19,7 +19,7 @@ type Options = {
   onHint?: () => void;
 };
 
-const WRONG_RESET_MS = 900;
+const WRONG_RESET_MS = 1600;
 const REPLY_MS = 600;
 
 // "N수 만에 메이트" 퍼즐 한 판의 상태 (오늘의 퍼즐과 퍼즐 도장이 함께 씀)
@@ -34,6 +34,7 @@ export const usePuzzle = ({ board: start, mateIn, resume, completed, onCheckpoin
   const [attempts, setAttempts] = useState(completed?.attempts ?? resume?.attempts ?? 1);
   const [hints, setHints] = useState(completed?.hints ?? resume?.hints ?? 0);
   const [hintSquare, setHintSquare] = useState<Square | null>(resume?.hintSquare ?? null);
+  const [defense, setDefense] = useState<Move | null>(null);
   const [message, setMessage] = useState<string | null>(resume?.hintSquare ? strings.daily.hintShown : null);
   const [solved, setSolved] = useState(!!completed);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
@@ -50,6 +51,8 @@ export const usePuzzle = ({ board: start, mateIn, resume, completed, onCheckpoin
     setMovesLeft(mateIn);
     setLastMove(null);
     setHintSquare(null);
+    setDefense(null);
+    setMessage(null);
   };
 
   // 힌트: 지금 움직여야 할 기물을 빛나게 (같은 위치에서 다시 눌러도 횟수는 한 번만)
@@ -72,9 +75,19 @@ export const usePuzzle = ({ board: start, mateIn, resume, completed, onCheckpoin
     setTurn('b');
     setHintSquare(null);
 
-    // 남은 수 안에 메이트를 강제하지 못하는 수면 오답: 잠깐 보여 준 뒤 처음부터
-    if (!forcesMate(after, 'w', movesLeft)) {
-      setMessage(strings.daily.wrong);
+    // 실패한 판에서만 응수를 미리 보여 준다. 실제 수순이나 저장 기록에는 넣지 않는다.
+    const replyToMiss = findMateDefense(after, 'w', movesLeft);
+    if (replyToMiss) {
+      if (replyToMiss === 'stalemate') {
+        setMessage(strings.result.stalemateDetail);
+      } else if (movesLeft === 1 && !isInCheck('b', after)) {
+        setMessage(strings.daily.needCheck);
+      } else {
+        const { fromR, fromC, toR, toC } = replyToMiss;
+        setDefense(replyToMiss);
+        setMessage(after[toR][toC] ? strings.daily.canCapture :
+          after[fromR][fromC] === 'bK' ? strings.daily.kingEscape : strings.daily.canDefend);
+      }
       later(feedback.wrong, 250);
       moves.current = [];
       onCheckpoint?.({ moves: [], attempts: attempts + 1, hints, hintActive: false });
@@ -117,6 +130,7 @@ export const usePuzzle = ({ board: start, mateIn, resume, completed, onCheckpoin
     attempts,
     hints,
     hintSquare,
+    comparison: defense ? { threat: defense } : undefined,
     message,
     setMessage,
     solved,

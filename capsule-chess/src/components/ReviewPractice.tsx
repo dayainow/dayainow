@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { findKing, isInCheck, type Move } from '../engine/chessEngine';
-import { type DrillAttempt, type PracticedFinish, type ReviewDrill, type TurningPoint, squareName, tryDrillMove } from '../game/review';
+import { type DrillAttempt, type PracticedMove, type ReviewDrill, type TurningPoint, squareName, tryDrillMove } from '../game/review';
 import type { Strings } from '../i18n';
 import { useStrings } from '../i18n/LanguageProvider';
 import { palette } from '../theme';
@@ -13,7 +13,7 @@ import { ChessBoard } from './ChessBoard';
 
 type Props = {
   drill: ReviewDrill; league: boolean; onClose: () => void; onReview: (point: TurningPoint) => void;
-  onNext: (practiced?: PracticedFinish) => void;
+  onNext: (practiced?: PracticedMove) => void;
   onPlayOn?: (solution: Move) => void;
   shuffle?: boolean;
 };
@@ -22,6 +22,8 @@ const pieceName = (s: Strings, piece: string) => s.pieces[piece[1] as keyof Stri
 
 function explanation(s: Strings, drill: ReviewDrill, comparison: NonNullable<DrillAttempt['comparison']>, played: boolean) {
   const r = s.review;
+  if (drill.movesSaved && drill.movesSaved > 1) return played ? { message: r.missedMate(drill.moveNumber) }
+    : { message: s.campaign.movesSaved(drill.movesSaved), detail: s.rivalry.practice };
   if (drill.kind === 'star' || drill.kind === 'record') return played ? { message: r.starPlayed }
     : { message: r.starSolved, detail: drill.kind === 'record' ? s.rivalry.practice : r.starSafe };
   const { original, effect, saved } = comparison;
@@ -61,7 +63,7 @@ export function ReviewPractice({ drill, league, shuffle, onClose, onReview, onNe
   const playLabel = shuffle ? (finish ? r.practiceMate : r.practiceOn) : (finish ? r.finishDrill : r.playOn);
   const finishGoal = drill.kind === 'star' || drill.kind === 'record';
   const mateGoal = finishGoal || (league && drill.point.bestReason === 'mate');
-  const practiced = mateGoal && finish && attempt?.grade === 'solved'
+  const practiced = league && attempt?.grade === 'solved'
     ? { before: drill.before, move: attempt.move, moveNumber: drill.moveNumber } : undefined;
   const nextLabel = drill.kind === 'record' ? strings.campaign.oneCloser(drill.moveNumber)
     : drill.kind === 'star' ? strings.campaign.retryStars : league ? strings.rivalry.revenge : strings.ranked.next;
@@ -110,7 +112,7 @@ export function ReviewPractice({ drill, league, shuffle, onClose, onReview, onNe
             </View>
           ) : (
             <View style={styles.heading}>
-              <Text style={styles.title}>{finishGoal ? r.starDrill : r.drillTitle(drill.moveNumber)}</Text>
+              <Text style={styles.title}>{drill.movesSaved === 1 ? r.starDrill : r.drillTitle(drill.moveNumber)}</Text>
               <Text style={styles.safe}>{drill.kind === 'star' ? r.starSafe : league ? strings.rivalry.practice : r.drillSafe}</Text>
             </View>
           )}
@@ -148,7 +150,7 @@ export function ReviewPractice({ drill, league, shuffle, onClose, onReview, onNe
         )}
         <View style={styles.actions}>
           <GameButton label={r.drillShow} variant="white" size="sm" style={styles.button}
-            onPress={() => onReview(practiced ? { ...drill.point, best: practiced.move } : drill.point)} />
+            onPress={() => onReview(finish && practiced ? { ...drill.point, best: practiced.move } : drill.point)} />
           {comparison ? (
             <GameButton label={nextLabel} size="sm" style={styles.button} onPress={() => onNext(practiced)} />
           ) : attempt ? (

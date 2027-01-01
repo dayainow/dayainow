@@ -1,4 +1,4 @@
-// node --import ./scripts/register-ts.mjs scripts/smoke-medal-rematch.mjs http://localhost:8081 [--challenge] [ko en ...]
+// node --import ./scripts/register-ts.mjs scripts/smoke-medal-rematch.mjs http://localhost:8081 [--challenge] [--equip] [ko en ...]
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
 import puppeteer from 'puppeteer-core';
@@ -12,6 +12,8 @@ mkdirSync(out, { recursive: true });
 const browser = await puppeteer.launch({ executablePath: findBrowser(), headless: true });
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 const challenge = process.argv.includes('--challenge');
+const equip = process.argv.includes('--equip');
+const path = route => new URL(base + route).pathname;
 const seed = {
   onboarded: true, guideDone: true, pieceSkin: 'fox',
   campaign: { 1: 3, 2: 2, 3: 1 }, skinFirstWins: challenge ? { fox: 2 } : { dragon: 1 },
@@ -55,14 +57,14 @@ async function check(language) {
     assert.equal(before.pieceSkin, seed.pieceSkin);
     assert.deepEqual(before.campaign, seed.campaign);
     assert.deepEqual(before.skinFirstWins, seed.skinFirstWins);
-    const win = challenge || language === 'ko';
+    const win = challenge || equip || language === 'ko';
     if (win) await page.evaluate(() => { window.originalRandom = Math.random; Math.random = () => 0.01; });
     const rematch = s.skins.rematchWith(s.skins.names.dragon) + ' ›';
     const offer = s.skins.medalChallenge(s.league.opponents[0]);
     await press(challenge ? offer + ' · ' + rematch : rematch, true);
     await see(s.daily.hint);
     const url = new URL(page.url());
-    assert.equal(url.pathname, '/campaign/1');
+    assert.equal(url.pathname, path('/campaign/1'));
     assert.equal(url.searchParams.get('entry'), challenge ? 'medal-challenge' : 'medal');
     assert.equal(url.searchParams.get('skin'), 'dragon');
     await board('dragon', 16);
@@ -95,15 +97,54 @@ async function check(language) {
       } else {
         assert.deepEqual(saved.rivals[1], { wins: 1, losses: 0, draws: 0, streak: 1, last: 'win', shuffle: true });
       }
+      const wear = s.skins.names.dragon + ' · ' + s.skins.use;
+      const preview = skin => page.waitForFunction((name, skin) => [...document.querySelectorAll('div')].some(el => {
+        if (!el.innerText.startsWith(name) || el.querySelectorAll('img').length !== 1) return false;
+        const image = el.querySelector('img');
+        return image.naturalWidth && decodeURIComponent(image.src).includes('/pieces/' + skin + '/');
+      }), { timeout: 12000 }, s.league.nextOpponent(s.league.opponents[3]), skin);
+      await preview('fox');
+      if (equip) {
+        if (language === 'ko') {
+          // 이 한 번의 착용만 저장 실패시킨다. 전적은 그대로 두고 같은 버튼으로 다시 시도한다.
+          await page.evaluate(() => {
+            const write = Storage.prototype.setItem;
+            Storage.prototype.setItem = function (key, value) {
+              if (key === 'progress:v1' && JSON.parse(value).pieceSkin === 'dragon') {
+                Storage.prototype.setItem = write;
+                throw new DOMException('storage full', 'QuotaExceededError');
+              }
+              return write.call(this, key, value);
+            };
+          });
+          await press(wear, true);
+          await see(s.review.pinFailed);
+          await preview('fox');
+          assert.deepEqual(await read(), saved);
+        }
+        await press(wear, true);
+        await preview('dragon');
+        await see(s.themes.inUse);
+        await shot('equipped');
+        assert.deepEqual(await read(), { ...saved, pieceSkin: 'dragon' });
+      }
       await press(s.stickers.next);
       await see(s.campaign.hint);
-      assert.equal(new URL(page.url()).pathname, '/campaign/4');
-      await board('fox', 19);
+      assert.equal(new URL(page.url()).pathname, path('/campaign/4'));
+      await board(equip ? 'dragon' : 'fox', 19);
       await shot('next');
+      if (equip) {
+        await page.reload();
+        await board('dragon', 19);
+        assert.deepEqual(await read(), { ...saved, pieceSkin: 'dragon' });
+        assert.deepEqual(errors, []);
+        console.log('PASS', language, challenge ? 'challenge' : 'rematch', '→ equip dragon → stage 4 → reload');
+        return;
+      }
       assert.deepEqual(await read(), saved);
       if (challenge) {
         await page.goto(url.href);
-        await page.waitForFunction(() => location.pathname === '/skins');
+        await page.waitForFunction(expected => location.pathname === expected, {}, path('/skins'));
         await press(s.skins.names.dragon, true);
         await see(s.skins.firstOpponent(s.league.opponents[0]));
         await shot('earned');
@@ -160,8 +201,9 @@ async function check(language) {
 }
 
 try {
-  const languages = process.argv.slice(3).filter(arg => arg !== '--challenge');
-  for (const language of languages.length ? languages : Object.keys(dictionaries)) await check(language);
+  const selected = process.argv.slice(3).filter(arg => arg !== '--challenge' && arg !== '--equip');
+  const languages = selected.length ? selected : Object.keys(dictionaries);
+  for (let i = 0; i < languages.length; i += 2) await Promise.all(languages.slice(i, i + 2).map(check));
 } finally {
   await browser.close();
 }

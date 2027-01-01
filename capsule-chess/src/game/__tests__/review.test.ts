@@ -1,7 +1,7 @@
 import { buildStageBoard, getStage } from '../../campaign/stages';
 import { place } from '../../engine/testing';
 import { INITIAL_BOARD, getGameStatus, simulateMove } from '../../engine/chessEngine';
-import { type TimelineStep, buildReviewDrill, buildFinishDrill, buildTimeline, findTurningPoint, finishPuzzle, isPracticedPosition, matchedPractice, squareName, tryDrillMove, tryFinish, winningMove } from '../review';
+import { type TimelineStep, buildReviewDrill, buildFinishDrill, buildTimeline, findTurningPoint, finishPuzzle, matchesReviewPosition, matchedPractice, practiceReplay, replayedMove, squareName, tryDrillMove, tryFinish, winningMove } from '../review';
 import type { Snapshot } from '../useChessGame';
 
 const move = (fromR: number, fromC: number, toR: number, toC: number) => ({ fromR, fromC, toR, toC });
@@ -90,15 +90,61 @@ describe('one-move practice', () => {
       }
     });
 
+    it('matches the actual turning point without needing the solution or the played move', () => {
+      const timeline = stageOne();
+      const drill = buildReviewDrill(timeline)!;
+      const point = { before: drill.before, moveNumber: drill.moveNumber };
+      const turn = timeline[drill.point.index];
+      expect(matchesReviewPosition(point, turn.before, drill.moveNumber)).toBe(true);
+      expect(matchesReviewPosition(point, turn.before, drill.moveNumber + 1)).toBe(false);
+      const other = simulateMove(turn.before, turn.move);
+      expect(matchesReviewPosition(point, other, drill.moveNumber)).toBe(false);
+    });
+
     it('recognizes a familiar turn only when all pieces still match the solved position', () => {
       const before = stageOne()[12].before;
       const solved = { before, move: cells(9, 4), moveNumber: 7 };
       const replay = before.map(row => [...row]);
-      expect(isPracticedPosition(solved, replay, 7)).toBe(true);
-      expect(isPracticedPosition(solved, replay, 6)).toBe(false);
-      expect(isPracticedPosition(solved, replay, 8)).toBe(false);
+      expect(matchesReviewPosition(solved, replay, 7)).toBe(true);
+      expect(matchesReviewPosition(solved, replay, 6)).toBe(false);
+      expect(matchesReviewPosition(solved, replay, 8)).toBe(false);
       replay[4][0] = null;
-      expect(isPracticedPosition(solved, replay, 7)).toBe(false);
+      expect(matchesReviewPosition(solved, replay, 7)).toBe(false);
+    });
+
+    it('recognizes a practiced move through the reply and later turns without calling it a finish', () => {
+      const line = stageOne();
+      const practiced = { ...line[2], moveNumber: 2 };
+      const gameAt = (n: number) => ({
+        history: line.slice(0, n).map(({ before, side }, i) => ({
+          board: before, turn: side, blueMoves: Math.ceil(i / 2), lastMove: line[i - 1]?.move ?? null,
+        } as Snapshot)),
+        lastMove: line[n - 1].move,
+      });
+      for (const n of [3, 4, 8]) expect(replayedMove(practiced, gameAt(n))).toBe('wP');
+      expect(matchedPractice(practiced, null, 2, false)).toBeNull();
+      expect(replayedMove(practiced, gameAt(2))).toBeNull();
+      expect(replayedMove(practiced, { ...gameAt(3), lastMove: cells(16, 11) })).toBeNull();
+      expect(replayedMove({ ...practiced, moveNumber: 3 }, gameAt(4))).toBeNull();
+      expect(replayedMove({ ...practiced, before: line[0].before }, gameAt(4))).toBeNull();
+      expect(replayedMove(undefined, gameAt(4))).toBeNull();
+    });
+
+    it('keeps the practiced position before the reply separate from the winning move', () => {
+      const line = stageOne();
+      const practiced = { ...line[2], moveNumber: 2 };
+      const history = line.map(({ before, side }, i) => ({
+        board: before, turn: side, blueMoves: Math.ceil(i / 2), lastMove: line[i - 1]?.move ?? null,
+      } as Snapshot));
+      const game = { history, status: 'checkmate', turn: 'b', lastMove: line[line.length - 1].move } as const;
+      const scene = practiceReplay(practiced, game, false)!;
+      expect(scene).toEqual({ before: line[2].before, move: line[2].move, after: line[3].before, moveNumber: 2 });
+      expect(scene.after).toBe(history[3].board);
+      expect(practiceReplay(practiced, game, true)).toBeUndefined();
+      expect(practiceReplay(practiced, { ...game, status: 'playing' }, false)).toBeUndefined();
+      expect(practiceReplay({ ...practiced, move: cells(16, 11) }, game, false)).toBeUndefined();
+      expect(practiceReplay({ ...practiced, before: line[0].before }, game, false)).toBeUndefined();
+      expect(practiceReplay({ ...line[line.length - 1], moveNumber: 8 }, game, false)).toBeUndefined();
     });
 
     it('recognizes only the mate the player practiced, using the piece before promotion', () => {
@@ -133,7 +179,7 @@ describe('one-move practice', () => {
       const original = JSON.stringify(timeline);
       const drill = buildFinishDrill(timeline, 7, kind)!;
       expect(drill).toMatchObject({
-        kind, moveNumber: 7, before: timeline[12].before,
+        kind, moveNumber: 7, movesSaved: 1, before: timeline[12].before,
         point: { index: 12, played: cells(13, 8), playedReason: 'worse', bestReason: 'mate' },
       });
       expect(drill.point.threat).toBeUndefined();
@@ -154,9 +200,37 @@ describe('one-move practice', () => {
       expect(JSON.stringify(timeline)).toBe(original);
     });
 
-    it.each(['star', 'record'] as const)('requires a completed win exactly one turn late for %s', kind => {
+    it('replays a missed record on the target turn even after two more moves, without widening star practice', () => {
+      const timeline = stageOne([[5, 10], [8, 7], [0, 5], [7, 6]]);
+      const drill = buildFinishDrill(timeline, 7, 'record')!;
+      expect(drill).toMatchObject({
+        kind: 'record', moveNumber: 7, movesSaved: 2, before: timeline[12].before,
+        point: { index: 12, played: cells(13, 8) },
+      });
+      expect(tryDrillMove(drill, cells(9, 4))?.grade).toBe('solved');
+      expect(tryDrillMove(drill, cells(13, 3))?.grade).toBe('solved');
+      expect(tryDrillMove(drill, drill.point.played)?.grade).toBe('miss');
+      expect(buildFinishDrill(timeline, 7, 'star')).toBeNull();
+      expect(buildFinishDrill(timeline.slice(0, -1), 7, 'record')).toBeNull();
+      expect(buildFinishDrill(timeline.slice(0, -2), 7, 'record')).toBeNull();
+      timeline[15].before = timeline[13].before;
+      expect(buildFinishDrill(timeline, 7, 'record')).toBeNull();
+    });
+
+    it('keeps the chosen record turn when several earlier turns could end the game', () => {
       const timeline = stageOne();
-      for (const par of [6, 7.5, 8]) expect(buildFinishDrill(timeline, par, kind)).toBeNull();
+      expect(buildFinishDrill(timeline, 3, 'record')).toBeNull();
+      for (const target of [4, 5, 6]) {
+        expect(buildFinishDrill(timeline, target, 'record')).toMatchObject({
+          moveNumber: target, movesSaved: 8 - target, before: timeline[2 * (target - 1)].before,
+        });
+        expect(buildFinishDrill(timeline, target, 'star')).toBeNull();
+      }
+    });
+
+    it.each(['star', 'record'] as const)('requires a completed win after the %s target', kind => {
+      const timeline = stageOne();
+      for (const par of [1, 7.5, 8, 9]) expect(buildFinishDrill(timeline, par, kind)).toBeNull();
       expect(buildFinishDrill([], 0, kind)).toBeNull();
       expect(buildFinishDrill(stageOne([[0, 1], [8, 13]]), 7, kind)).toBeNull(); // 아직 진행 중
       expect(buildFinishDrill(stageOne([[0, 1], [8, 0]]), 7, kind)).toBeNull(); // 불법 수

@@ -13,7 +13,10 @@ export async function checkWinningMove({ page, s, see, press, tap, shot, read },
         const cell = cells[i], r = cell.getBoundingClientRect();
         if (!cell.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))) return false;
         const img = cell.querySelector('img');
-        return piece ? img?.naturalWidth > 0 && decodeURIComponent(img.src).includes('/pieces/fox/' + piece + '.png') : !img;
+        if (!piece) return !img;
+        if (!img?.naturalWidth) return false;
+        const path = decodeURIComponent(img.src).replace(/\.[a-f0-9]{32}\.png\b/, '.png');
+        return path.includes('/pieces/fox/' + piece + '.png');
       };
       return matches(from, mover) && matches(to, target);
     }), { timeout: 12000 }, from, to, end ? null : 'wP', end ? (promotion ? 'wQ' : 'wP') : 'bQ');

@@ -3,11 +3,12 @@ import { emitAchievements } from '../achievements/events';
 import { type AchievementId, newlyEarned } from '../achievements/list';
 import { earnedBadges } from '../campaign/league';
 import { type LeagueOutcome, type RivalRecord, nextRecord, readRivals } from '../campaign/rivalry';
-import { SKINS, type PieceSkin, availableSkin } from '../campaign/skins';
+import { SKINS, type MedalRetry, type PieceSkin, availableSkin, hasMedalPhoto, medalRetryMatch, photoRetryMatch } from '../campaign/skins';
 import { STAGES, getStage, starsFor, validMoves } from '../campaign/stages';
 import { isShuffleOrder } from '../engine/shuffle';
 import type { DailyCheckpoint } from '../game/puzzleCheckpoint';
-import { type PracticedFinish, matchedPractice } from '../game/review';
+import { type PracticedMove, matchedPractice } from '../game/review';
+import { type PracticeRecord, hasPracticeStar } from '../puzzles/practice';
 import { PIN_LIMIT, type Finish, type Highlight, addHighlightAnswer, readHighlights, saveHighlight, saveShuffleBest, shuffleBest } from '../puzzles/highlights';
 import { MIN_RATING, type RankedDefeat, type RankedOutcome, START_RATING, ratingChange, readRankedDefeat, seasonKey, softReset } from '../game/ranked';
 import { previousDateKey, toDateKey } from '../utils/date';
@@ -29,6 +30,10 @@ export type Progress = {
   highlights: Highlight[];
   pieceSkin: PieceSkin;
   skinFirstWins: Partial<Record<PieceSkin, number>>; // 스킨별 첫 리그 승리 상대의 단계
+  photoRecords: Partial<Record<PieceSkin, { stage: number; order: string; best: number }>>;
+  medalRetry?: MedalRetry; // 마지막으로 놓친 스킨 첫 승 도전
+  photoRetry?: PieceSkin; // 마지막 금별 도전이 패배나 무승부로 끝난 스킨
+  photoStars: PieceSkin[]; // 메달을 모두 모은 뒤 첫 승 상대와 재대결해 이긴 스킨
   daily: {
     streak: number; // 마지막으로 푼 날까지의 연속 일수
     bestStreak: number;
@@ -67,7 +72,7 @@ const emptyRanked = (): RankedRecord => ({
   pastSeasons: {},
 });
 
-export type PracticeRecord = { attempts: number; hints: number };
+export { type PracticeRecord, hasPracticeStar };
 
 export type Stats = {
   wins: number; // 자유 대전에서 AI에게 이긴 횟수
@@ -91,6 +96,8 @@ export const emptyProgress = (): Progress => ({
   highlights: [],
   pieceSkin: 'classic',
   skinFirstWins: {},
+  photoStars: [],
+  photoRecords: {},
   daily: { streak: 0, bestStreak: 0, lastSolved: null, records: {} },
   practice: {},
   stats: emptyStats(),
@@ -126,6 +133,19 @@ function readSkinFirstWins(saved: unknown, progress: Pick<Progress, 'campaign' |
   return wins;
 }
 
+function readPhotoRecords(saved: unknown, wins: Progress['skinFirstWins'], stars: PieceSkin[]) {
+  const records: Progress['photoRecords'] = {};
+  if (stars.length !== SKINS.length || !isObject(saved)) return records;
+  for (const skin of SKINS) {
+    const record = saved[skin];
+    const stage = wins[skin];
+    if (stage && isObject(record) && record.stage === stage && isShuffleOrder(record.order) && validMoves(record.best)) {
+      records[skin] = { stage, order: record.order, best: record.best };
+    }
+  }
+  return records;
+}
+
 export const loadProgress = async (): Promise<Progress> => {
   try {
     const raw = await AsyncStorage.getItem(STORAGE_KEY);
@@ -134,6 +154,12 @@ export const loadProgress = async (): Promise<Progress> => {
     const empty = emptyProgress();
     const campaign = isObject(saved?.campaign) ? saved.campaign as Record<string, number> : empty.campaign;
     const shiny = isObject(saved?.shiny) ? saved.shiny as Record<string, boolean> : empty.shiny;
+    const skinFirstWins = readSkinFirstWins(saved?.skinFirstWins, { campaign, shiny });
+    const photoStars = Array.isArray(saved?.photoStars) && hasMedalPhoto({ campaign, shiny, skinFirstWins })
+      ? SKINS.filter(id => saved.photoStars.includes(id)) : [];
+    const rivals = isObject(saved?.rivals) ? readRivals(saved.rivals) : {};
+    const medal = medalRetryMatch({ campaign, shiny, skinFirstWins, rivals, medalRetry: saved?.medalRetry });
+    const retry = photoRetryMatch({ campaign, shiny, skinFirstWins, photoStars, rivals, photoRetry: saved?.photoRetry });
     return {
       onboarded: saved?.onboarded === true,
       guideDone: saved?.guideDone === true,
@@ -141,10 +167,14 @@ export const loadProgress = async (): Promise<Progress> => {
       campaign,
       bestMoves: readBestMoves(saved?.bestMoves, campaign),
       shiny,
-      rivals: isObject(saved?.rivals) ? readRivals(saved.rivals) : {},
+      rivals,
+      medalRetry: medal ? { skin: medal.skin, stageId: medal.stage.id } : undefined,
+      photoRetry: retry?.skin,
+      photoRecords: readPhotoRecords(saved?.photoRecords, skinFirstWins, photoStars),
       highlights: readHighlights(saved?.highlights),
       pieceSkin: availableSkin(saved?.pieceSkin, { campaign, shiny }),
-      skinFirstWins: readSkinFirstWins(saved?.skinFirstWins, { campaign, shiny }),
+      skinFirstWins,
+      photoStars,
       daily: isObject(saved?.daily) ? {
         ...empty.daily, ...saved.daily,
         records: isObject(saved.daily.records) ? saved.daily.records as Record<string, DailyRecord> : {},
@@ -266,9 +296,13 @@ export const recordOnboarded = (): Promise<Progress> =>
     return next;
   });
 
-// 처음 푼 기록만 남김 (다시 풀어도 그대로)
-export const applyPracticeSolve = (progress: Progress, number: number, attempts: number, hints: number): Progress =>
-  progress.practice[number] ? progress : { ...progress, practice: { ...progress.practice, [number]: { attempts, hints } } };
+export function applyPracticeSolve(progress: Progress, number: number, attempts: number, hints: number): Progress {
+  const first = progress.practice[number];
+  const result = { attempts, hints };
+  if (first && (hasPracticeStar(first) || !hasPracticeStar(result))) return progress;
+  const record: PracticeRecord = first ? { ...first, replayStar: true } : result;
+  return { ...progress, practice: { ...progress.practice, [number]: record } };
+}
 
 export const recordPracticeSolve = (number: number, attempts: number, hints: number): Promise<Progress> =>
   serial(async () => saveWithAchievements(applyPracticeSolve(await loadProgress(), number, attempts, hints)));
@@ -287,19 +321,21 @@ export const equipSkin = (pieceSkin: PieceSkin) =>
   serial(async () => {
     const progress = await loadProgress();
     if (availableSkin(pieceSkin, progress) !== pieceSkin) return progress.pieceSkin;
-    await saveProgress({ ...progress, pieceSkin });
-    return pieceSkin;
+    const saved = await saveProgress({ ...progress, pieceSkin });
+    return saved ? pieceSkin : progress.pieceSkin;
   });
 
 type LeagueResult = {
   outcome: LeagueOutcome; shuffle: boolean; stars: number; fromReview?: boolean; skin?: PieceSkin;
+  medalRematch?: boolean; medalChallenge?: boolean; keepCrownSetup?: boolean;
   moves?: number; helped?: boolean; openingOrder?: string;
   finish?: Finish | null;
-  practiced?: PracticedFinish;
+  practiced?: PracticedMove;
 };
 
 // 별, 스티커, 전적, 스킨 첫 승을 함께 저장한다. 복기로 이어 둔 판은 별만 갱신한다.
-export const recordLeagueResult = (stageId: number, { outcome, shuffle, stars, fromReview, skin, moves, helped, openingOrder, finish, practiced }: LeagueResult) =>
+export const recordLeagueResult = (stageId: number, { outcome, shuffle, stars, fromReview, skin, medalRematch, medalChallenge,
+  keepCrownSetup, moves, helped, openingOrder, finish, practiced }: LeagueResult) =>
   serial(async () => {
     const before = await loadProgress();
     const stage = getStage(stageId);
@@ -308,7 +344,28 @@ export const recordLeagueResult = (stageId: number, { outcome, shuffle, stars, f
       return { before, after: before };
     }
     const played = skin === undefined ? before.pieceSkin : skin;
-    const firstWin = outcome === 'win' && availableSkin(played, before) === played && !before.skinFirstWins[played];
+    const missingMedal = availableSkin(played, before) === played && !before.skinFirstWins[played];
+    const firstWin = outcome === 'win' && missingMedal;
+    let medalRetry = before.medalRetry;
+    if (medalChallenge && shuffle && missingMedal && outcome !== 'win' && isShuffleOrder(openingOrder)) {
+      medalRetry = { skin: played, stageId };
+    } else if (medalRetry?.stageId === stageId || (firstWin && medalRetry?.skin === played)) {
+      medalRetry = undefined;
+    }
+    const photoAttempt = medalRematch && shuffle && before.skinFirstWins[played] === stageId
+      && !before.photoStars.includes(played) && hasMedalPhoto(before);
+    // 같은 상대의 전적이 바뀌면 이전 스킨에 새 배치를 잘못 연결하지 않는다.
+    const previousRetry = before.photoRetry && before.skinFirstWins[before.photoRetry] !== stageId ? before.photoRetry : undefined;
+    const photoRetry = photoAttempt && outcome !== 'win' && isShuffleOrder(openingOrder) ? played : previousRetry;
+    // 금별 완성 뒤 각 스킨으로 도움 없이 처음 이긴 배치를 고정한다. 다른 배치의 수는 비교하지 않는다.
+    let photoRecords = before.photoRecords;
+    if (medalRematch && shuffle && outcome === 'win' && !helped && validMoves(moves) && isShuffleOrder(openingOrder)
+      && before.photoStars.length === SKINS.length && before.skinFirstWins[played] === stageId) {
+      const previous = photoRecords[played];
+      if (!previous || (previous.order === openingOrder && moves < previous.best)) {
+        photoRecords = { ...photoRecords, [played]: { stage: stageId, order: openingOrder, best: moves } };
+      }
+    }
     let highlights = before.highlights;
     if (!fromReview && outcome === 'win') {
       const repeated = validMoves(moves) && !!matchedPractice(practiced, finish ?? null, moves, !!helped);
@@ -325,7 +382,11 @@ export const recordLeagueResult = (stageId: number, { outcome, shuffle, stars, f
       ...before,
       highlights,
       skinFirstWins: firstWin ? { ...before.skinFirstWins, [played]: stageId } : before.skinFirstWins,
-      rivals: { ...before.rivals, [stageId]: nextRecord(before.rivals[stageId], outcome, shuffle, openingOrder) },
+      medalRetry,
+      photoRetry,
+      photoRecords,
+      photoStars: photoAttempt && outcome === 'win' ? SKINS.filter(id => id === played || before.photoStars.includes(id)) : before.photoStars,
+      rivals: { ...before.rivals, [stageId]: nextRecord(before.rivals[stageId], outcome, shuffle, openingOrder, keepCrownSetup) },
     };
     if (outcome === 'win' && !shuffle) {
       const cleared = applyStageResult(match, stageId, stars);

@@ -114,7 +114,7 @@ async function check(language) {
       await shot('shiny', 1250);
     }
     await press(s.stickers.back);
-    await page.waitForFunction(() => location.pathname === '/campaign');
+    await page.waitForFunction(path => location.pathname === path, {}, new URL(base + '/campaign').pathname);
     await page.reload();
     await see(s.league.goldBadge);
     await see('★ 15/15');

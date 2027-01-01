@@ -18,7 +18,7 @@ import { PieceImage } from '../ui/PieceImage';
 import { Text } from '../ui/Text';
 import { useModalPresence } from '../ui/modalPresence';
 import { RivalSticker, StickerTotals, stickerTotals } from './RivalSticker';
-import { MedalPhoto, type Photo } from './MedalPhoto';
+import { MedalPhoto, photoScore, type Photo } from './MedalPhoto';
 
 export type ShareContent =
   | Photo
@@ -38,7 +38,8 @@ const shareTextFor = (strings: Strings, content: ShareContent): string => {
   switch (content.kind) {
     case 'medals':
       return s.badgeBrand + '\n' + strings.skins.firstWins + ' ' + SKINS.length + '/' + SKINS.length
-        + '\n' + strings.skins.names[content.lead] + ' · ' + strings.skins.firstOpponent(content.opponent);
+        + '\n' + strings.skins.names[content.lead] + ' · ' + strings.skins.firstOpponent(content.opponent)
+        + (content.stars.length ? '\n' + strings.skins.photo + ' · ' + photoScore(content.stars) : '');
     case 'daily':
       return strings.daily.shareText(content.number, content.mateIn, content.attempts, content.streak, content.hints);
     case 'stage':
@@ -182,6 +183,7 @@ export function ShareCardModal({ visible, onClose, content, onCopied, rematch, o
     }
   };
 
+  const photo = content.kind === 'medals';
   // 사진에는 카드만 담고, 리매치와 공유 버튼은 캡처 영역 밖에 둔다.
   const body = (
     <>
@@ -189,14 +191,23 @@ export function ShareCardModal({ visible, onClose, content, onCopied, rematch, o
         {content.kind === 'medals' ? <MedalPhoto photo={content} onPick={onPickSkin} /> : <Card content={content} />}
       </View>
       <View style={[styles.actions, album && styles.albumActions]}>
-        {content.kind === 'medals' && <Text style={styles.photoHint}>{strings.skins.photoHint}</Text>}
+        {content.kind === 'medals' && (
+          <Text style={styles.photoHint}>
+            {strings.skins.photoHint}{'\n'}{photoScore(content.stars)}
+            {content.stars.length < SKINS.length && rematch
+              ? ' · ' + (content.stars.includes(content.lead) ? strings.skins.photoNext : strings.skins.photoGoal) : ''}
+          </Text>
+        )}
         {content.kind === 'medals' && rematch}
         {canShareImage && <GameButton label={strings.shareCard.shareImage} onPress={shareImage}
           size={album ? 'sm' : 'md'} style={album && styles.touch} />}
-        <GameButton label={copied && copied === shareTextFor(strings, content) ? strings.daily.copied : strings.shareCard.shareText} onPress={shareText}
-          variant={canShareImage ? 'white' : 'sun'} size={album ? 'sm' : 'md'} style={album && styles.touch} />
-        {content.kind !== 'medals' && rematch}
-        <GameButton label={strings.shareCard.close} onPress={onClose} variant="white" size="sm" style={[styles.close, album && styles.touch]} />
+        <View style={photo ? styles.photoActions : styles.shareActions}>
+          <GameButton label={copied && copied === shareTextFor(strings, content) ? strings.daily.copied : strings.shareCard.shareText} onPress={shareText}
+            variant={canShareImage ? 'white' : 'sun'} size={album ? 'sm' : 'md'} style={[album && styles.touch, photo && styles.photoShare]} />
+          {!photo && rematch}
+          <GameButton label={strings.shareCard.close} onPress={onClose} variant="white" size="sm"
+            style={[styles.close, album && styles.touch, photo && styles.photoClose]} />
+        </View>
       </View>
     </>
   );
@@ -218,6 +229,10 @@ const styles = StyleSheet.create({
   albumOverlay: { flex: 1, backgroundColor: 'rgba(46, 42, 58, 0.55)' },
   albumBody: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: 10 },
   albumActions: { gap: 7 },
+  shareActions: { gap: 10 },
+  photoActions: { flexDirection: 'row', gap: 7 },
+  photoShare: { flex: 1 },
+  photoClose: { minWidth: 88, alignSelf: 'stretch' },
   photoHint: { color: palette.white, fontSize: 15, textAlign: 'center', backgroundColor: palette.ink,
     alignSelf: 'center', paddingHorizontal: 12, paddingVertical: 5, borderRadius: 14, overflow: 'hidden' },
   touch: { minHeight: 44 },

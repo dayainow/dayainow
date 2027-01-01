@@ -2,8 +2,8 @@ import React, { useEffect, useRef } from 'react';
 import { Animated, Image, Platform, StyleSheet, View } from 'react-native';
 import { CAPSULES, STARS_PER_CAPSULE, opponentFor } from '../campaign/league';
 import type { Strings } from '../i18n';
-import { hasCrown, isCompleteSet, type GoldSticker, type RivalRecord } from '../campaign/rivalry';
-import { STAGES, type Stage } from '../campaign/stages';
+import { CROWN_STREAK, capsuleStickers, isCompleteSet, type GoldSticker, type RivalRecord } from '../campaign/rivalry';
+import type { Stage } from '../campaign/stages';
 import { useStrings } from '../i18n/LanguageProvider';
 import { palette } from '../theme';
 import { CapsuleBadge } from '../ui/CapsuleBadge';
@@ -14,6 +14,18 @@ const foil = ['#FFED7F', '#FFB2CB', '#CBA9FF', '#84DFFF', '#80F4CD', '#FFF5A2'];
 
 export function RivalCrown({ size }: { size: number }) {
   return <Image aria-hidden source={require('../../assets/pieces/crown.png')} style={{ width: size, height: size * 0.75 }} />;
+}
+
+export function CrownMeter({ streak }: { streak: number }) {
+  const s = useStrings().rivalry;
+  const remaining = CROWN_STREAK - streak;
+  return (
+    <View accessible accessibilityLabel={remaining === 1 ? s.crownPoint : s.crownRun(remaining)}
+      style={[styles.meter, remaining === 1 && styles.oneLeft]}>
+      <RivalCrown size={17} />
+      <Text style={styles.meterCount}>{streak}/{CROWN_STREAK}</Text>
+    </View>
+  );
 }
 
 export function stickerTotals(s: Strings, stickers: GoldSticker[]) {
@@ -60,9 +72,9 @@ export function RivalSticker({ stage, earned, shiny, size, highlight = false, pl
 }
 
 // 같은 캡슐의 다섯 자리를 보여 주고 이번에 얻은 한 장만 찍는다.
-export function StickerAward({ stage, campaign, shiny, rivals, animate, gold, stickers }: {
+export function StickerAward({ stage, campaign, shiny, rivals, animate, gold, stickers, showRewards }: {
   stage: Stage; campaign: Record<string, number>; shiny: Record<string, boolean>; rivals: Record<string, RivalRecord>; animate: boolean;
-  gold?: boolean; stickers?: GoldSticker[];
+  gold?: boolean; stickers?: GoldSticker[]; showRewards?: boolean;
 }) {
   const s = useStrings();
   const pop = useRef(new Animated.Value(1)).current;
@@ -85,19 +97,19 @@ export function StickerAward({ stage, campaign, shiny, rivals, animate, gold, st
       </View>
     </View>
   );
-  const stages = STAGES.filter(item => item.world === stage.world);
-  const count = stages.filter(item => campaign[item.id] > 0).length;
+  const items = stickers ?? capsuleStickers({ campaign, shiny, rivals }, stage.world);
+  const count = items.filter(item => campaign[item.stage.id] > 0).length;
   return (
     <View style={styles.award}>
-      {stickers ? <StickerTotals stickers={stickers} complete={isCompleteSet(stickers)} />
-        : <Text style={styles.label}>{s.stickers.album} · {count}/{stages.length}</Text>}
+      {stickers || showRewards ? <StickerTotals stickers={items} complete={isCompleteSet(stickers)} />
+        : <Text style={styles.label}>{s.stickers.album} · {count}/{items.length}</Text>}
       <View style={styles.row} accessible accessibilityLabel={s.league.opponents[stage.id - 1]}>
-        {stages.map(item => {
+        {items.map(({ stage: item, shiny: isShiny, crowned }) => {
           const active = item.id === stage.id;
           return (
             <Animated.View key={item.id} style={active && { transform: [{ scale: pop }, { rotate: '-7deg' }] }}>
               <RivalSticker stage={item} size={active ? 58 : 36} highlight={active}
-                earned={campaign[item.id] > 0} shiny={shiny[item.id] === true} crowned={hasCrown(rivals[item.id])} />
+                earned={campaign[item.id] > 0} shiny={isShiny} crowned={crowned} />
             </Animated.View>
           );
         })}
@@ -107,6 +119,9 @@ export function StickerAward({ stage, campaign, shiny, rivals, animate, gold, st
 }
 
 const styles = StyleSheet.create({
+  meter: { flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 5, borderRadius: 8, backgroundColor: palette.panelInner },
+  oneLeft: { backgroundColor: palette.sun },
+  meterCount: { fontSize: 12, lineHeight: 15 },
   totals: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   complete: { paddingHorizontal: 4, borderRadius: 10, backgroundColor: palette.sunLight },
   count: { color: '#704A09', fontSize: 14 },

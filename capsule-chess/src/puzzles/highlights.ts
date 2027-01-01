@@ -111,6 +111,15 @@ export function saveShuffleBest(items: Highlight[], stageId: number, order: stri
 // 이미 네 수 이내면 무리하게 더 짧은 메이트를 요구하지 않고 같은 기록에 도전한다.
 export const rematchTarget = (best: number) => best > 4 ? best - 1 : best;
 
+// 이번에 둘 수로 신기록을 노리고, 그 다음에는 동률에 도전한다. 판의 메이트 여부는 읽지 않는다.
+export function rematchPace(best: number | undefined, moves: number) {
+  if (!validMoves(best) || moves >= best) return null;
+  const target = rematchTarget(best);
+  const limit = moves < target ? target : best;
+  const cue = moves + 1 === limit ? (limit < best ? 'beat' : 'match') : null;
+  return { limit, cue } as const;
+}
+
 // 고정한 퍼즐은 한 번 찾은 정답으로도 바로 재대결할 수 있다. 옛 셔플은 새 판이라 목표를 붙이지 않는다.
 export function pinnedRematch(item: Highlight, items: Highlight[], campaign: Record<string, number>, bestMoves: Record<string, number>) {
   if (!item.pinned || !canRematchHighlight(item, campaign)) return null;

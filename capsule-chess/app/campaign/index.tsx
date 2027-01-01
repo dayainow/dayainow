@@ -6,11 +6,12 @@ import { DEMO_STAGES, FULL_GAME } from '../../src/demo/edition';
 import {
   CAPSULES, STARS_PER_CAPSULE, capsuleStars, hasGoldBadge, isCapsuleCleared, lastStarStage, opponentFor,
 } from '../../src/campaign/league';
-import { crownChance, hasCrown, scoreLine } from '../../src/campaign/rivalry';
+import { crownChance, hasCrown, nextCrownRun, scoreLine } from '../../src/campaign/rivalry';
 import { STAGES, isStageUnlocked, nextStarChallenge } from '../../src/campaign/stages';
 import { useStrings } from '../../src/i18n/LanguageProvider';
 import { type Progress, emptyProgress, loadLatestProgress } from '../../src/storage/progress';
 import { GoldBadgeAlbum } from '../../src/components/GoldBadgeAlbum';
+import { GoldRematchButton } from '../../src/components/GoldRematchButton';
 import { HighlightsLink } from '../../src/components/HighlightsLink';
 import { RivalCrown, RivalSticker } from '../../src/components/RivalSticker';
 import { ShuffleRank, rankNames } from '../../src/components/ShuffleRetryButton';
@@ -35,6 +36,7 @@ export default function CampaignScreen() {
   const crowns = collected.filter(stage => hasCrown(progress.rivals[stage.id])).length;
   const s = strings.stickers;
   const pick = rematch ? null : nextStarChallenge(progress.campaign, progress.bestMoves, available.length);
+  const run = rematch ? nextCrownRun(progress, available.length) : null;
   const playBest = (id: number) => router.push({ pathname: '/campaign/[stage]', params: { stage: id, entry: 'best' } });
 
   useFocusEffect(
@@ -64,6 +66,10 @@ export default function CampaignScreen() {
           <HighlightsLink items={progress.highlights} />
           {pick && <View style={styles.pick}>
             <StarChallengeButton pick={pick} progress={progress} onPress={() => playBest(pick.stage.id)} />
+          </View>}
+          {run && <View style={styles.pick}>
+            <GoldRematchButton next={run} progress={progress} compact streakPlacement="heading"
+              onPress={() => router.push({ pathname: '/campaign/[stage]', params: { stage: run.stage.id, entry: 'crown' } })} />
           </View>}
         </View>
         {CAPSULES.map(capsule => {
@@ -150,33 +156,37 @@ export default function CampaignScreen() {
                 if (!record && !best) return null;
                 const rival = opponentFor(stage);
                 const revenge = record?.last === 'lose';
-                const challenge = crownChance(record);
-                const mix = revenge ? record.shuffle : rematch;
+                const crownOrder = rematch ? record?.crownOrder : undefined;
+                const challenge = !!crownOrder || crownChance(record);
+                const tiebreak = !!record?.drawnOrder;
+                const mix = revenge ? record.shuffle : tiebreak || rematch;
                 const playable = mix ? progress.campaign[stage.id] > 0 : isStageUnlocked(progress.campaign, stage.id);
-                const lostOrder = playable && revenge && mix ? record.lostOrder : undefined;
-                const direct = best !== undefined && !revenge && !challenge;
+                const replayOrder = playable ? record?.lostOrder ?? record?.drawnOrder ?? crownOrder : undefined;
+                const shuffleEntry = crownOrder ? 'crown-retry' : tiebreak ? 'tiebreak' : replayOrder ? 'revenge' : 'album';
+                const direct = best !== undefined && !revenge && !tiebreak && !challenge;
                 const name = strings.league.opponents[rival.index];
                 const score = record ? scoreLine(strings, record) : null;
-                const action = revenge ? strings.rivalry.revenge : challenge ? strings.rivalry.crownTry
+                const action = revenge ? strings.rivalry.revenge : tiebreak ? strings.rivalry.decider
+                  : challenge ? strings.rivalry.crownTry
                   : direct ? strings.campaign.bestMoves(best) : '';
-                const label = lostOrder ? [name, score, action, s.sameSetup].join(' · ')
+                const label = replayOrder ? [name, score, action, s.sameSetup].join(' · ')
                   : direct ? [name, score, strings.campaign.retryBest(best)].filter(Boolean).join(' · ') : undefined;
                 return (
-                  <Pressable key={stage.id} style={({ pressed }) => [styles.match, !!lostOrder && styles.withRank,
-                    (revenge || challenge) && styles.highlight,
+                  <Pressable key={stage.id} style={({ pressed }) => [styles.match, !!replayOrder && styles.withRank,
+                    (revenge || tiebreak || challenge) && styles.highlight,
                     pressed && styles.pressed]} disabled={!playable}
-                    accessibilityLabel={label} accessibilityHint={lostOrder ? rankNames(strings, lostOrder) : undefined}
+                    accessibilityLabel={label} accessibilityHint={replayOrder ? rankNames(strings, replayOrder) : undefined}
                     accessibilityRole="button" onPress={() => direct ? playBest(stage.id) : router.push({ pathname: '/campaign/[stage]',
-                      params: { stage: stage.id, ...(mix ? { entry: lostOrder ? 'revenge' : 'album' } : {}) } })}>
-                    <PieceImage piece={rival.avatar} size={lostOrder ? 32 : 36} />
+                      params: { stage: stage.id, ...(mix ? { entry: shuffleEntry } : {}) } })}>
+                    <PieceImage piece={rival.avatar} size={replayOrder ? 32 : 36} />
                     <View style={styles.headerBody}>
-                      <Text style={[styles.name, !!best && styles.measuredName, !!lostOrder && styles.rematchName]}>{name}</Text>
+                      <Text style={[styles.name, !!best && styles.measuredName, !!replayOrder && styles.rematchName]}>{name}</Text>
                       {score && <Text style={styles.score}>{score}</Text>}
                       {!direct && best !== undefined && <Text style={styles.best}>{strings.campaign.bestMoves(best)}</Text>}
                     </View>
-                    {lostOrder ? (
+                    {replayOrder ? (
                       <View style={styles.rematch}>
-                        <ShuffleRank order={lostOrder} small />
+                        <ShuffleRank order={replayOrder} small />
                         <Text style={styles.rematchLabel}>{action}{'\u00a0›'}</Text>
                       </View>
                     ) : playable && <Text style={[styles.action, direct && styles.best]}>{mix ? '✦ ' : ''}{action} ›</Text>}

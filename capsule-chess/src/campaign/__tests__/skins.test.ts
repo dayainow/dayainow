@@ -1,6 +1,6 @@
 import { STAGES_PER_CAPSULE } from '../league';
 import { nextRecord } from '../rivalry';
-import { SKINS, hasMedalPhoto, lastMedalChallenge, medalChallenge, medalMatch, skinMatch } from '../skins';
+import { SKINS, followupMedalChallenge, groveDebut, hasMedalPhoto, lastMedalChallenge, medalChallenge, medalMatch, nextPhotoMatch, skinMatch } from '../skins';
 import { STAGES } from '../stages';
 
 const cleared = (count: number) => Object.fromEntries(STAGES.slice(0, count).map(s => [s.id, 2]));
@@ -27,6 +27,23 @@ describe('six-skin photo', () => {
     expect(lastMedalChallenge(five, 1)).toEqual({ skin: 'grove', stage: STAGES[0] });
   });
 
+  it('offers an unstarred first opponent, preferring a double reward, crown, then shiny', () => {
+    const second = nextRecord(nextRecord(undefined, 'win', false), 'win', true);
+    const progress = { ...saved, photoStars: SKINS.filter(skin => skin === 'dragon'), rivals: {} };
+    expect(nextPhotoMatch(progress)).toEqual({ skin: 'fox', stage: STAGES[1] });
+    expect(nextPhotoMatch({ ...progress, rivals: { 1: second } })?.skin).toBe('classic');
+    expect(nextPhotoMatch({ ...progress, rivals: { 1: second, 3: second } })?.skin).toBe('mech');
+    expect(nextPhotoMatch({ ...progress, photoStars: ['dragon', 'fox', 'mech'] })?.skin).toBe('stellar');
+  });
+
+  it('skips unavailable photo rematches and stops after the final star', () => {
+    const progress = { ...saved, rivals: {}, photoStars: SKINS.filter(skin => skin !== 'grove') };
+    expect(nextPhotoMatch(progress, STAGES_PER_CAPSULE)).toBeNull();
+    expect(nextPhotoMatch(progress)).toEqual({ skin: 'grove', stage: STAGES[5] });
+    expect(nextPhotoMatch({ ...progress, skinFirstWins: { ...wins, fox: 0 } })).toBeNull();
+    expect(nextPhotoMatch({ ...progress, photoStars: [...SKINS] })).toBeNull();
+  });
+
   it('opens from the old six medals even when the demo cannot replay one of the wins', () => {
     expect(hasMedalPhoto(saved)).toBe(true);
     expect(medalMatch(saved, 'grove', STAGES_PER_CAPSULE)).toBeNull();
@@ -40,6 +57,48 @@ describe('six-skin photo', () => {
     expect(hasMedalPhoto({ ...saved, skinFirstWins: { ...wins, dragon: -1 } })).toBe(false);
     expect(hasMedalPhoto({ ...saved, campaign: cleared(5) })).toBe(false);
     expect(hasMedalPhoto({ ...saved, shiny: {} })).toBe(false);
+  });
+});
+
+describe('first shiny sticker', () => {
+  const before = { campaign: cleared(6), shiny: {}, skinFirstWins: { fox: 1 }, rivals: {} };
+  const two = nextRecord(nextRecord(undefined, 'win', false), 'win', false);
+  const after = { ...before, shiny: { 1: true }, rivals: { 6: two } };
+
+  it('uses the wardrobe opponent within the edition without requiring another medal', () => {
+    expect(groveDebut({ before, after }, 5)).toEqual({ skin: 'grove', stage: STAGES[1] });
+    expect(groveDebut({ before, after }, 20)).toEqual({ skin: 'grove', stage: STAGES[5] });
+    expect(groveDebut({ before, after }, 0)).toBeNull();
+  });
+
+  it('skips locked sets, repeat unlocks and a previously earned grove medal', () => {
+    expect(groveDebut({ before, after: before })).toBeNull();
+    expect(groveDebut({ before: after, after: { ...after, shiny: { 1: true, 2: true } } })).toBeNull();
+    expect(groveDebut({ before, after: { ...after, skinFirstWins: { grove: 1 } } })).toBeNull();
+  });
+});
+
+describe('medal challenge follow-ups', () => {
+  const before = { campaign: cleared(6), shiny: {}, skinFirstWins: { mech: 1 }, rivals: {} };
+  const after = { ...before, shiny: { 1: true }, skinFirstWins: { mech: 1, dragon: 1 } };
+
+  it('offers the freshly unlocked grove, then the first missing set, without overwriting a medal', () => {
+    expect(followupMedalChallenge({ before, after }, 'dragon')).toEqual({ skin: 'grove', stage: STAGES[1] });
+    const grove = { ...after, shiny: { 1: true, 2: true }, skinFirstWins: { ...after.skinFirstWins, grove: 2 } };
+    expect(followupMedalChallenge({ before: after, after: grove }, 'grove')).toEqual({ skin: 'fox', stage: STAGES[2] });
+    expect(followupMedalChallenge({ before: after, after: grove }, 'dragon')).toBeNull();
+    expect(followupMedalChallenge({ before, after }, 'fox')).toBeNull();
+  });
+
+  it('prefers a crown within the edition and stops when the photo is ready', () => {
+    const two = nextRecord(nextRecord(undefined, 'win', false), 'win', true);
+    const win = { before, after: { ...after, rivals: { 6: two } } };
+    expect(followupMedalChallenge(win, 'dragon', 5)?.stage.id).toBe(2);
+    expect(followupMedalChallenge(win, 'dragon', 20)?.stage.id).toBe(6);
+    expect(followupMedalChallenge(win, 'dragon', 0)).toBeNull();
+    const five = { ...after, skinFirstWins: { ...after.skinFirstWins, fox: 1, classic: 1, grove: 1 } };
+    const six = { ...five, skinFirstWins: { ...five.skinFirstWins, stellar: 1 } };
+    expect(followupMedalChallenge({ before: five, after: six }, 'stellar')).toBeNull();
   });
 });
 

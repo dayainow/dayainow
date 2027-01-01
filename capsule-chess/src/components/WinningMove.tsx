@@ -19,16 +19,20 @@ import { ChessBoard } from './ChessBoard';
 
 type Scene = Pick<TimelineStep, 'before' | 'move'> & { after: TimelineStep['before'] };
 type Props = Scene & {
+  practice?: Scene & { moveNumber: number };
   reduced: boolean; mode: 'replay' | 'puzzle'; onClose: () => void; onNext?: () => void;
   highlight?: Highlight; onProgress: (updated: Highlight) => void; onRematch?: () => void;
 };
 
-export function WinningMove({ before, move, after, reduced, mode, onClose, onNext, highlight, onProgress, onRematch }: Props) {
+export function WinningMove({ before, move, after, practice, reduced, mode, onClose, onNext, highlight, onProgress, onRematch }: Props) {
   useModalPresence(true);
   const s = useStrings();
   const { width, height } = useWindowDimensions();
   const boardHeight = Math.max(180, Math.min(350, width - 38, height - 244));
   const [puzzling, setPuzzling] = useState(mode === 'puzzle');
+  // 퍼즐의 실전 보기는 항상 원래 마지막 수부터 보여 준다.
+  const [watchPractice, setWatchPractice] = useState(mode === 'replay' && !!practice);
+  const scene = watchPractice && practice ? practice : { before, move, after };
   const position = encodeBoard(before);
   const saved = highlight?.position === position ? highlight : undefined;
   const remember = (answer: Move) => {
@@ -49,7 +53,21 @@ export function WinningMove({ before, move, after, reduced, mode, onClose, onNex
               rematch={saved && onRematch ? <Rematch item={saved} onPress={onRematch} /> : null} />
           ) : (
             <>
-              <Replay before={before} move={move} after={after} reduced={reduced} height={boardHeight} />
+              {practice ? (
+                <View style={styles.tabs}>
+                  {[s.review.practiceTurn(practice.moveNumber), s.review.winningMove].map((label, i) => {
+                    const selected = watchPractice === (i === 0);
+                    return (
+                      <Pressable key={label} accessibilityRole="button" accessibilityLabel={label}
+                        accessibilityState={{ selected }} onPress={() => setWatchPractice(i === 0)}
+                        style={({ pressed }) => [styles.tab, selected && styles.selected, pressed && styles.pressed]}>
+                        <Text style={styles.tabText}>{label}</Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              ) : <Text style={styles.title}>{s.review.winningMove}</Text>}
+              <Replay key={watchPractice ? 'practice' : 'finish'} {...scene} reduced={reduced} height={boardHeight} />
               <GameButton label={s.review.close} size="sm" style={styles.close} onPress={onClose} />
             </>
           )}
@@ -184,11 +202,10 @@ function Replay({ before, move, after, reduced, height }: BoardProps & Scene) {
 
   return (
     <>
-      <Text style={styles.title}>{s.review.winningMove}</Text>
       <MoveLine before={before} move={move} after={after} />
       <View style={{ height }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         <ChessBoard key={reduced ? frame : 'play'} board={end ? after : before}
-          sideToMove={end ? 'b' : 'w'} lastMove={end ? move : null} checkedKing={end ? findKing('b', after) : null}
+          sideToMove={end ? 'b' : 'w'} lastMove={end ? move : null} checkedKing={end && isInCheck('b', after) ? findKing('b', after) : null}
           hint={end ? null : { r: move.fromR, c: move.fromC }} comparison={{}} interactive={false} onMove={() => {}} />
       </View>
       <View style={styles.controls}>
@@ -203,6 +220,10 @@ const styles = StyleSheet.create({
   overlay: { backgroundColor: 'rgba(46, 42, 58, 0.55)' },
   content: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', padding: 14 },
   card: { width: '100%', maxWidth: 366, paddingVertical: 16 },
+  tabs: { flexDirection: 'row', marginHorizontal: 12, borderRadius: 14, padding: 3, backgroundColor: palette.panelInner },
+  tab: { flex: 1, borderRadius: 11, justifyContent: 'center', minHeight: 44, paddingHorizontal: 4 },
+  selected: { backgroundColor: palette.sun },
+  tabText: { fontSize: 15, textAlign: 'center' },
   title: { fontSize: 21, textAlign: 'center', marginHorizontal: 8 },
   line: { flexDirection: 'row', alignSelf: 'center', alignItems: 'center', gap: 9, backgroundColor: palette.sunLight, borderRadius: 20, paddingHorizontal: 12, paddingVertical: 3, marginTop: 8 },
   coordinate: { fontSize: 18 },

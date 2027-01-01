@@ -1,5 +1,6 @@
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
+import type { PieceSkin } from '../campaign/skins';
 import type { Strings } from '../i18n';
 import { useStrings } from '../i18n/LanguageProvider';
 import { palette } from '../theme';
@@ -10,14 +11,14 @@ import { currentBoardTheme } from '../ui/boardThemes';
 export const rankNames = (s: Strings, order: string) =>
   [...order].map(type => s.pieces[type as keyof typeof s.pieces]).join(', ');
 
-// 앨범과 결과 창에서 현재 스킨으로 같은 블루 뒷줄을 보여 준다.
-export function ShuffleRank({ order, small }: { order: string; small?: boolean }) {
+// 옷장에서만 미리 보는 스킨을 지정하고 나머지는 대국의 스킨을 따른다.
+export function ShuffleRank({ order, small, skin }: { order: string; small?: boolean; skin?: PieceSkin }) {
   const theme = currentBoardTheme();
   return (
     <View style={[styles.rank, small && styles.smallRank]} aria-hidden>
       {[...order].map((type, i) => (
         <View key={type} style={[small ? styles.smallCell : styles.cell, { backgroundColor: i % 2 ? theme.dark : theme.light }]}>
-          <PieceImage piece={'w' + type} size={small ? 20 : 28} />
+          <PieceImage skin={skin} piece={'w' + type} size={small ? 20 : 28} />
         </View>
       ))}
     </View>

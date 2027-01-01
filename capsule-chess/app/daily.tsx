@@ -191,6 +191,7 @@ function DailyPlay({ puzzle, initial }: { puzzle: DailyPuzzle; initial: Progress
         checkedKing={play.checkedKing}
         onMove={play.handleMove}
         hint={play.hintSquare}
+        comparison={play.comparison}
       />
 
       <ScrollView style={styles.controls} contentContainerStyle={[styles.column, compact && styles.tight]} bounces={false}>

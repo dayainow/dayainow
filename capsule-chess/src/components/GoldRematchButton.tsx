@@ -1,32 +1,39 @@
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { goldGoalText, hasCrown, type GoldRematch } from '../campaign/rivalry';
+import { CROWN_STREAK, goldGoalText, hasCrown, type GoldRematch } from '../campaign/rivalry';
 import { useStrings } from '../i18n/LanguageProvider';
 import type { Progress } from '../storage/progress';
 import { palette } from '../theme';
 import { Text } from '../ui/Text';
-import { RivalSticker } from './RivalSticker';
+import { RivalCrown, RivalSticker } from './RivalSticker';
 
 type Props = {
   next: GoldRematch; progress: Pick<Progress, 'shiny' | 'rivals'>;
-  onPress: () => void; compact?: boolean;
+  onPress: () => void; compact?: boolean; streakPlacement?: 'heading' | 'sticker';
 };
 
-export function GoldRematchButton({ next, progress, onPress, compact }: Props) {
+export function GoldRematchButton({ next, progress, onPress, compact, streakPlacement }: Props) {
   const s = useStrings();
   const { stage } = next;
   const name = s.league.opponents[stage.id - 1];
   const record = progress.rivals[stage.id];
   const shiny = !!progress.shiny[stage.id];
   const target = goldGoalText(s, next, progress);
+  const streak = streakPlacement && record && (
+    <View style={styles.streak}>
+      <RivalCrown size={18} />
+      <Text style={styles.name}>{record.streak}/{CROWN_STREAK}</Text>
+    </View>
+  );
+  const sticker = <RivalSticker stage={stage} earned shiny={shiny} crowned={hasCrown(record)} size={compact ? 34 : 40} />;
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={[name, s.stickers.rematch, target].join(' · ')}
       onPress={onPress} style={({ pressed }) => [styles.play, compact && styles.compact, pressed && styles.pressed]}>
-      <RivalSticker stage={stage} earned shiny={shiny} crowned={hasCrown(record)} size={compact ? 34 : 40} />
+      {streakPlacement === 'sticker' ? <View style={styles.badge}>{sticker}{streak}</View> : sticker}
       <View style={styles.body}>
         <View style={styles.heading}>
           <Text style={styles.name}>{name}</Text>
-          <Text style={styles.name}>✦ {s.stickers.rematch}</Text>
+          {streakPlacement === 'heading' ? streak : <Text style={styles.name}>✦ {s.stickers.rematch}</Text>}
         </View>
         <Text style={[styles.goal, compact && styles.small]}>{target}</Text>
       </View>
@@ -43,6 +50,8 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.75 },
   body: { flex: 1, gap: 2 },
   heading: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', columnGap: 6 },
+  badge: { alignItems: 'center', gap: 2 },
+  streak: { flexDirection: 'row', alignItems: 'center', gap: 3 },
   name: { fontSize: 13, color: palette.mintDark },
   goal: { fontSize: 16 },
   arrow: { fontSize: 24 },

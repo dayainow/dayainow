@@ -1,4 +1,4 @@
-// node --import ./scripts/register-ts.mjs scripts/smoke-medal-photo.mjs http://localhost:8081 [ko en ...]
+// node --import ./scripts/register-ts.mjs scripts/smoke-medal-photo.mjs http://localhost:8081 [--final|--next|--chain] [ko en ...]
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
 import puppeteer from 'puppeteer-core';
@@ -7,6 +7,9 @@ import { findBrowser } from './lib/browser.mjs';
 import { puzzlePage } from './lib/puzzle-page.mjs';
 
 const base = (process.argv[2] ?? 'http://localhost:8081').replace(/\/$/, '');
+const final = process.argv.includes('--final');
+const chain = process.argv.includes('--chain');
+const next = process.argv.includes('--next') || chain;
 const out = 'release/candidate/screenshots';
 mkdirSync(out, { recursive: true });
 const browser = await puppeteer.launch({ executablePath: findBrowser(), headless: true });
@@ -18,7 +21,7 @@ async function check(language) {
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
-  const { see, press, tap } = puzzlePage(page, { touch: true });
+  const { see, press, tap, withFixedMoves } = puzzlePage(page, { touch: true });
   const read = () => page.evaluate(() => JSON.parse(localStorage.getItem('progress:v1')));
   const shot = async name => {
     await new Promise(resolve => setTimeout(resolve, 450));
@@ -51,11 +54,13 @@ async function check(language) {
     await page.goto(base + '/skins?preview=dragon&photo=1');
     await see('5/6');
     assert.ok(!await page.evaluate(hint => document.body.innerText.includes(hint), t.photoHint));
-    await page.evaluate(() => {
+    await page.evaluate((final, chain) => {
       const saved = JSON.parse(localStorage.getItem('progress:v1'));
       saved.skinFirstWins.grove = 3;
+      if (final) saved.photoStars = ['fox', 'mech', 'classic', 'stellar', 'grove'];
+      if (chain) saved.photoStars = ['fox', 'mech', 'stellar', 'grove'];
       localStorage.setItem('progress:v1', JSON.stringify(saved));
-    });
+    }, final, chain);
     await page.goto(base + '/skins?preview=dragon');
     await see('6/6');
     const original = await read();
@@ -69,6 +74,8 @@ async function check(language) {
     assert.deepEqual(hidden, [], 'Every skin label must be reachable above the bottom buttons');
     await press(t.photo, true);
     await see(t.photoHint);
+    await see(t.photoGoal);
+    await see(final ? '★ 5/6' : chain ? '★ 4/6' : '★ 0/6');
     await lead('dragon');
     await shot('dragon');
     for (const skin of ['stellar', 'classic', 'grove', 'mech', 'fox']) {
@@ -87,18 +94,80 @@ async function check(language) {
     await lead('fox');
     await press(t.names.dragon, true);
     await lead('dragon');
-    await press(t.rematchWith(t.names.dragon) + ' ›', true);
-    await see(s.daily.hint);
-    const url = new URL(page.url());
-    assert.equal(url.pathname, '/campaign/1');
-    assert.equal(url.searchParams.get('skin'), 'dragon');
-    assert.equal(url.searchParams.get('entry'), 'medal');
-    await tap(16); await tap(11);
-    await see(s.battle.movesUsed(1));
-    assert.deepEqual(await read(), original);
-    assert.equal(original.pieceSkin, 'mech');
+    const play = (label, skin, stage, before, firstOnly = false) => withFixedMoves(async () => {
+      await press(label, true);
+      await see(s.battle.movesUsed(0));
+      await page.waitForFunction((skin, stage) => [...document.querySelectorAll('div')].some(board => {
+        if (getComputedStyle(board).borderTopWidth !== '4px' || board.querySelectorAll('div[tabindex="0"]').length !== 25) return false;
+        const pieces = [...board.querySelectorAll('img')];
+        const dir = skin === 'classic' ? '' : skin + '/';
+        return pieces.length === (stage === 1 ? 16 : 17) && pieces.every(img => {
+          const path = decodeURIComponent(img.src).split('/pieces/')[1];
+          return img.naturalWidth && path?.slice(0, path.lastIndexOf('/') + 1) === dir;
+        });
+      }), { timeout: 12000 }, skin, stage);
+      const url = new URL(page.url());
+      assert.equal(url.pathname, new URL(base + '/campaign/' + stage).pathname);
+      assert.equal(url.searchParams.get('skin'), skin);
+      assert.equal(url.searchParams.get('entry'), 'medal');
+      for (const [from, to] of [[16, 11], [11, 5], [5, 0]]) {
+        await page.waitForFunction(label => [...document.querySelectorAll('[role="button"]')].some(el =>
+          el.innerText.trim() === label && el.getAttribute('aria-disabled') !== 'true'), { timeout: 12000 }, s.daily.hint);
+        await tap(from); await tap(to);
+        if (from === 16) {
+          await see(s.battle.movesUsed(1));
+          assert.deepEqual(await read(), before);
+          if (firstOnly) return;
+        }
+      }
+    });
+    await play(t.rematchWith(t.names.dragon) + ' ›', 'dragon', 1, original);
+    await press(s.evolution.continue);
+    const count = final ? '★ 6/6' : chain ? '★ 5/6' : '★ 1/6';
+    await see(count);
+    await new Promise(resolve => setTimeout(resolve, 1100));
+    await shot(final ? 'sixth-win' : 'star-win');
+    const won = await read();
+    assert.deepEqual(won.photoStars, ['dragon', ...(original.photoStars ?? [])]);
+    for (const key of ['pieceSkin', 'campaign', 'skinFirstWins']) assert.deepEqual(won[key], original[key]);
+    const noOffer = async () => assert.equal(await page.evaluate(text => document.body.innerText.includes(text), t.nextPhotoStar), false);
+    if (final) await noOffer();
+    if (next) {
+      const skin = chain ? 'classic' : 'fox';
+      const stage = chain ? 1 : 2;
+      const label = ['★ ' + t.nextPhotoStar, s.league.opponents[stage - 1], t.rematchWith(t.names[skin])].join(' · ');
+      await play(label, skin, stage, won, !chain);
+      if (chain) {
+        await press(s.evolution.continue);
+        await see('★ 6/6');
+        await noOffer();
+        await shot('chain-done');
+        const done = await read();
+        assert.deepEqual(done.photoStars, ['dragon', 'fox', 'mech', 'classic', 'stellar', 'grove']);
+        for (const key of ['pieceSkin', 'campaign', 'skinFirstWins']) assert.deepEqual(done[key], original[key]);
+      }
+      assert.deepEqual(errors, []);
+      console.log('PASS', language, count, '→', skin, stage, chain ? '→ 6/6' : '→ first move', 'mech retained');
+      return;
+    }
+    await press([t.photo, t.names.dragon, count].join(' · '), true);
+    await lead('dragon');
+    await see(count);
+    await see(final ? t.photoDone : t.photoNext);
+    await shot(final ? 'gold' : 'star');
+    await page.reload();
+    await lead('dragon');
+    await see(count);
+    await press(t.names.fox, true);
+    await lead('fox');
+    await see(final ? t.photoDone : t.photoGoal);
+    await shot(final ? 'gold-fox' : 'star-fox');
+    await press(s.shareCard.shareText);
+    assert.deepEqual(await page.evaluate(() => window.shares.map(text => text.split('\n').at(-1))), [t.photo + ' · ' + count]);
+    await press(s.shareCard.close);
+    assert.deepEqual(await read(), won);
     assert.deepEqual(errors, []);
-    console.log('PASS', language, '5 locked → six leads → mock share → reopen → dragon rematch, mech retained');
+    console.log('PASS', language, '5 locked → six leads → dragon rematch →', count, '→ reload → mock share, mech retained');
   } catch (error) {
     await shot('failure');
     console.error(page.url(), errors, await page.evaluate(() => document.body.innerText.slice(-400)));
@@ -109,8 +178,12 @@ async function check(language) {
 }
 
 try {
-  const languages = process.argv.slice(3);
-  for (const language of languages.length ? languages : Object.keys(dictionaries)) await check(language);
+  const selected = process.argv.slice(3).filter(arg => !arg.startsWith('--'));
+  const languages = selected.length ? selected : Object.keys(dictionaries);
+  for (let i = 0; i < languages.length; i += 2) await Promise.all(languages.slice(i, i + 2).map(check));
 } finally {
+  const child = browser.process();
   await browser.close();
+  child?.stdout?.destroy();
+  child?.stderr?.destroy();
 }

@@ -11,6 +11,7 @@ import { findBrowser } from './lib/browser.mjs';
 import { puzzlePage } from './lib/puzzle-page.mjs';
 
 const base = (process.argv[2] ?? 'http://localhost:8081').replace(/\/$/, '');
+const route = path => new URL(base + path).pathname;
 const languages = process.argv.length > 3 ? process.argv.slice(3) : Object.keys(dictionaries);
 const out = 'release/candidate/screenshots';
 mkdirSync(out, { recursive: true });
@@ -31,10 +32,10 @@ async function check(language, mode = 'daily') {
   const openPractice = async (number, chain = false) => {
     if (chain) await press(s.practice.next + ' ▶');
     else await press(s.practice.oneMore, true);
-    await page.waitForFunction(n => location.pathname === '/practice/' + n, {}, number);
+    await page.waitForFunction(path => location.pathname === path, {}, route('/practice/' + number));
     await see(s.practice.puzzleTitle(number));
     const url = new URL(page.url());
-    assert.equal(url.pathname, '/practice/' + number);
+    assert.equal(url.pathname, route('/practice/' + number));
     assert.equal(url.searchParams.get('fromDaily'), '1');
     await see(s.daily.movesLeft(1));
     await wait(450);
@@ -43,7 +44,7 @@ async function check(language, mode = 'daily') {
     const [mate] = findMatingMoves(decodeBoard(practice.puzzles[number - 1].b), 'w', 1);
     await tap(mate.fromR * BOARD_SIZE + mate.fromC);
     await tap(mate.toR * BOARD_SIZE + mate.toC);
-    await see(s.practice.solved);
+    await see(mode === 'limit' && number === 10 ? s.practice.allStars : s.practice.solved);
     assert.deepEqual((await progress()).practice[number], { attempts: 1, hints: 0 });
   };
 
@@ -86,7 +87,7 @@ async function check(language, mode = 'daily') {
       await openPractice(10, true);
       await solve(10);
       await press(s.screens.daily);
-      await page.waitForFunction(() => location.pathname === '/daily');
+      await page.waitForFunction(path => location.pathname === path, {}, route('/daily'));
       await see(s.daily.alreadySolved);
       await wait(650);
       assert.equal(await page.evaluate(label => [...document.querySelectorAll('[role="button"]')]

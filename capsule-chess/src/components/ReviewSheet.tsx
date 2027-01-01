@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { track } from '../analytics';
 import type { Move } from '../engine/chessEngine';
-import { type PracticedFinish, type ReviewDrill, type TimelineStep, type TurningPoint, buildReviewDrill, buildFinishDrill, buildTimeline, findTurningPoint, squareName, winningMove } from '../game/review';
+import { type PracticedMove, type ReviewDrill, type TimelineStep, type TurningPoint, buildReviewDrill, buildFinishDrill, buildTimeline, findTurningPoint, squareName, winningMove } from '../game/review';
 import type { useChessGame } from '../game/useChessGame';
 import type { Strings } from '../i18n';
 import { useStrings } from '../i18n/LanguageProvider';
@@ -28,7 +28,7 @@ type Props = {
   onClose: () => void;
   onRetry?: (point: TurningPoint, solution?: Move) => void;
   drill?: ReviewDrill;
-  onNext?: (practiced?: PracticedFinish) => void;
+  onNext?: (practiced?: PracticedMove) => void;
 };
 
 type ReviewData = {
@@ -76,9 +76,11 @@ export const useReview = (game: ReturnType<typeof useChessGame>, { drillOnLoss =
     kind: prepared.kind, moveNumber: prepared.moveNumber, missedMate: lost && prepared.point.bestReason === 'mate',
     open: () => openSheet(prepared),
   } : null;
+  // 바로 다시 둘 때는 장면만 기억한다. 추천 수나 이전에 둔 수는 넘기지 않는다.
+  const lossPoint = lost && prepared ? { before: prepared.before, moveNumber: prepared.moveNumber } : undefined;
   const last = winningMove(game);
   const openFinish = last ? (reduced: boolean, mode: 'replay' | 'puzzle') => openSheet(undefined, { ...last, reduced, mode }) : undefined;
-  return { data, hideResult, canOpen: game.history.length > 0, open: () => openSheet(), openFinish, drill, close, reset };
+  return { data, hideResult, canOpen: game.history.length > 0, open: () => openSheet(), openFinish, drill, lossPoint, close, reset };
 };
 
 // 복기: 판을 한 수씩 다시 보고, 가장 아쉬웠던 수(승부처)와 더 좋은 수를 알려 줌
@@ -142,7 +144,7 @@ function OpenReview({ timeline, finalBoard, source, shuffle, onClose, onRetry, d
     const r = strings.review;
     const bestWhy =
       found.bestReason === 'mate' ? r.bestMate : found.bestReason === 'capture' ? r.bestCapture(pieceName(found.bestCaptured)) : r.bestBetter;
-    const playedWhy = drill?.kind === 'star' || drill?.kind === 'record' ? r.starPlayed :
+    const playedWhy = drill?.movesSaved ? (drill.movesSaved === 1 ? r.starPlayed : r.missedMate(moveNumber)) :
       found.playedReason === 'mated' ? r.playedMated : found.playedReason === 'hangs' ? r.playedHangs(pieceName(found.playedLost)) : r.playedWorse;
     return (
       <Panel color={palette.sunLight} style={styles.insight}>

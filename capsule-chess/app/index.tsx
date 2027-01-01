@@ -6,7 +6,10 @@ import { ACHIEVEMENTS } from '../src/achievements/list';
 import { track } from '../src/analytics';
 import { AVAILABLE_PUZZLES, DEMO_STAGES, FULL_GAME } from '../src/demo/edition';
 import { CAPSULES, STAGES_PER_CAPSULE, earnedBadges, hasGoldBadge, opponentFor } from '../src/campaign/league';
+import { SKINS, type PieceSkin, nextPhotoMatch, photoRetryMatch } from '../src/campaign/skins';
 import { getStage, nextStageId } from '../src/campaign/stages';
+import { photoScore } from '../src/components/MedalPhoto';
+import { MedalPhotoModal } from '../src/components/MedalPhotoModal';
 import { RulesButton } from '../src/components/RulesButton';
 import { OpeningCapsule } from '../src/components/OpeningCapsule';
 import { StreakTrack } from '../src/components/StreakTrack';
@@ -54,6 +57,13 @@ export default function HomeScreen() {
   const nextId = nextStageId(progress.campaign);
   const nextStage = nextId ? getStage(nextId) : undefined;
   const opponent = nextStage ? opponentFor(nextStage) : null;
+  const limit = FULL_GAME ? Infinity : DEMO_STAGES;
+  const [photoLead, setPhotoLead] = useState<PieceSkin>();
+  const goldPhoto = progress.photoStars.length === SKINS.length;
+  const retry = photoRetryMatch(progress, limit);
+  const photo = retry ?? nextPhotoMatch(progress, limit);
+  const photoGoal = photoScore(progress.photoStars) + ' · ' + (retry ? strings.stickers.sameSetup : strings.skins.nextPhotoStar);
+  const photoRival = photo && strings.skins.names[photo.skin] + ' · ' + strings.league.opponents[photo.stage.id - 1];
   const lessonsDone = LESSONS.filter(l => progress.tutorial[l.id]).length;
   const isNewPlayer = lessonsDone === 0 && !progress.campaign[1];
   const rankUnlocked = isRankedUnlocked(progress);
@@ -90,6 +100,36 @@ export default function HomeScreen() {
         </View>
         {loaded && <StreakTrack streak={streak} achievements={progress.achievements} />}
       </Panel>
+    </Pressable>
+  );
+
+  const photoCard = goldPhoto ? (
+    <Pressable key="photo" accessibilityRole="button" accessibilityLabel={strings.skins.photo + ' · ' + photoScore(progress.photoStars)}
+      onPress={() => setPhotoLead(progress.pieceSkin)}
+      style={({ pressed }) => [styles.photo, styles.goldPhoto, pressed && styles.pressed]}>
+      <View style={styles.photoBody}>
+        <Text style={styles.goldScore}>{photoScore(progress.photoStars)}</Text>
+        <Text style={styles.photoRival}>{strings.skins.photo}</Text>
+      </View>
+      <View style={styles.friends} aria-hidden>
+        <PieceImage piece="wK" skin={progress.pieceSkin} size={36} />
+        {SKINS.filter(id => id !== progress.pieceSkin).map(id => (
+          <PieceImage key={id} piece="wP" skin={id} size={26} />
+        ))}
+      </View>
+      <Text style={styles.arrow}>›</Text>
+    </Pressable>
+  ) : photo && (
+    <Pressable key="photo" accessibilityRole="button" accessibilityLabel={[strings.skins.photo, photoGoal, photoRival].join(' · ')}
+      onPress={() => router.push({ pathname: '/campaign/[stage]', params: {
+        stage: photo.stage.id, entry: retry ? 'photo-retry' : 'medal', skin: photo.skin,
+      } })} style={({ pressed }) => [styles.photo, pressed && styles.pressed]}>
+      <PieceImage piece="wK" skin={photo.skin} size={38} />
+      <View style={styles.photoBody}>
+        <Text style={styles.photoGoal}>{photoGoal}</Text>
+        <Text style={styles.photoRival}>{photoRival}</Text>
+      </View>
+      <Text style={styles.arrow}>›</Text>
     </Pressable>
   );
 
@@ -133,7 +173,7 @@ export default function HomeScreen() {
     <SafeAreaView style={styles.container}>
       {/* 작은 휴대폰에서는 스크롤 (메뉴가 잘리지 않게) */}
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
-        <View style={styles.column}>
+        <View style={[styles.column, !!photoCard && styles.withPhoto]}>
           <View style={styles.trainer}>
             <Alive kind="hop">
               <MascotFace mood="happy" size={58} />
@@ -156,7 +196,7 @@ export default function HomeScreen() {
             </View>
           </View>
 
-          {progress.campaign[1] ? [dailyCard, leagueCard] : [leagueCard, dailyCard]}
+          {progress.campaign[1] ? [dailyCard, photoCard, leagueCard] : [leagueCard, photoCard, dailyCard]}
 
           {/* 배지 케이스 */}
           <Panel style={styles.badges}>
@@ -257,6 +297,9 @@ export default function HomeScreen() {
         </View>
       </ScrollView>
 
+      {goldPhoto && photoLead && (
+        <MedalPhotoModal progress={progress} lead={photoLead} onPick={setPhotoLead} onClose={() => setPhotoLead(undefined)} />
+      )}
       <OpeningCapsule
         visible={loaded && !progress.onboarded}
         onBattle={() => finishOnboarding('battle', { pathname: '/campaign/[stage]', params: { stage: '1', firstBattle: '1' } })}
@@ -268,11 +311,22 @@ export default function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
+  photo: { flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 10, paddingVertical: 6,
+    borderWidth: 3, borderBottomWidth: 5, borderColor: palette.ink, borderRadius: 15, backgroundColor: palette.mintLight },
+  goldPhoto: { backgroundColor: palette.sunLight, borderColor: '#C17C10' },
+  goldScore: { fontSize: 14, color: '#704208' },
+  friends: { flexDirection: 'row', alignItems: 'flex-end' },
+  photoBody: { flex: 1, gap: 2 },
+  photoGoal: { fontSize: 14, color: palette.mintDark },
+  photoRival: { fontSize: 16 },
+  arrow: { fontSize: 23, color: palette.inkSoft },
+  pressed: { marginTop: 2, borderBottomWidth: 3 },
   collection: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', columnGap: 16 },
   albumLink: { flexDirection: 'row', alignItems: 'center', paddingVertical: 6 },
   container: { flex: 1, backgroundColor: palette.bg },
   scroll: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: 16, paddingVertical: 14 },
   column: { alignSelf: 'center', width: '100%', maxWidth: 460, gap: 14 },
+  withPhoto: { gap: 10 },
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
   muted: { flexShrink: 1, fontSize: 14, color: palette.inkSoft },
   link: { fontSize: 14, color: palette.blueDark },

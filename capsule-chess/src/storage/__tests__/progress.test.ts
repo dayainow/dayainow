@@ -1,7 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { medalChallenge, medalRetryMatch, photoRetryMatch } from '../../campaign/skins';
 import { rankedPreview } from '../../game/ranked';
 import { findMatingMoves } from '../../engine/mateSolver';
-import { HIGHLIGHT_LIMIT, PIN_LIMIT, canRematchHighlight, closeRematchTarget, highlightStatus, nextUnfinished, readHighlights, rematchTarget,
+import { HIGHLIGHT_LIMIT, PIN_LIMIT, canRematchHighlight, closeRematchTarget, highlightStatus, nextUnfinished, readHighlights, rematchPace, rematchTarget,
   pinnedRematch, saveHighlight, shuffleBest, unpackHighlight } from '../../puzzles/highlights';
 import { getPracticePuzzle } from '../../puzzles/practice';
 import {
@@ -44,6 +45,21 @@ describe('personal mate puzzles', () => {
   const league = { stageId: 5, shuffle: false, position: 'r.bqkppPppn.N..P.PPPR.BQK', from: 7, to: 3 };
   const mixed = { stageId: 5, shuffle: true, position: '.bk.rpqppBPnP.....PPN.QKR', from: 10, to: 6 };
   const win = { outcome: 'win', stars: 3, shuffle: false, finish: unpackHighlight(league) } as const;
+
+  it('switches from beating a record to matching it for just one move', () => {
+    expect(rematchPace(6, 3)).toEqual({ limit: 5, cue: null });
+    expect(rematchPace(6, 4)).toEqual({ limit: 5, cue: 'beat' });
+    expect(rematchPace(6, 5)).toEqual({ limit: 6, cue: 'match' });
+    expect(rematchPace(6, 6)).toBeNull();
+    expect(rematchPace(6, 7)).toBeNull();
+    expect(rematchPace(undefined, 4)).toBeNull();
+  });
+
+  it.each([2, 3, 4])('only asks to match a short record of %i moves', best => {
+    expect(rematchPace(best, best - 2)).toEqual({ limit: best, cue: null });
+    expect(rematchPace(best, best - 1)).toEqual({ limit: best, cue: 'match' });
+    expect(rematchPace(best, best)).toBeNull();
+  });
 
   it('offers the same target only for an unassisted win one move over the goal', () => {
     expect(closeRematchTarget(5, 5, false)).toBe(4);
@@ -347,6 +363,71 @@ describe('rivalry', () => {
     expect((await loadLatestProgress()).rivals[2]).not.toHaveProperty('lostOrder');
   });
 
+  it.each(['lose', 'draw'] as const)('restores a recovered %s setup through two wins, then retires it', async outcome => {
+    await recordStageResult(1, 3);
+    const retry = { ...shuffleWin, openingOrder: defeat.openingOrder, keepCrownSetup: true };
+    await recordLeagueResult(1, { ...defeat, outcome });
+    await recordLeagueResult(1, retry);
+    const first = await loadLatestProgress();
+    expect(first.rivals[1]).toMatchObject({ streak: 1, crownOrder: 'NBQKR' });
+    await recordLeagueResult(1, { ...defeat, fromReview: true });
+    await recordLeagueResult(1, { ...retry, fromReview: true });
+    expect(await loadLatestProgress()).toEqual(first);
+    await recordLeagueResult(1, retry);
+    const second = await loadLatestProgress();
+    expect(second.rivals[1]).toMatchObject({ streak: 2, crownOrder: 'NBQKR' });
+    await recordLeagueResult(1, retry);
+    const third = await loadLatestProgress();
+    expect(third.rivals[1]).toMatchObject({ streak: 3, crowned: true });
+    expect(third.rivals[1]).not.toHaveProperty('crownOrder');
+    expect(third.campaign).toEqual(first.campaign);
+  });
+
+  it('drops the crown setup on a different board, a new game, or a broken run', async () => {
+    const retry = { ...shuffleWin, openingOrder: defeat.openingOrder, keepCrownSetup: true };
+    await recordStageResult(1, 3);
+    for (const result of [{ ...retry, openingOrder: 'NRBQK' }, { ...retry, keepCrownSetup: false },
+      { ...retry, shuffle: false, stars: 2 }, defeat, { ...defeat, outcome: 'draw' } as const]) {
+      await recordLeagueResult(1, defeat);
+      await recordLeagueResult(1, retry);
+      expect((await loadLatestProgress()).rivals[1].crownOrder).toBe('NBQKR');
+      await recordLeagueResult(1, result);
+      expect((await loadLatestProgress()).rivals[1]).not.toHaveProperty('crownOrder');
+    }
+  });
+
+  it('preserves old scores while ignoring an invalid or unrelated crown setup', async () => {
+    const win = { wins: 2, draws: 1, losses: 0, last: 'win', streak: 1, shuffle: true };
+    for (const record of [win, { ...win, shuffle: false }, { ...win, draws: 0 },
+      { ...win, wins: 3, streak: 3, crowned: true }, { ...win, last: 'draw', streak: 0 }]) {
+      const crownOrder = record === win ? 'NNNNN' : 'NBQKR';
+      await AsyncStorage.setItem('progress:v1', JSON.stringify({ rivals: { 1: { ...record, crownOrder } } }));
+      expect((await loadLatestProgress()).rivals[1]).toEqual(record);
+    }
+  });
+
+  it('keeps only the latest tied setup across reloads and practice until the next real game', async () => {
+    await recordStageResult(1, 3);
+    const draw = { ...defeat, outcome: 'draw' } as const;
+    await recordLeagueResult(1, defeat);
+    await recordLeagueResult(1, draw);
+    await recordLeagueResult(1, { ...draw, openingOrder: 'NRBQK' });
+    await recordLeagueResult(1, { ...defeat, fromReview: true });
+    const saved = await loadLatestProgress();
+    expect(saved.rivals[1]).toEqual({ wins: 1, losses: 1, draws: 2, last: 'draw', streak: 0,
+      shuffle: true, drawnOrder: 'NRBQK' });
+    await recordLeagueResult(1, { ...draw, shuffle: false });
+    expect((await loadLatestProgress()).rivals[1]).not.toHaveProperty('drawnOrder');
+    await recordLeagueResult(1, draw);
+    await recordLeagueResult(1, defeat);
+    expect((await loadLatestProgress()).rivals[1]).not.toHaveProperty('drawnOrder');
+    await recordLeagueResult(1, draw);
+    const { after } = await recordLeagueResult(1, shuffleWin);
+    expect(after.rivals[1]).not.toHaveProperty('drawnOrder');
+    expect(after.campaign).toEqual(saved.campaign);
+    expect(after.highlights).toEqual([]);
+  });
+
   it('discards invalid or stale orders without losing legacy scores, crowns or stars', async () => {
     const record = { wins: 3, draws: 0, losses: 1, streak: 0, last: 'lose', shuffle: true, crowned: true };
     for (const lostOrder of [undefined, 'RNBQK', 'RRBQK', {}, null]) {
@@ -355,11 +436,15 @@ describe('rivalry', () => {
       expect((await loadProgress()).rivals[1]).toEqual(record);
     }
     const rivals = { 1: { ...record, shuffle: false, lostOrder: 'NBQKR' },
-      2: { ...record, last: 'draw', draws: 1, lostOrder: 'NRBQK' } };
+      2: { ...record, last: 'draw', draws: 1, lostOrder: 'NRBQK', drawnOrder: 'QQQQQ' },
+      3: { ...record, drawnOrder: 'NRBQK' },
+      4: { ...record, last: 'draw', draws: 1, shuffle: false, drawnOrder: 'NRBQK' } };
     await AsyncStorage.setItem('progress:v1', JSON.stringify({ campaign: { 1: 3, 2: 2 }, rivals }));
     const saved = await loadLatestProgress();
     expect(saved.rivals[1]).toEqual({ ...record, shuffle: false });
     expect(saved.rivals[2]).toEqual({ ...record, last: 'draw', draws: 1 });
+    expect(saved.rivals[3]).toEqual(record);
+    expect(saved.rivals[4]).toEqual({ ...record, last: 'draw', draws: 1, shuffle: false });
     const { after } = await recordLeagueResult(1, { ...defeat, openingOrder: 'QQQQQ' });
     expect(after.rivals[1]).toEqual({ ...record, losses: 2 });
   });
@@ -432,6 +517,20 @@ it.each(['dragon', 'fox', 'mech'] as const)('equips %s without changing existing
   expect(await loadProgress()).toEqual(before);
 });
 
+it('preserves a medal win and the previous outfit when equipping fails, then retries', async () => {
+  await equipSkin('fox');
+  await recordStageResult(1, 3);
+  await recordLeagueResult(1, { ...shuffleWin, skin: 'dragon' });
+  const won = await loadLatestProgress();
+  expect(won.skinFirstWins).toEqual({ fox: 1, dragon: 1 });
+  expect(won.pieceSkin).toBe('fox');
+  jest.mocked(AsyncStorage.setItem).mockRejectedValueOnce(new Error('storage full'));
+  expect(await equipSkin('dragon')).toBe('fox');
+  expect(await loadLatestProgress()).toEqual(won);
+  expect(await equipSkin('dragon')).toBe('dragon');
+  expect(await loadLatestProgress()).toEqual({ ...won, pieceSkin: 'dragon' });
+});
+
 it('only equips earned sets and persists, then resets both the skin and the rivalry', async () => {
   await equipSkin('stellar');
   expect(await equipSkin('grove')).toBe('stellar');
@@ -440,6 +539,199 @@ it('only equips earned sets and persists, then resets both the skin and the riva
   expect((await loadProgress()).pieceSkin).toBe('grove');
   await resetProgress();
   expect(await loadProgress()).toEqual(emptyProgress());
+});
+
+describe('first-win medal retries', () => {
+  const seed = {
+    campaign: { 1: 3, 2: 2, 5: 1 }, shiny: { 1: true }, pieceSkin: 'mech', skinFirstWins: { mech: 1 },
+    rivals: { 5: { wins: 2, draws: 0, losses: 0, streak: 2, last: 'win', shuffle: false } },
+  };
+  const attempt = { ...loss, shuffle: true, skin: 'grove', medalChallenge: true, openingOrder: 'NBQKR' } as const;
+  beforeEach(() => AsyncStorage.setItem('progress:v1', JSON.stringify(seed)));
+
+  it.each(['lose', 'draw'] as const)('restores the original rival after a %s changes the recommendation', async outcome => {
+    const before = await loadProgress();
+    expect(before.medalRetry).toBeUndefined();
+    expect(medalChallenge(before, 'grove')?.stage.id).toBe(5);
+    await recordLeagueResult(5, { ...attempt, outcome });
+    const saved = await loadLatestProgress();
+    expect(saved).toMatchObject({ ...seed, rivals: { 5: { last: outcome, streak: 0 } } });
+    expect(saved.medalRetry).toEqual({ skin: 'grove', stageId: 5 });
+    expect(medalChallenge(saved, 'grove')?.stage.id).toBe(2);
+    expect(medalRetryMatch(saved, 4)).toBeNull();
+    expect(medalRetryMatch(saved, 5)).toMatchObject({ skin: 'grove', stage: { id: 5 }, order: 'NBQKR', draw: outcome === 'draw' });
+    await recordLeagueResult(5, { ...attempt, fromReview: true, outcome: 'win' });
+    await recordLeagueResult(2, loss);
+    await equipSkin('fox');
+    expect(medalRetryMatch(await loadProgress())).toEqual(medalRetryMatch(saved));
+    await recordLeagueResult(5, { ...attempt, outcome: 'win' });
+    const won = await loadProgress();
+    expect(won.medalRetry).toBeUndefined();
+    expect(won.skinFirstWins).toEqual({ mech: 1, grove: 5 });
+    expect(won.pieceSkin).toBe('fox');
+    expect(won.photoStars).toEqual([]);
+    await recordLeagueResult(5, attempt);
+    expect((await loadProgress()).medalRetry).toBeUndefined();
+  });
+
+  it('keeps only the latest challenge and clears it when the same skin wins elsewhere', async () => {
+    await recordLeagueResult(5, attempt);
+    await recordLeagueResult(2, { ...attempt, skin: 'fox', openingOrder: 'KQRNB' });
+    expect(medalRetryMatch(await loadProgress())).toMatchObject({ skin: 'fox', stage: { id: 2 }, order: 'KQRNB' });
+    await recordLeagueResult(1, { ...shuffleWin, skin: 'fox' });
+    expect((await loadProgress()).medalRetry).toBeUndefined();
+  });
+
+  it('never borrows a new setup from another match with the same rival', async () => {
+    await recordLeagueResult(5, attempt);
+    await recordLeagueResult(5, { ...attempt, medalChallenge: false, openingOrder: 'KQRNB' });
+    expect((await loadProgress()).medalRetry).toBeUndefined();
+    await recordLeagueResult(5, { ...attempt, shuffle: false });
+    expect((await loadProgress()).medalRetry).toBeUndefined();
+  });
+
+  it('ignores stale, locked, unearned and malformed saved challenges', async () => {
+    const { after } = await recordLeagueResult(5, attempt);
+    for (const invalid of [
+      { shiny: {} }, { campaign: { 1: 3 } }, { medalRetry: { skin: 'fake', stageId: 5 } },
+      { medalRetry: { skin: 'mech', stageId: 5 } }, { medalRetry: { skin: 'grove', stageId: '5' } },
+      { rivals: { 5: { ...after.rivals[5], lostOrder: 'NNNNN' } } },
+      { rivals: { 5: { ...after.rivals[5], shuffle: false } } },
+    ]) {
+      await AsyncStorage.setItem('progress:v1', JSON.stringify({ ...after, ...invalid }));
+      const loaded = await loadProgress();
+      expect(loaded.medalRetry).toBeUndefined();
+      expect(loaded.pieceSkin).toBe('mech');
+    }
+  });
+});
+
+describe('medal photo stars', () => {
+  const skinFirstWins = { dragon: 1, fox: 2, mech: 1, classic: 2, stellar: 2, grove: 1 };
+  const photo = { campaign: { 1: 3, 2: 2 }, shiny: { 1: true }, pieceSkin: 'mech', skinFirstWins };
+  const rematch = { ...shuffleWin, skin: 'dragon', medalRematch: true } as const;
+
+  it('starts old photos empty, credits one star per skin and preserves the league and outfit', async () => {
+    await AsyncStorage.setItem('progress:v1', JSON.stringify(photo));
+    expect((await loadProgress()).photoStars).toEqual([]);
+    await recordLeagueResult(2, { ...rematch, skin: 'fox' });
+    await recordLeagueResult(1, rematch);
+    await recordLeagueResult(1, rematch);
+    expect(await loadLatestProgress()).toMatchObject({ ...photo, photoStars: ['dragon', 'fox'] });
+    await resetProgress();
+    expect((await loadProgress()).photoStars).toEqual([]);
+  });
+
+  it('requires all medals first and a real shuffle win over the chosen first opponent', async () => {
+    await AsyncStorage.setItem('progress:v1', JSON.stringify(photo));
+    await recordLeagueResult(1, { ...rematch, medalRematch: false });
+    await recordLeagueResult(2, rematch);
+    await recordLeagueResult(1, { ...rematch, fromReview: true });
+    await recordLeagueResult(1, { ...rematch, shuffle: false, stars: 3 });
+    await recordLeagueResult(1, { ...rematch, outcome: 'draw' });
+    await recordLeagueResult(1, { ...rematch, outcome: 'lose' });
+    expect((await loadLatestProgress()).photoStars).toEqual([]);
+    await AsyncStorage.setItem('progress:v1', JSON.stringify({ ...photo,
+      skinFirstWins: { ...skinFirstWins, grove: undefined }, photoStars: ['fox'] }));
+    await recordLeagueResult(1, rematch);
+    await recordLeagueResult(1, { ...rematch, skin: 'grove' });
+    expect((await loadLatestProgress()).photoStars).toEqual([]);
+  });
+
+  it.each(['lose', 'draw'] as const)('reopens the same photo match after a %s and clears it on a win', async outcome => {
+    await AsyncStorage.setItem('progress:v1', JSON.stringify(photo));
+    await recordLeagueResult(1, { ...rematch, outcome, openingOrder: 'NBQKR' });
+    await recordLeagueResult(2, shuffleWin);
+    const saved = await loadLatestProgress();
+    expect(saved.photoStars).toEqual([]);
+    expect(saved.pieceSkin).toBe('mech');
+    expect(photoRetryMatch(saved)).toMatchObject({ skin: 'dragon', stage: { id: 1 }, order: 'NBQKR' });
+    expect(photoRetryMatch(saved, 0)).toBeNull();
+    await recordLeagueResult(1, { ...rematch, fromReview: true });
+    expect((await loadProgress()).photoRetry).toBe('dragon');
+    await recordLeagueResult(1, rematch);
+    const won = await loadProgress();
+    expect(won.photoRetry).toBeUndefined();
+    expect(won.photoStars).toEqual(['dragon']);
+    await recordLeagueResult(1, { ...rematch, outcome, openingOrder: 'NRBQK' });
+    expect((await loadProgress()).photoRetry).toBeUndefined();
+  });
+
+  it('keeps only the latest photo retry and never borrows a replacement setup from the album', async () => {
+    await AsyncStorage.setItem('progress:v1', JSON.stringify(photo));
+    const loss = { ...rematch, outcome: 'lose', openingOrder: 'NBQKR' } as const;
+    await recordLeagueResult(1, loss);
+    await recordLeagueResult(2, { ...loss, skin: 'fox', openingOrder: 'NRBQK' });
+    expect(photoRetryMatch(await loadProgress())).toMatchObject({ skin: 'fox', order: 'NRBQK' });
+    await recordLeagueResult(2, { ...loss, medalRematch: false });
+    expect((await loadProgress()).photoRetry).toBeUndefined();
+    await recordLeagueResult(1, { ...loss, openingOrder: 'RNBQK' });
+    expect((await loadProgress()).photoRetry).toBeUndefined();
+  });
+
+  it('rejects stale or malformed photo retries without touching the underlying saves', async () => {
+    const rival = { wins: 1, losses: 1, draws: 0, streak: 0, shuffle: true, last: 'lose', lostOrder: 'NBQKR' };
+    for (const invalid of [{ photoRetry: 'unknown' }, { photoRetry: 'fox' }, { photoStars: ['dragon'] },
+      { rivals: { 1: { ...rival, lostOrder: 'bad' } } }, { skinFirstWins: { dragon: 1 } }]) {
+      const raw = JSON.stringify({ ...photo, rivals: { 1: rival }, photoRetry: 'dragon', ...invalid });
+      await AsyncStorage.setItem('progress:v1', raw);
+      expect((await loadProgress()).photoRetry).toBeUndefined();
+      expect(await AsyncStorage.getItem('progress:v1')).toBe(raw);
+    }
+  });
+
+  const gold = { ...photo, photoStars: Object.keys(skinFirstWins), bestMoves: { 1: 6 } };
+  const timed = { ...rematch, moves: 8, openingOrder: 'NBQKR' };
+
+  it('keeps each completed photo record tied to its first unassisted setup and skin', async () => {
+    await AsyncStorage.setItem('progress:v1', JSON.stringify(gold));
+    expect((await loadProgress()).photoRecords).toEqual({});
+    await recordLeagueResult(1, timed);
+    await recordLeagueResult(1, { ...timed, moves: 4, openingOrder: 'NRBQK' });
+    await recordLeagueResult(1, { ...timed, moves: 4, helped: true });
+    await recordLeagueResult(1, { ...timed, moves: 4, fromReview: true });
+    await recordLeagueResult(1, { ...timed, moves: 9 });
+    expect((await loadProgress()).photoRecords).toEqual({ dragon: { stage: 1, order: 'NBQKR', best: 8 } });
+    await recordLeagueResult(1, { ...timed, skin: 'mech', moves: 5 });
+    await recordLeagueResult(1, { ...timed, moves: 7 });
+    expect(await loadLatestProgress()).toMatchObject({ ...gold, photoRecords: {
+      dragon: { stage: 1, order: 'NBQKR', best: 7 }, mech: { stage: 1, order: 'NBQKR', best: 5 },
+    } });
+    await resetProgress();
+    expect((await loadProgress()).photoRecords).toEqual({});
+  });
+
+  it('starts only after the sixth star and excludes other matches, help, draws and bad data', async () => {
+    await AsyncStorage.setItem('progress:v1', JSON.stringify({ ...gold, photoStars: gold.photoStars.slice(1) }));
+    await recordLeagueResult(1, timed);
+    expect((await loadProgress()).photoStars).toHaveLength(6);
+    await recordLeagueResult(1, { ...timed, medalRematch: false });
+    await recordLeagueResult(1, { ...timed, helped: true });
+    await recordLeagueResult(1, { ...timed, outcome: 'draw' });
+    await recordLeagueResult(1, { ...timed, outcome: 'lose' });
+    await recordLeagueResult(1, { ...timed, openingOrder: 'RNBQK' });
+    await recordLeagueResult(1, { ...timed, moves: 0 });
+    await recordLeagueResult(2, timed);
+    expect((await loadProgress()).photoRecords).toEqual({});
+  });
+
+  it('ignores damaged records without losing valid records or medals', async () => {
+    const ok = { stage: 1, order: 'NBQKR', best: 6 };
+    const photoRecords = { dragon: ok, fox: ok, classic: null, missing: ok, grove: { ...ok, best: 2.5 }, mech: { ...ok, order: 'RNBQK' } };
+    await AsyncStorage.setItem('progress:v1', JSON.stringify({ ...gold, photoRecords }));
+    const saved = await loadProgress();
+    expect(saved.photoRecords).toEqual({ dragon: ok });
+    expect(saved.skinFirstWins).toEqual(skinFirstWins);
+    await AsyncStorage.setItem('progress:v1', JSON.stringify({ ...photo, photoRecords }));
+    expect((await loadProgress()).photoRecords).toEqual({});
+  });
+
+  it('discards duplicates and invalid star data without changing the original medals', async () => {
+    await AsyncStorage.setItem('progress:v1', JSON.stringify({ ...photo, photoStars: ['mech', 'mech', 'bad', null] }));
+    expect(await loadProgress()).toMatchObject({ ...photo, photoStars: ['mech'] });
+    await AsyncStorage.setItem('progress:v1', JSON.stringify({ ...photo, photoStars: 'fox' }));
+    expect(await loadProgress()).toMatchObject({ ...photo, photoStars: [] });
+  });
 });
 
 describe('skin first wins', () => {

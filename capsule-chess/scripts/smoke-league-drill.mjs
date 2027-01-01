@@ -1,4 +1,4 @@
-// node --import ./scripts/register-ts.mjs scripts/smoke-league-drill.mjs http://localhost:8081 [--continue-only | --shuffle-practice | --retry-point | --mate-revenge] [ko en ...]
+// node --import ./scripts/register-ts.mjs scripts/smoke-league-drill.mjs http://localhost:8081 [--continue-only | --shuffle-practice | --retry-point | --mate-revenge | --finish-revenge | --repeat-move | --reminder] [ko en ...]
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
 import puppeteer from 'puppeteer-core';
@@ -31,17 +31,23 @@ const special = {
 };
 
 async function check(language, route = 'league') {
+  const repeatMove = route.startsWith('move-');
+  const reminder = route.startsWith('reminder');
+  const medal = reminder && route !== 'reminder';
   const practice = route.startsWith('practice-');
-  const helped = route === 'mate-help';
-  const repeatMate = helped || route === 'mate-revenge' || route === 'practice-revenge';
-  const instant = route === 'practice-mate' || route === 'practice-revenge';
+  const finishFirst = route === 'finish-revenge' || route === 'practice-finish' || route === 'finish-help';
+  const helped = route === 'mate-help' || route === 'finish-help';
+  const repeatMate = finishFirst || helped || route === 'mate-revenge' || route === 'practice-revenge';
+  const instant = route === 'practice-finish' || route === 'practice-mate' || route === 'practice-revenge';
   const replay = ['practice-loss', 'practice-draw', 'practice-fork'].includes(route);
-  const shuffle = route === 'shuffle' || practice;
-  const resume = route === 'continue';
-  const scenario = repeatMate && !shuffle ? mate : special[route];
+  const shuffle = route === 'shuffle' || practice || medal || route === 'move-shuffle' || route === 'move-practice';
+  const resume = route === 'continue' || route === 'move-continue';
+  const scenario = (repeatMate || reminder) && !shuffle ? mate : special[route];
   const missed = instant || scenario === mate || route === 'mastered';
   const stage = scenario?.stage ?? 5;
-  const seed = scenario?.seed ?? (practice ? practiceSeed : stage === 4 ? stageFour : scenario || resume ? firstRun : {
+  const seed = medal ? { ...practiceSeed, shiny: { 1: true }, pieceSkin: 'mech',
+    skinFirstWins: { dragon: 1, fox: 5, mech: 2, classic: 3, stellar: 4, grove: 1 }, photoStars: ['dragon'],
+  } : scenario?.seed ?? (practice ? practiceSeed : stage === 4 ? stageFour : scenario || resume ? firstRun : {
     ...collection, rivals: { 5: { wins: 3, draws: 0, losses: 0, last: 'win', shuffle: false, streak: 3, crowned: true } },
   });
   const s = dictionaries[language];
@@ -50,7 +56,8 @@ async function check(language, route = 'league') {
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
-  const { see, tap, press } = puzzlePage(page, { touch: practice || repeatMate });
+  const touch = practice || repeatMate || reminder || repeatMove;
+  const { see, tap, press } = puzzlePage(page, { touch });
   const shot = async name => {
     await wait(name === 'won' || name === 'comeback' ? 1550 : 400);
     await page.screenshot({ path: `${out}/league-drill-${route === 'league' ? '' : route + '-'}${name}-${language}.png` });
@@ -113,7 +120,7 @@ async function check(language, route = 'league') {
       if (cells.length !== 25 || !el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))) return false;
       return Object.entries(pieces).every(([index, piece]) => {
         const img = cells[index].querySelector('img');
-        return piece ? img?.naturalWidth > 0 && decodeURIComponent(img.src).includes('/pieces/fox/' + piece + '.png') : !img;
+        return piece ? img?.naturalWidth > 0 && decodeURIComponent(img.src).replace(/\.[a-f0-9]{32}\.png\b/, '.png').includes('/pieces/fox/' + piece + '.png') : !img;
       });
     }), { timeout: 12000 }, expected);
   const checkSpecial = async before => {
@@ -161,6 +168,63 @@ async function check(language, route = 'league') {
     assert.deepEqual(after.rivals, before.rivals);
     assert.deepEqual(after.bestMoves, before.bestMoves);
   };
+  const directRetry = async (retry, before) => {
+    const lead = (medal ? loss : mate.loss).slice(0, 3);
+    const silent = async () => assert.ok(!await page.evaluate(text => document.body.innerText.includes(text), review.retryPoint));
+    await press(retry);
+    await see(s.battle.movesUsed(0));
+    await silent();
+    if (route === 'reminder-fork') lead[2] = [22, 10];
+    await play(lead);
+    const hint = medal ? s.daily.hint : s.campaign.hint;
+    const ready = () => page.waitForFunction(label => [...document.querySelectorAll('[role="button"]')].some(el =>
+      el.innerText.trim() === label && el.getAttribute('aria-disabled') !== 'true'), { timeout: 12000 }, hint);
+    await ready();
+    if (route === 'reminder-fork') {
+      await expectBoard({ 10: 'bP', 17: null });
+      await silent();
+    } else {
+      await see(review.retryPoint);
+      await wait(800);
+      await shot('cue');
+      await reachable([hint, s.game.undo, s.game.restart]);
+      assert.deepEqual(await read(), before);
+      if (route === 'reminder-reset') {
+        await press(s.game.restart);
+        await play(lead);
+        await ready();
+        await silent();
+      } else if (route === 'reminder-undo') {
+        await press(s.game.undo);
+        await play(lead.slice(-1), 2);
+        await ready();
+        await silent();
+      } else {
+        if (medal) {
+          await play([[23, 17], [17, 11], [18, 13], [13, 9], [9, 3]], 3, 0.01);
+          await press(s.evolution.continue);
+          await see('★ 2/6');
+        } else await play([mate.solution], 3);
+        await see(rivalry.comeback);
+        await silent();
+        await shot('comeback');
+        const saved = await read();
+        assert.equal(saved.rivals[stage].losses, 1);
+        assert.equal(saved.rivals[stage].wins, before.rivals[stage].wins + 1);
+        assert.equal(saved.highlights[0].practiced, undefined);
+        assert.equal(saved.pieceSkin, before.pieceSkin);
+        if (!medal) assert.equal(saved.campaign[stage], 3);
+        else {
+          assert.deepEqual(saved.campaign, before.campaign);
+          assert.deepEqual(saved.skinFirstWins, before.skinFirstWins);
+          assert.deepEqual(saved.photoStars, ['dragon', 'fox']);
+        }
+        return;
+      }
+    }
+    assert.deepEqual(await read(), before);
+  };
+
   const repeatFinish = async before => {
     const lead = shuffle ? [[15, 10], [17, 11], [11, 7], [23, 11]] : mate.loss.slice(0, 3);
     const [a, b] = shuffle ? [7, 3] : mate.solution;
@@ -174,7 +238,23 @@ async function check(language, route = 'league') {
     await shot('solved');
     await reachable([rivalry.revenge, review.drillShow]);
     assert.deepEqual(await read(), before);
-    await press(rivalry.revenge);
+    if (finishFirst) {
+      await press(shuffle ? review.practiceMate : review.finishDrill);
+      if (shuffle) await press(s.evolution.continue);
+      await see(shuffle ? review.practiceWon : s.campaign.helpCapped);
+      await see(rivalry.practice);
+      await shot('practice');
+      await reachable([rivalry.revenge, review.open]);
+      const practiceResult = await read();
+      if (shuffle) assert.deepEqual(practiceResult, before);
+      else {
+        assert.equal(practiceResult.campaign[stage], 2);
+        for (const key of ['rivals', 'bestMoves', 'highlights', 'skinFirstWins', 'pieceSkin'])
+          assert.deepEqual(practiceResult[key], before[key], key);
+      }
+      before = practiceResult;
+    }
+    await press(rivalry.revenge, finishFirst);
     await see(s.battle.movesUsed(0));
     await play(lead, 0, shuffle ? 0.01 : 0.9);
     await see(review.familiar);
@@ -275,6 +355,109 @@ async function check(language, route = 'league') {
     await expectBoard({ 0: null, 1: 'bR', 11: 'bN', 12: 'bP', 17: 'wQ', 18: 'wP', 23: null, 24: 'wK' });
     await shot('reply');
     await reachable([s.daily.hint, s.game.undo, review.realMatch]);
+  };
+  const repeatTurningMove = async () => {
+    const before = await read();
+    const hint = shuffle ? s.daily.hint : s.campaign.hint;
+    const noBadge = async () => assert.ok(!await page.evaluate(
+      text => document.body.innerText.includes(text), review.repeatedMove));
+    let progress = before;
+    if (route === 'move-practice') {
+      await page.evaluate(() => { Math.random = () => 0.01; });
+      await practiceReply(false);
+      await noBadge();
+      await press(review.realMatch);
+    } else {
+      await open();
+      await tap(from); await tap(to);
+      await see(reason);
+      if (resume) {
+        await page.evaluate(() => { Math.random = () => 0.01; });
+        progress = await playOn(before);
+      }
+      await press(rivalry.revenge, resume);
+    }
+    await play(loss.slice(0, 3), 0, 0.9);
+    await see(review.familiar);
+    await noBadge();
+    await shot('familiar');
+    await play([[from, to]], 3, 0.01);
+    await expectBoard(shuffle ? { 0: null, 11: 'bN', 17: 'wQ', 23: null } : { 20: null, 1: null, 10: 'bN' });
+    await see(review.repeatedMove);
+    await wait(850);
+    await reachable([hint, s.game.undo, s.game.restart]);
+    assert.ok(await page.evaluate((text, piece) => {
+      const badge = [...document.querySelectorAll('[aria-label]')].find(el => el.getAttribute('aria-label') === text);
+      const img = badge?.querySelector('img');
+      if (!img?.naturalWidth || !decodeURIComponent(img.src).includes('/pieces/fox/' + piece + '.')) return false;
+      const r = badge.getBoundingClientRect();
+      const bar = badge.parentElement;
+      return r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight && r.height < 22 &&
+        bar.scrollWidth <= bar.clientWidth && bar.children[1].getBoundingClientRect().width >= 40;
+    }, review.repeatedMove, shuffle ? 'wQ' : 'wR'), language + ' practice badge');
+    await shot('repeated');
+    assert.deepEqual(await read(), progress);
+    if (route === 'move-undo') {
+      await press(s.game.undo);
+      await see(s.battle.movesUsed(3));
+      await noBadge();
+      await play([[from, to]], 3);
+      await expectBoard({ 20: null, 1: null, 10: 'bN' });
+      await noBadge();
+    }
+    await play([[17, 11]], 4);
+    await see(s.battle.movesUsed(5));
+    await noBadge();
+    await play(shuffle ? [[18, 13], [13, 9], [9, 3]] : [[21, 12], [23, 21], [21, 9]], 5);
+    if (shuffle) await press(s.evolution.continue);
+    const assisted = route === 'move-undo';
+    await see(assisted ? rivalry.comeback : review.practicedComeback);
+    const after = await read();
+    assert.equal(after.rivals[stage].wins, before.rivals[stage].wins + 1);
+    assert.equal(after.highlights[0].practiced, undefined);
+    assert.equal(after.pieceSkin, before.pieceSkin);
+    if (shuffle) assert.deepEqual(after.campaign, before.campaign);
+    else assert.equal(after.campaign[stage], 3);
+    const turn = review.practiceTurn(4);
+    const middle = shuffle ? 'd1 → c2' : 'a1 → a3';
+    const finish = shuffle ? 'e4 → d5' : 'b1 → e4';
+    const start = shuffle ? { 17: 'bP', 23: 'wQ' } : { 20: 'wR', 10: null, 16: 'bP' };
+    const landed = shuffle ? { 17: 'wQ', 23: null, 0: 'bN' } : { 20: null, 10: 'wR', 1: 'bN' };
+    if (assisted) {
+      await press(review.winningMove, true);
+      await see(finish);
+      assert.ok(!await page.evaluate(label => document.body.innerText.includes(label), turn));
+      await press(review.close);
+      return;
+    }
+    await shot('won');
+    await reachable([turn, review.finishPuzzle, review.open]);
+    await press(turn, true);
+    await see(middle);
+    await expectBoard(landed);
+    await reachable([turn, review.winningMove, s.tactics.before, s.tactics.after, review.close]);
+    await shot('practice-replay');
+    await press(s.tactics.before);
+    await expectBoard(start);
+    await press(s.tactics.after);
+    await expectBoard(landed);
+    await press(review.winningMove, true);
+    await see(finish);
+    await press(s.tactics.after);
+    await expectBoard(shuffle ? { 9: null, 3: 'wQ' } : { 21: null, 9: 'wQ' });
+    await shot('finish-replay');
+    await press(turn, true);
+    await see(middle);
+    await press(review.close);
+    await see(review.practicedComeback);
+    await press(review.finishPuzzle, true);
+    await see(s.daily.mateIn(1));
+    await expectBoard(shuffle ? { 9: 'wP' } : { 21: 'wQ' });
+    await press(review.watchWin);
+    await see(finish);
+    await press(review.close);
+    await see(review.practicedComeback);
+    assert.deepEqual(await read(), after);
   };
   const retryPoint = async (before, attempt) => {
     const label = review.drillTitle(4);
@@ -390,14 +573,14 @@ async function check(language, route = 'league') {
   };
 
   try {
-    await page.setViewport({ width: 320, height: 568, isMobile: practice || repeatMate, hasTouch: practice || repeatMate });
+    await page.setViewport({ width: 320, height: 568, isMobile: touch, hasTouch: touch });
     if (language === 'ja') await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
     await page.evaluateOnNewDocument((language, seed) => {
       Math.random = () => 0.9;
       localStorage.setItem('settings:v1', JSON.stringify({ language, soundEnabled: false }));
       localStorage.setItem('progress:v1', JSON.stringify({ onboarded: true, guideDone: true, ...seed }));
     }, language, seed);
-    await page.goto(base + '/campaign/' + stage + '?entry=' + (shuffle ? 'album' : 'skins'), { timeout: 60000 });
+    await page.goto(base + '/campaign/' + stage + '?entry=' + (medal ? 'medal&skin=fox' : shuffle ? 'album' : 'skins'), { timeout: 60000 });
     // 첫 웹 번들 로딩은 수를 두고 응답을 기다리는 시간과 분리한다.
     await page.waitForFunction(text => document.body.innerText.includes(text), { timeout: 60000 }, s.battle.movesUsed(0));
     if (shuffle) {
@@ -420,6 +603,18 @@ async function check(language, route = 'league') {
     await see(missed ? review.missedMate(instant ? 5 : 4) : review.turningPoint(4));
     const retry = shuffle ? s.stickers.sameSetup : rivalry.revenge;
     await see(retry);
+    if (reminder) {
+      await directRetry(retry, await read());
+      assert.deepEqual(errors, []);
+      console.log('PASS', language, route);
+      return;
+    }
+    if (repeatMove) {
+      await repeatTurningMove();
+      assert.deepEqual(errors, []);
+      console.log('PASS', language, route, 'non-mate practice → repeat in rematch');
+      return;
+    }
     if (repeatMate) {
       await repeatFinish(await read());
       assert.deepEqual(errors, []);
@@ -515,17 +710,26 @@ try {
   const args = process.argv.slice(3);
   const selected = args.filter(arg => !arg.startsWith('--'));
   const languages = selected.length ? selected : Object.keys(dictionaries);
-  const routes = args.includes('--mate-revenge') ? ['mate-revenge'] : args.includes('--retry-point') ? ['practice-loss'] : args.includes('--shuffle-practice') ? ['practice-win']
+  const routes = args.includes('--reminder') ? ['reminder', 'reminder-medal']
+    : args.includes('--repeat-move') ? ['move-league', 'move-shuffle']
+    : args.includes('--finish-revenge') ? ['finish-revenge', 'practice-finish']
+    : args.includes('--mate-revenge') ? ['mate-revenge'] : args.includes('--retry-point') ? ['practice-loss'] : args.includes('--shuffle-practice') ? ['practice-win']
     : args.includes('--continue-only') ? ['continue'] : ['league', 'continue'];
   for (const route of routes) {
     for (const language of languages) await check(language, route);
   }
   if (routes.includes('league') && languages.includes('ko')) await check('ko', 'shuffle');
   if (languages.includes('ko')) {
-    const extra = routes.includes('mate-revenge') ? ['mate-help', 'practice-revenge'] : routes.includes('practice-loss') ? ['practice-fork', 'practice-draw'] : routes.includes('practice-win')
+    const extra = routes.includes('reminder') ? ['reminder-fork', 'reminder-undo', 'reminder-reset']
+      : routes.includes('move-league') ? ['move-continue', 'move-practice', 'move-undo']
+      : routes.includes('finish-revenge') ? ['finish-help']
+      : routes.includes('mate-revenge') ? ['mate-help', 'practice-revenge'] : routes.includes('practice-loss') ? ['practice-fork', 'practice-draw'] : routes.includes('practice-win')
       ? ['practice-mate', 'practice-manual', 'practice-loss', 'practice-draw'] : Object.keys(special);
     for (const route of extra) await check('ko', route);
   }
 } finally {
+  const child = browser.process();
   await browser.close();
+  child?.stdout?.destroy();
+  child?.stderr?.destroy();
 }

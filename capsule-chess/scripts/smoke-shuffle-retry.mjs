@@ -1,4 +1,4 @@
-// node --import ./scripts/register-ts.mjs scripts/smoke-shuffle-retry.mjs http://localhost:8081 [--album | --puzzle] [ko en ...]
+// node --import ./scripts/register-ts.mjs scripts/smoke-shuffle-retry.mjs http://localhost:8081 [--album | --puzzle | --tiebreak | --crown | --resume] [ko en ...]
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
 import puppeteer from 'puppeteer-core';
@@ -13,10 +13,15 @@ const out = 'release/candidate/screenshots';
 mkdirSync(out, { recursive: true });
 const browser = await puppeteer.launch({ executablePath: findBrowser(), headless: true });
 
-async function check(language, route) {
+async function check(language, route, recover = false, resume = false) {
   const s = dictionaries[language];
-  const draw = route === 'draw';
+  const draw = route === 'draw' || route === 'tiebreak';
+  const viaAlbum = route === 'album' || route === 'tiebreak';
+  const albumPath = new URL(base + '/campaign').pathname;
   const id = draw ? 4 : 5;
+  const wins = recover ? 2 : 3;
+  const award = recover ? {} : { crowned: true };
+  const crownButton = s.rivalry.crownTry + ' · ' + s.review.sameMatch;
   const context = await browser.createBrowserContext();
   const page = await context.newPage();
   const { see, press, tap, foxOpening } = puzzlePage(page, { touch: true });
@@ -55,30 +60,69 @@ async function check(language, route) {
         if (i !== 0) return true;
         const images = el.querySelectorAll('img');
         return images.length === 5 && rank.every((piece, j) => images[j].naturalWidth > 0 &&
-          decodeURIComponent(images[j].src).includes('/pieces/fox/' + piece + '.png'));
+          decodeURIComponent(images[j].src).replace(/\.[a-f0-9]{32}\.png\b/, '.png').includes('/pieces/fox/' + piece + '.png'));
       }));
     }, { timeout: 12000 }, [s.stickers.sameSetup, s.stickers.again, s.campaign.list, s.review.open], layout(seed).slice(-5));
     await shot(name);
     const saved = await read();
     assert.deepEqual(saved.rivals[id], {
-      wins: 3, losses: draw ? 0 : name === 'fresh' ? 2 : 1, draws: draw ? 1 : 0,
-      last: draw ? 'draw' : 'lose', streak: 0, crowned: true, shuffle: true,
-      ...(!draw && { lostOrder: seed === 0.9 ? 'NRBQK' : 'NBQKR' }),
+      wins, losses: draw ? 0 : name === 'fresh' ? 2 : 1, draws: draw ? 1 : 0,
+      last: draw ? 'draw' : 'lose', streak: 0, ...award, shuffle: true,
+      [draw ? 'drawnOrder' : 'lostOrder']: seed === 0.9 ? 'NRBQK' : 'NBQKR',
     });
     return saved;
   };
+  const showRank = async label => {
+    await page.waitForFunction((label, pieces) => {
+      const row = [...document.querySelectorAll('[role="button"]')].find(el => el.getAttribute('aria-label') === label);
+      if (!row) return false;
+      row.scrollIntoView({ block: 'center' });
+      const images = row.querySelectorAll('img');
+      return images.length === 6 && pieces.every((piece, i) => {
+        const image = images[i + 1];
+        const r = image.getBoundingClientRect();
+        return image.naturalWidth > 0 && decodeURIComponent(image.src).replace(/\.[a-f0-9]{32}\.png\b/, '.png').includes('/pieces/fox/' + piece + '.png') &&
+          r.left >= 0 && r.right <= innerWidth && row.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+      });
+    }, { timeout: 12000 }, label, layout(0.01).slice(-5));
+  };
+  const resumeCrown = async (progress, streak) => {
+    const name = s.league.opponents[id - 1];
+    const { wins, draws, losses } = progress.rivals[id];
+    const score = s.rivalry.score(wins, draws, losses) + (streak === 2 ? ' · ' + s.rivalry.streak(2) : '');
+    const row = [name, score, s.rivalry.crownTry, s.stickers.sameSetup].join(' · ');
+    const goal = streak === 1 ? s.rivalry.crownRun(2) : s.rivalry.crownPoint;
+    const pick = [name, s.stickers.rematch, goal].join(' · ');
+    await page.evaluate(() => { Math.random = window.originalRandom; });
+    await press(s.stickers.back);
+    await page.waitForFunction(path => location.pathname === path, {}, albumPath);
+    await see(s.stickers.album);
+    await page.reload();
+    await see(s.stickers.album);
+    await press(s.stickers.rematch);
+    await see(goal);
+    const viaRow = draw === (streak === 2);
+    if (viaRow) await showRank(row);
+    await shot(route + '-resume-' + streak);
+    assert.deepEqual(await read(), progress);
+    await random(0.9);
+    await press(viaRow ? row : pick, true);
+    await see(s.battle.movesUsed(0));
+    assert.equal(page.url(), base + '/campaign/' + id + '?entry=' + (viaRow ? 'crown-retry' : 'crown'));
+  };
   const fromAlbum = async saved => {
     const name = s.league.opponents[id - 1];
-    const label = [name, s.rivalry.score(3, 0, 1), s.rivalry.revenge, s.stickers.sameSetup].join(' · ');
+    const score = draw ? s.rivalry.score(3, 1, 0) : s.rivalry.score(3, 0, 1);
+    const label = [name, score, draw ? s.rivalry.decider : s.rivalry.revenge, s.stickers.sameSetup].join(' · ');
     await page.evaluate(() => { Math.random = window.originalRandom; });
     await press(s.campaign.list);
-    await page.waitForFunction(() => location.pathname === '/campaign');
+    await page.waitForFunction(path => location.pathname === path, {}, albumPath);
     await see(s.stickers.album);
     // 앱을 다시 연 뒤에도 전적과 미리보기가 남아야 한다.
     await page.reload();
     await see(s.stickers.album);
     if (language === 'ko') {
-      // 같은 상대라도 스티커를 누르면 새 셔플이다. 두기 전에 나가면 기존 설욕전이 남는다.
+      // 같은 상대라도 스티커를 누르면 새 셔플이다. 두기 전에 나가면 기존 배치가 남는다.
       await press(s.stickers.rematch);
       await random(0.9);
       await press([name, s.campaign.stage(id), s.rivalry.crowns].join(' · '), true);
@@ -88,24 +132,13 @@ async function check(language, route) {
       await page.goto(base + '/campaign');
     }
     if (language === 'ja') await press(s.stickers.rematch);
-    await page.waitForFunction((label, pieces) => {
-      const row = [...document.querySelectorAll('[role="button"]')].find(el => el.getAttribute('aria-label') === label);
-      if (!row) return false;
-      row.scrollIntoView({ block: 'center' });
-      const images = row.querySelectorAll('img');
-      return images.length === 6 && pieces.every((piece, i) => {
-        const image = images[i + 1];
-        const r = image.getBoundingClientRect();
-        return image.naturalWidth > 0 && decodeURIComponent(image.src).includes('/pieces/fox/' + piece + '.png') &&
-          r.left >= 0 && r.right <= innerWidth && row.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
-      });
-    }, { timeout: 12000 }, label, layout(0.01).slice(-5));
-    await shot('album');
+    await showRank(label);
+    await shot(draw ? 'draw-album' : 'album');
     assert.deepEqual(await read(), saved);
     await random(0.9);
     await press(label, true);
     await see(s.battle.movesUsed(0));
-    assert.equal(page.url(), base + '/campaign/' + id + '?entry=revenge');
+    assert.equal(page.url(), base + '/campaign/' + id + '?entry=' + (draw ? 'tiebreak' : 'revenge'));
   };
   const metrics = async (games, revenge, victories) => {
     const sample = await page.evaluate(() => JSON.parse(localStorage.getItem('playtest:v1')));
@@ -120,7 +153,7 @@ async function check(language, route) {
   try {
     await page.setViewport({ width: 320, height: 568, isMobile: true, hasTouch: true });
     if (language === 'ja') await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
-    await page.evaluateOnNewDocument((language, id) => {
+    await page.evaluateOnNewDocument((language, id, wins, award) => {
       if (localStorage.getItem('progress:v1')) return;
       window.originalRandom = Math.random;
       Math.random = () => 0.01;
@@ -128,9 +161,9 @@ async function check(language, route) {
       localStorage.setItem('progress:v1', JSON.stringify({
         onboarded: true, guideDone: true, campaign: { 1: 3, 2: 3, 3: 3, 4: 2, 5: 2 },
         bestMoves: { 4: 10, 5: 13 }, shiny: { 1: true }, pieceSkin: 'fox', skinFirstWins: { fox: 1 },
-        rivals: { [id]: { wins: 3, losses: 0, draws: 0, last: 'win', streak: 3, crowned: true, shuffle: true } },
+        rivals: { [id]: { wins, losses: 0, draws: 0, last: 'win', streak: wins, ...award, shuffle: true } },
       }));
-    }, language, id);
+    }, language, id, wins, award);
     await page.goto(base + '/campaign/' + id + '?entry=album', { timeout: 60000 });
     await opening(0.01);
     const before = await read();
@@ -148,7 +181,7 @@ async function check(language, route) {
       saved = await result('fresh', 0.9);
       await random(0.01);
     }
-    if (route === 'album') await fromAlbum(saved);
+    if (viaAlbum) await fromAlbum(saved);
     else await press(s.stickers.sameSetup, true);
     await opening(route === 'fresh' ? 0.9 : 0.01);
     await see(draw ? s.rivalry.tiebreak : s.rivalry.afterLoss[id - 1]);
@@ -164,29 +197,71 @@ async function check(language, route) {
       await metrics(1, 0, 0);
       await random(0.01);
       await shot(draw ? 'tiebreak' : route === 'album' ? 'restored' : 'again');
-      await play(draw ? [[15, 10], [10, 6], [17, 11], [22, 7]] : [[15, 10], [17, 12], [16, 10], [21, 9], [10, 6]]);
+      const winningLine = draw ? [[15, 10], [10, 6], [17, 11], [22, 7]] : [[15, 10], [17, 12], [16, 10], [21, 9], [10, 6]];
+      await play(winningLine);
       await see(s.stickers.upgraded);
       if (!draw) await see(s.rivalry.comeback);
       await see(s.review.open);
-      await shot(route + '-won');
+      await shot(route + (recover ? '-crown-1' : '-won'));
       const won = await read();
       for (const key of ['campaign', 'bestMoves', 'pieceSkin', 'skinFirstWins']) assert.deepEqual(won[key], before[key], key);
       assert.deepEqual(won.rivals[id], {
-        wins: 4, losses: draw ? 0 : 1, draws: draw ? 1 : 0, last: 'win', streak: 1, crowned: true, shuffle: true,
+        wins: wins + 1, losses: draw ? 0 : 1, draws: draw ? 1 : 0, last: 'win', streak: 1, ...award, shuffle: true,
+        ...(recover && { crownOrder: 'NBQKR' }),
       });
       assert.deepEqual(won.shiny, { ...before.shiny, [id]: true });
       assert.deepEqual(won.highlights, draw ? [] : [
         { stageId: 5, shuffle: true, openingOrder: 'NBQKR', setupBest: 5, position: '.bk.rpqppBPnP.....PPN.QKR', from: 10, to: 6 },
       ]);
+      if (recover) {
+        let progress = won;
+        for (const streak of [1, 2]) {
+          await see(streak === 1 ? s.rivalry.crownRun(2) : s.rivalry.crownPoint);
+          await see(s.stickers.again);
+          if (resume) await resumeCrown(progress, streak);
+          else {
+            await random(0.9);
+            await press(crownButton, true);
+          }
+          await opening(0.01);
+          await see(streak + '/3');
+          assert.deepEqual(await read(), progress);
+          await random(0.01);
+          await play(winningLine);
+          await see(s.rivalry.streak(streak + 1));
+          await shot(route + '-crown-' + (streak + 1));
+          progress = await read();
+          const { crownOrder, ...record } = won.rivals[id];
+          assert.deepEqual(progress.rivals[id], { ...record, wins: wins + streak + 1, streak: streak + 1,
+            ...(streak === 2 ? { crowned: true } : { crownOrder }) });
+          for (const key of ['campaign', 'bestMoves', 'pieceSkin', 'skinFirstWins', 'shiny', 'highlights'])
+            assert.deepEqual(progress[key], won[key], key);
+        }
+        await see(s.rivalry.crowned);
+        assert.deepEqual(errors, []);
+        if (resume) {
+          await page.reload();
+          await page.waitForFunction(path => location.pathname === path, {}, albumPath);
+          await see(s.stickers.album);
+          assert.deepEqual(await read(), progress);
+        }
+        console.log('PASS', language, route, resume ? 'reload' : 'direct', 'same setup → 1 → 2 → crown');
+      }
+      assert.ok(!await page.evaluate(label => [...document.querySelectorAll('[role="button"]')]
+        .some(el => el.getAttribute('aria-label') === label), crownButton));
+      if (recover) return;
       if (route === 'loss') await checkWinningMove({ page, s, see, press, tap, shot, read }, false);
       if (draw) assert.ok(!await page.evaluate(labels => [...document.querySelectorAll('[role="button"]')]
         .some(el => labels.includes(el.getAttribute('aria-label'))), [s.review.winningMove, s.review.finishPuzzle]));
       await metrics(2, draw ? 0 : 1, 1);
-      if (route === 'album') {
-        // 승리한 뒤 예전 설욕전 주소를 다시 열어도 지난 판이 살아나지 않는다.
+      if (viaAlbum) {
+        // 승리한 뒤 예전 주소를 다시 열어도 지난 판이 살아나지 않는다.
         await page.reload();
-        await page.waitForFunction(() => location.pathname === '/campaign');
+        await page.waitForFunction(path => location.pathname === path, {}, albumPath);
         await see(s.stickers.album);
+        assert.deepEqual(await read(), won);
+      }
+      if (route === 'album') {
         await press(s.review.myPuzzles + ' · 1', true);
         await see(s.review.savedWins(12));
         await shot('highlights');
@@ -243,16 +318,23 @@ async function check(language, route) {
 
 try {
   const args = process.argv.slice(3);
-  const selected = args.filter(arg => arg !== '--album' && arg !== '--puzzle');
+  const modes = args.filter(arg => arg.startsWith('--'));
+  const selected = args.filter(arg => !arg.startsWith('--'));
   const languages = selected.length ? selected : Object.keys(dictionaries);
   for (const language of languages) {
-    if (!args.includes('--album')) await check(language, 'loss');
-    if (!args.includes('--puzzle')) await check(language, 'album');
+    if (modes.includes('--resume')) await Promise.all(['loss', 'draw'].map(route => check(language, route, true, true)));
+    if (modes.includes('--crown')) await Promise.all(['loss', 'draw'].map(route => check(language, route, true)));
+    if (!modes.length || modes.includes('--puzzle')) await check(language, 'loss');
+    if (!modes.length || modes.includes('--album')) await check(language, 'album');
+    if (!modes.length || modes.includes('--tiebreak')) await check(language, 'tiebreak');
   }
-  if (!args.includes('--album') && !args.includes('--puzzle') && languages.includes('ko')) {
+  if (!modes.length && languages.includes('ko')) {
     await check('ko', 'draw');
     await check('ko', 'fresh');
   }
 } finally {
+  const child = browser.process();
   await browser.close();
+  child?.stdout?.destroy();
+  child?.stderr?.destroy();
 }

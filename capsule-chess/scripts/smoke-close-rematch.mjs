@@ -27,12 +27,23 @@ async function check(language, drill = false, shuffle = true) {
   const line = !shuffle ? [[17, 12], [23, 11], [11, 7], [7, 2], [2, 1], [1, 2]]
     : [[15, 10], [17, 12], [16, 10], [21, 9], ...(drill ? [[20, 11]] : []), [10, 6]];
   const mate = shuffle ? [10, 6] : [12, 8];
-  const play = async moves => {
+  const play = async (moves, record = best) => {
     for (const [i, [from, to]] of moves.entries()) {
-      await see(s.battle.movesUsed(i));
+      const cue = i === record - 2 ? 'beat' : i === record - 1 ? 'match' : null;
+      await see(cue ? s.battle.recordGoal[cue] + ' ' + i + ' / ' + (i + 1) : s.battle.movesUsed(i));
       await page.waitForFunction(label => [...document.querySelectorAll('[role="button"]')].some(el =>
         el.innerText.trim() === label && el.getAttribute('aria-disabled') !== 'true'),
         { timeout: 12000 }, shuffle ? s.daily.hint : s.campaign.hint);
+      if (cue && !shuffle) {
+        const label = [s.side.w, s.battle.recordGoal[cue], s.battle.movesUsed(i) + ' / ' + (i + 1)].join(' · ');
+        const fits = await page.evaluate(label => {
+          const badge = [...document.querySelectorAll('[aria-label]')].find(el => el.getAttribute('aria-label') === label);
+          const row = badge?.parentElement;
+          return row && row.scrollWidth <= row.clientWidth && row.getBoundingClientRect().right <= innerWidth;
+        }, label);
+        assert.ok(fits, 'Record and star goals must fit together');
+        await shot('pace-' + cue);
+      }
       await tap(from); await tap(to);
     }
   };
@@ -159,7 +170,7 @@ async function check(language, drill = false, shuffle = true) {
       await foxOpening(buildStageBoard(getStage(5), shuffle, () => 0.01).flat());
       replayed.highlights[0].pinned = true;
       assert.deepEqual(await read(), replayed);
-      await withFixedMoves(() => play([...line.slice(0, 4), mate]));
+      await withFixedMoves(() => play([...line.slice(0, 4), mate], target));
       await see(s.rivalry.crowned);
       await new Promise(resolve => setTimeout(resolve, 800));
       await shot('crowned');
@@ -207,7 +218,12 @@ try {
   const selected = process.argv.slice(3).filter(arg => arg !== '--drill');
   const languages = selected.length ? selected : Object.keys(dictionaries);
   for (const language of languages) await check(language, drill);
-  if (drill && languages.includes('ko')) await check('ko', true, false);
+  if (drill) for (const language of ['ko', 'fr']) {
+    if (languages.includes(language)) await check(language, true, false);
+  }
 } finally {
+  const child = browser.process();
   await browser.close();
+  child?.stdout?.destroy();
+  child?.stderr?.destroy();
 }

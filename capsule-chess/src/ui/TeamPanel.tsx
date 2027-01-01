@@ -14,9 +14,10 @@ const HIT_DELAY_MS = 180; // 기물이 도착해 잡히는 순간에 맞춤
 type Props = {
   side: 'w' | 'b';
   avatar: string; // 'bN' 같은 기물 코드
-  name: string;
+  name?: string;
   detail?: string; // 오른쪽 작은 글자 (Lv., 둔 수 등)
   tag?: React.ReactNode;
+  powerTag?: React.ReactNode;
   compact?: boolean;
   power: number;
   maxPower: number;
@@ -25,7 +26,7 @@ type Props = {
 
 // 배틀 화면 위·아래의 팀 정보 창: 얼굴 + 이름 + 전력 게이지
 // 기물을 잃으면 창이 흔들리고 "-3"처럼 잃은 전력이 떠오름
-export function TeamPanel({ side, avatar, name, detail, tag, compact, power, maxPower, active = false }: Props) {
+export function TeamPanel({ side, avatar, name, detail, tag, powerTag, compact, power, maxPower, active = false }: Props) {
   const previous = useRef(power);
   const shake = useRef(new Animated.Value(0)).current;
   const float = useRef(new Animated.Value(1)).current;
@@ -55,20 +56,20 @@ export function TeamPanel({ side, avatar, name, detail, tag, compact, power, max
         </View>
         <View style={styles.body}>
           <View style={styles.titleRow}>
-            <Text style={[styles.name, compact && styles.smallName]} numberOfLines={tag || compact ? 2 : 1}>
+            {name && <Text style={[styles.name, compact && styles.smallName]} numberOfLines={tag || compact ? 2 : 1}>
               {name}
-            </Text>
+            </Text>}
             {detail ? <Text style={[styles.detail, compact && styles.smallDetail]}>{detail}</Text> : null}
             {tag}
           </View>
-          <PowerBar value={power} max={maxPower} />
+          <PowerBar value={power} max={maxPower}>{powerTag}</PowerBar>
         </View>
         {lost > 0 && (
           <Animated.Text
             style={[
               styles.damage,
-              // 리그의 남은 수를 가리지 않도록 전력 감소는 내 기물 위에 표시한다.
-              side === 'w' && tag != null && styles.avatarDamage,
+              // 기록·별 목표와 상대 전술을 가리지 않도록 전력 감소는 기물 위에 표시한다.
+              (tag != null || powerTag != null) && styles.avatarDamage,
               {
                 opacity: float.interpolate({ inputRange: [0, 0.15, 0.75, 1], outputRange: [0, 1, 1, 0] }),
                 transform: [{ translateY: float.interpolate({ inputRange: [0, 1], outputRange: [6, -26] }) }],

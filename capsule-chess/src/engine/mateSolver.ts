@@ -26,15 +26,17 @@ const hasLegalMove = (color: Color, board: Board): boolean => {
 export const isCheckmated = (color: Color, board: Board): boolean =>
   isInCheck(color, board) && !hasLegalMove(color, board);
 
-// attacker가 방금 둔 뒤의 판에서, 수비가 무엇을 두든 attacker가 남은 수(movesLeft - 1) 안에 메이트시키는지
-export const forcesMate = (afterMove: Board, attacker: Color, movesLeft: number): boolean => {
+// 방금 둔 수를 포함해 제한 수 안의 메이트를 막는 응수 하나. 강제 메이트면 null.
+export const findMateDefense = (afterMove: Board, attacker: Color, movesLeft: number): Move | 'stalemate' | null => {
   const defender = opponent(attacker);
-  if (isCheckmated(defender, afterMove)) return true;
-  if (movesLeft <= 1) return false;
   const replies = getAllLegalMoves(defender, afterMove);
-  if (replies.length === 0) return false; // 스테일메이트는 실패
-  return replies.every(reply => canForceMate(simulateMove(afterMove, reply), attacker, movesLeft - 1));
+  if (replies.length === 0) return isInCheck(defender, afterMove) ? null : 'stalemate';
+  if (movesLeft <= 1) return replies[0];
+  return replies.find(reply => !canForceMate(simulateMove(afterMove, reply), attacker, movesLeft - 1)) ?? null;
 };
+
+export const forcesMate = (afterMove: Board, attacker: Color, movesLeft: number): boolean =>
+  movesLeft <= 1 ? isCheckmated(opponent(attacker), afterMove) : findMateDefense(afterMove, attacker, movesLeft) === null;
 
 // attacker 차례인 판에서 n수(attacker 기준) 안에 반드시 메이트시킬 수 있는지
 export const canForceMate = (board: Board, attacker: Color, n: number): boolean => {

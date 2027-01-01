@@ -43,20 +43,49 @@ const MISTAKE_THRESHOLD = 25; // 폰 두 개 반 이상 손해일 때만 실수�
 
 const sameMove = (a: Move, b: Move) => a.fromR === b.fromR && a.fromC === b.fromC && a.toR === b.toR && a.toC === b.toC;
 
-export type PracticedFinish = { before: Board; move: Move; moveNumber: number };
+export type ReviewPosition = { before: Board; moveNumber: number };
+export type PracticedMove = ReviewPosition & { move: Move };
 
 // 수순이 갈라지면 같은 차례라도 신호를 주지 않는다.
-export function isPracticedPosition(practiced: PracticedFinish, board: Board, moveNumber: number) {
-  return practiced.moveNumber === moveNumber &&
-    practiced.before.every((row, r) => row.every((piece, c) => piece === board[r][c]));
+export function matchesReviewPosition(position: ReviewPosition, board: Board, moveNumber: number) {
+  return position.moveNumber === moveNumber &&
+    position.before.every((row, r) => row.every((piece, c) => piece === board[r][c]));
 }
 
 // 같은 좌표여도 상대가 다르게 응수했다면 다른 장면이다. 추천 수가 아닌 직접 맞힌 수만 비교한다.
-export function matchedPractice(practiced: PracticedFinish | undefined, finish: ReturnType<typeof winningMove>,
+export function matchedPractice(practiced: PracticedMove | undefined, finish: ReturnType<typeof winningMove>,
   moves: number, helped: boolean) {
   if (!practiced || !finish || helped || !sameMove(practiced.move, finish.move)) return null;
-  if (!isPracticedPosition(practiced, finish.before, moves)) return null;
+  if (!matchesReviewPosition(practiced, finish.before, moves)) return null;
   return finish.before[finish.move.fromR][finish.move.fromC];
+}
+
+// 블루가 둔 직후에는 lastMove, 레드가 응수한 뒤에는 그 응수 직전의 기록에서 찾는다.
+// 무르기로 지웠거나 다른 수순으로 갈라진 연습은 실전으로 넘기지 않는다.
+type MoveHistory = { history: Snapshot[]; lastMove: Move | null };
+
+function practiceStep(practiced: PracticedMove | undefined, game: MoveHistory) {
+  if (!practiced) return null;
+  const index = game.history.findIndex(step => step.turn === 'w' && step.blueMoves + 1 === practiced.moveNumber);
+  if (index < 0) return null;
+  const before = game.history[index].board;
+  const response = game.history[index + 1];
+  const move = response ? response.lastMove : game.lastMove;
+  if (!move || !matchedPractice(practiced, { before, move }, practiced.moveNumber, false)) return null;
+  return { before, move, response, moveNumber: practiced.moveNumber };
+}
+
+export function replayedMove(practiced: PracticedMove | undefined, game: MoveHistory) {
+  const step = practiceStep(practiced, game);
+  return step ? step.before[step.move.fromR][step.move.fromC] : null;
+}
+
+// 설욕전에서 끝내기 전에 다시 둔 연습 수만 따로 보여 준다. 레드 응수 직전의 판을 쓴다.
+export function practiceReplay(practiced: PracticedMove | undefined, game: Parameters<typeof winningMove>[0], helped: boolean) {
+  if (!practiced || helped || !winningMove(game)) return undefined;
+  const step = practiceStep(practiced, game);
+  if (step?.response?.turn !== 'b') return undefined;
+  return { before: step.before, move: step.move, after: step.response.board, moveNumber: step.moveNumber };
 }
 
 // 정답 순서가 바뀌어도 같은 수를 알아볼 수 있게 출발·도착 칸을 저장한다.
@@ -121,7 +150,9 @@ export const findTurningPoint = (timeline: TimelineStep[], side: Side = 'w', dep
 };
 
 // 연습은 끝난 대국의 한 장면만 사용한다. 원래 판과 수순에는 손대지 않는다.
-export type ReviewDrill = { before: Board; point: TurningPoint; moveNumber: number; playedScore: number; kind?: 'star' | 'record' };
+export type ReviewDrill = {
+  before: Board; point: TurningPoint; moveNumber: number; playedScore: number;
+} & ({ kind: 'star' | 'record'; movesSaved: number } | { kind?: undefined; movesSaved?: undefined });
 type DrillEffect = { kind: 'mate' | 'check' | 'promotion' | 'quiet' }
   | { kind: 'capture'; piece: string }
   | { kind: 'pawnStop'; r: number; c: number };
@@ -139,16 +170,20 @@ export const buildReviewDrill = (timeline: TimelineStep[]): ReviewDrill | null =
   return { before, point, moveNumber, playedScore: scoreAfterMove(before, point.played, 'w', REVIEW_DEPTH) };
 };
 
-// 별 셋이나 최단 기록을 한 수 차이로 놓친 승리에서, 목표 수에 실제로 끝낼 수 있었을 때만 연습한다.
+// 별 셋은 한 수 차이일 때만, 기록 연습은 지정된 목표 차례에 실제로 끝낼 수 있었을 때만 연다.
 export function buildFinishDrill(timeline: TimelineStep[], par: number, kind: 'star' | 'record'): ReviewDrill | null {
-  if (!Number.isInteger(par) || par < 1 || timeline.length !== 2 * par + 1) return null;
+  const movesSaved = (timeline.length + 1) / 2 - par;
+  if (!Number.isInteger(par) || par < 1 || timeline.length % 2 === 0 || movesSaved < 1) return null;
+  if (kind === 'star' && movesSaved !== 1) return null;
   if (timeline.some((step, i) => step.side !== (i % 2 ? 'b' : 'w'))) return null;
-  const index = timeline.length - 3;
+  const index = (par - 1) * 2;
   const { before, move: played } = timeline[index];
   const legal = getAllLegalMoves('w', before);
   if (!legal.some(move => sameMove(move, played))) return null;
 
-  // 목표 수부터 실제 마지막 응수와 승리까지만 확인한다.
+  const best = legal.find(move => getGameStatus('b', simulateMove(before, move)) === 'checkmate');
+  if (!best) return null;
+  // 목표 수부터 실제 승리까지 모든 응수가 이어지는지 확인한다.
   let board = simulateMove(before, played);
   for (const step of timeline.slice(index + 1)) {
     if (board.some((row, r) => row.some((piece, c) => piece !== step.before[r][c]))) return null;
@@ -156,11 +191,9 @@ export function buildFinishDrill(timeline: TimelineStep[], par: number, kind: 's
     board = simulateMove(board, step.move);
   }
   if (getGameStatus('b', board) !== 'checkmate') return null;
-  const best = legal.find(move => getGameStatus('b', simulateMove(before, move)) === 'checkmate');
-  if (!best) return null;
   // 즉시 메이트 여부만 판정하므로 복기 점수는 사용하지 않는다.
   return {
-    kind, before, moveNumber: par, playedScore: 0,
+    kind, before, moveNumber: par, movesSaved, playedScore: 0,
     point: { index, played, best, loss: 0, playedReason: 'worse', bestReason: 'mate' },
   };
 }
