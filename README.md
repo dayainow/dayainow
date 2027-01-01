@@ -1,20 +1,20 @@
 ![A blue whale carrying a cottage across a quiet sea](./assets/pastelwhale-island.jpg)
 
-[한국어](./README.ko.md) · [All 65 repositories](./PROJECTS.md)
+[한국어](./README.ko.md) · [Project index](./PROJECTS.md)
 
-**Hi, I’m Daeui.** I build little games, everyday apps and tools for other developers.
+**Hi, I’m Daeui.** I’m building **[Moamon](https://github.com/dayainow/lorehatch#readme)**, a pixel garden where you hatch tiny companions. There’s no streak to keep and no penalty for taking a break.
 
-### Featured project · Moamon
-
-**[Moamon](https://github.com/dayainow/lorehatch)** · Private beta / release preparation
-
-A cozy browser pet game where you hatch tiny companions, care for them and make a little garden your own. 30 companions, four garden themes and Korean/English play. The upcoming public web release is intended to be free; the latest playable build is still in private testing.
+<sub>Private beta · [See the garden](https://github.com/dayainow/lorehatch/blob/f901d6af8ad1678c7bece0caae3b978eeba2268f/docs/screenshots/launch-preview-2026-12/forest-en.png)</sub>
 
 ### Try in your browser
 
-**[Capsule Chess](https://dayainow.github.io/dayainow/)**　Play a quick game on a 5×5 board.
+**[Capsule Chess](https://dayainow.github.io/dayainow/)**　Play a quick match on a 5×5 board. [Code](https://github.com/dayainow/dayainow/tree/main/capsule-chess)
 
-**[AI Got Kinder](https://dayainow.github.io/ai-got-kinder/)**　Did “maybe next week” turn into a promise? Compare the drafts.
+**[AI Got Kinder](https://dayainow.github.io/ai-got-kinder/)**　Did AI turn “maybe next week” into a promise? [Code](https://github.com/dayainow/ai-got-kinder)
+
+### Out in the world
+
+**[YouthRx](https://github.com/dayainow/youthrx-app#readme)**　At the Mapo Youth Festival, about 80 visitors used this kiosk to find youth programs and save their matches by QR code.
 
 ### Browse by interest
 
@@ -25,10 +25,8 @@ A cozy browser pet game where you hatch tiny companions, care for them and make 
 | :-- | :-- |
 | [Moamon](https://github.com/dayainow/lorehatch) | Hatch, care for and collect tiny companions in a cozy garden. <sub>Private beta</sub> |
 | [Capsule Chess](https://github.com/dayainow/dayainow/tree/main/capsule-chess) | Play a 5×5 chess match or solve today’s puzzle. |
-| [Memoville](https://prototype-web-eosin.vercel.app/) <sub>private</sub> | A mood diary that changes the weather in a 3D village. |
+| [Memoville](https://prototype-web-eosin.vercel.app/) <sub>private source</sub> | A mood diary that changes the weather in a 3D village. |
 | [Mini Chess](https://github.com/dayainow/dayainow/tree/main/minichess-prototype) | Try the board layouts that led to Capsule Chess. |
-| Game prototype <sub>private</sub> | Explore a game prototype built in Godot. |
-| Halloween quiz <sub>private</sub> | A Halloween quiz for a pop-up event. |
 
 </details>
 
@@ -45,7 +43,6 @@ A cozy browser pet game where you hatch tiny companions, care for them and make 
 | [Mind Guide MCP](https://github.com/dayainow/mind-guide-mcp) | Look up nearby counseling centers and support programs in Kakao PlayMCP. |
 | [On-It](https://github.com/dayainow/On-It) | Organize your thoughts before choosing a counselor. Fork. |
 | [Classjinu Mockup](https://github.com/dayainow/classjinu-mockup) | Compare three homepage designs for an education advisory service. |
-| Education site <sub>private</sub> | A redesign of the path from course information to an advising request. |
 
 </details>
 
@@ -56,15 +53,13 @@ A cozy browser pet game where you hatch tiny companions, care for them and make 
 | :-- | :-- |
 | [AI Got Kinder](https://github.com/dayainow/ai-got-kinder) | Spot promises an AI quietly added to your message. |
 | [Obsidian Chat Bot](https://github.com/dayainow/obsidian_chat_bot) | Ask a question and find related passages in your own Obsidian notes. |
-| [OlaLab](https://www.olalab.kr/en) <sub>private</sub> | Pick an AI tool for a task and try it in a guided exercise. |
+| [OlaLab](https://www.olalab.kr/en) <sub>private source</sub> | Find an AI tool for a task and follow a worked example. |
 | [HarnessHub](https://github.com/dayainow/harness-hub) | Compare agent frameworks by model support, benchmarks and licenses. |
 | Critter <sub>private</sub> | A design for simulated users that flag confusing onboarding steps. |
 | [CorpBrain](https://github.com/dayainow/corp-brain) | Search documents you can access and trace answers back to their sources. |
 | [Enterprise AI Sandbox](https://github.com/dayainow/enterprise-ai-sandbox) | Match invoices to deliveries and flag incomplete lookups for review. |
 | [Agent Blackbox](https://github.com/dayainow/dayainow/tree/main/agent-blackbox) | Replay a failed lookup and change one response to see what sways the agent. |
 | [Evidence Triage Plugin](https://github.com/dayainow/samil-pwc-evidence-triage-plugin) | A hackathon prototype that flags missing approvals and conflicting records. |
-| Agent roles <sub>private</sub> | Explore how to divide work and review across agents. |
-| Review experiment <sub>private</sub> | Test whether an initial draft biases a later review. |
 
 </details>
 
@@ -79,8 +74,6 @@ A cozy browser pet game where you hatch tiny companions, care for them and make 
 | [Inquiry Desk](https://github.com/dayainow/dayainow/tree/main/inquiry-desk) | Keep a customer’s words, requirements and open questions side by side. |
 | [Aurora](https://github.com/dayainow/dayainow/tree/main/aurora-w05) | Check capacity and delivery dates before accepting an order. |
 | [CARE ID](https://github.com/dayainow/care-id-dpp-platform) | Follow a garment’s history in a digital product passport simulation. |
-| Workload estimates <sub>private</sub> | Estimate whether a set of tasks fits a schedule. |
-| Platform prototypes × 2 <sub>private</sub> | Two early prototypes for industry-specific workflows. |
 
 </details>
 
@@ -114,7 +107,6 @@ A cozy browser pet game where you hatch tiny companions, care for them and make 
 | [Auth Permission Harness](https://github.com/dayainow/auth-permission-harness) | Switch roles to compare visible menus and accessible pages. |
 | [Audio Player Harness](https://github.com/dayainow/audio-player-harness) | Try sample tracks and broken links to check player error states. |
 | [Frontend Security Harness](https://github.com/dayainow/frontend-security-harness) | Check frontend security policies in a simulated browser. |
-| [One Thin Slice](https://github.com/dayainow/dayainow/tree/main/one-thin-slice) | Check whether hiding a meeting slot also prevents a booking. |
 
 </details>
 
@@ -125,32 +117,7 @@ A cozy browser pet game where you hatch tiny companions, care for them and make 
 | :-- | :-- |
 | [Web Vitals RUM Harness](https://github.com/dayainow/web-vitals-rum-harness) | Measure loading, responsiveness and layout shifts on real visits. |
 | [Web Performance Audit Skill](https://github.com/dayainow/web-performance-audit-skill) | Find bottlenecks in Lighthouse and compare results after a fix. |
-| [Frontend Performance Lab](https://github.com/dayainow/frontend-performance-lab) | Compare bundle sizes and the cost of rendering charts. |
 | [GA Analytics Harness](https://github.com/dayainow/ga-analytics-harness) | Check GA4 events and parameters against a tracking plan. |
 | [CI/CD Harness](https://github.com/dayainow/ci-cd-harness) | Collect build, test and deployment results in one report. |
 
 </details>
-
-<details>
-<summary><strong>Learning labs &amp; notes</strong>　<sub>Skill Step Labs, personal notes</sub></summary>
-
-Lab links open the public versions at [Skill Step Labs](https://github.com/skill-step-labs).
-
-| Project | What it does |
-| :-- | :-- |
-| [Admin UI](https://github.com/skill-step-labs/b2b-mes-admin-lab) | Build data grids for a manufacturing dashboard. |
-| [JavaScript exercises](https://github.com/skill-step-labs/frontend-coding-interview-lab) | Practice data structures and UI exercises in JavaScript. |
-| [Web security](https://github.com/skill-step-labs/frontend-security-lab) | Practice safe rendering and browser security policies. |
-| [Android](https://github.com/skill-step-labs/android-architecture-lab) | Follow UI state through a Kotlin and Compose app. |
-| [Docker](https://github.com/skill-step-labs/docker-infra-lab) | Connect containers with Compose and Nginx. |
-| [Reliability](https://github.com/skill-step-labs/fullstack-reliability-lab) | Handle duplicate requests and retries. |
-| [Backend performance](https://github.com/skill-step-labs/backend-performance-lab) | Compare query and cache behavior under load. |
-| [AI products](https://github.com/skill-step-labs/ai-product-patterns-lab) | Try streaming responses and switching AI providers. |
-| [Retrieval](https://github.com/skill-step-labs/llm-rag-data-platform-lab) | Retrieve relevant passages before generating an answer. |
-| [dayainow](https://github.com/dayainow/dayainow) | This profile and seven smaller projects. |
-| [Profile backup](https://github.com/dayainow/profile-repo-backup) | An earlier version of this page. |
-| Personal notes × 3 <sub>private</sub> | Personal site drafts and writing archives. |
-
-</details>
-
-[Full index](./PROJECTS.md) · 42 public repositories and summaries of 23 private ones.
