@@ -6,11 +6,111 @@ I build web and mobile products with React and TypeScript. My recent AI projects
 
 프론트엔드에서 출발해 API와 배포까지 직접 다룹니다. 요즘은 AI의 판단을 사용자가 어떤 근거로 확인할 수 있을지 실험하고, 개발 중 반복하는 검증을 도구로 만듭니다.
 
-- **AI · [Enterprise AI Sandbox](https://github.com/dayainow/enterprise-ai-sandbox)** — An invoice lists 100 units. The screen shows 80. Is the delivery short, or did the lookup stop early?
-- **Product · [Folio](https://github.com/dayainow/folio)** — Move a task on a Kanban board and see the same task on the schedule.
-- **Developer tools · [WebView Bridge](https://github.com/dayainow/webview-bridge-harness)** — Test how a web screen responds to a Flutter app without a device.
-
 [이전 포트폴리오](https://candid-blini-c6f102.netlify.app/) · [프로젝트 상세 문서](./personal-projects.md) · [문의](https://github.com/dayainow/dayainow/issues)
+
+## 공개 저장소 42개 · 42 public repositories
+
+[AI·데이터 / AI & data](#ai-and-data) · [웹 서비스 / Web products](#web-products) · [모바일·인터랙션 / Mobile & interactive apps](#mobile-and-interactive-apps) · [개발 도구 / Developer tools](#developer-tools) · [기술 실습 / Engineering labs](#engineering-labs) · [프로필·기록 / Profile & notes](#profile-and-notes)
+
+<a name="ai-and-data"></a>
+
+### AI·데이터 · AI & data
+
+| 저장소 · Repository | 한국어 | English |
+| --- | --- | --- |
+| [AI Got Kinder](https://github.com/dayainow/ai-got-kinder) | 글을 다듬기 전후의 의미와 약속이 바뀌었는지 확인 | Review whether an AI rewrite changes meaning or commitments |
+| [Enterprise AI Sandbox](https://github.com/dayainow/enterprise-ai-sandbox) | 발주·입고·청구 내역을 대조해 실제 입고 부족과 조회 중단을 구분 | Match purchase orders, receipts and invoices to distinguish a short delivery from an interrupted lookup |
+| [HarnessHub](https://github.com/dayainow/harness-hub) | 모델 호환성, 라이선스, 벤치마크로 AI 에이전트와 하네스를 비교 | Compare agents and harnesses by model compatibility, license and benchmarks |
+| [CorpBrain](https://github.com/dayainow/corp-brain) | 열람 권한을 반영해 사내 문서를 검색하고 답변 근거를 함께 제공하는 로컬 RAG | Search internal documents and cite sources with role-based access and local RAG |
+| [Obsidian Chat Bot](https://github.com/dayainow/obsidian_chat_bot) | 마크다운 노트를 로컬에서 색인해 질의응답에 활용 | Index local Markdown notes for retrieval and question answering |
+| [Zarami · 자람이](https://github.com/dayainow/zarami) | 채용 공고와 GitHub 활동을 바탕으로 학습 로드맵을 제안 | Suggest learning roadmaps from job listings and GitHub activity |
+| [Mind Guide MCP · 마음길잡이](https://github.com/dayainow/mind-guide-mcp) | 카카오 PlayMCP에서 지역별 상담기관과 복지 정보를 탐색 | Find local counseling and welfare resources via Kakao PlayMCP |
+| [Evidence Triage Plugin](https://github.com/dayainow/samil-pwc-evidence-triage-plugin) | 내부통제 검토에 필요한 증빙의 누락과 문서 간 불일치를 찾는 해커톤 시제품 | Hackathon prototype for flagging missing or inconsistent audit evidence |
+
+<a name="web-products"></a>
+
+### 웹 서비스 · Web products
+
+| 저장소 · Repository | 한국어 | English |
+| --- | --- | --- |
+| [Folio](https://github.com/dayainow/folio) | WBS·간트·칸반으로 일정을 관리하고 MCP에서 일정 변경안을 비교 | Plan in WBS, Gantt and Kanban and compare schedule changes through MCP |
+| [YouthRx · 청년정책 처방전](https://github.com/dayainow/youthrx-app) | 축제 키오스크에서 맞춤 청년정책을 안내하고 QR로 전달 | Recommend youth policies at a festival kiosk and hand them off by QR |
+| [CARE ID](https://github.com/dayainow/care-id-dpp-platform) | 의류의 제품 이력을 조회하는 디지털 제품 여권과 관리 화면 시뮬레이션 | Simulate an apparel digital product passport and its admin console |
+| [Goodz](https://github.com/dayainow/goodz) | 기획부터 배포까지 단계별 작업, 승인 조건과 기록을 관리 | Manage project tasks, review gates and decision history from planning to release |
+| [Beacon](https://github.com/dayainow/beacon-project-os) | 프로젝트 폴더와 Git에서 산출물, 변경 이력, 부족한 근거를 확인 | Inspect project files and Git for deliverables, change history and missing evidence |
+| [Humanity Association · 인류애협회](https://github.com/dayainow/humanity-association) | 일상의 친절을 나누는 익명 게시판 MVP | Anonymous bulletin board MVP for sharing everyday acts of kindness |
+| [Classjinu Mockup · 클래스지누](https://github.com/dayainow/classjinu-mockup) | 학점은행제 상담 사이트 첫 화면 시안 3종을 비교 | Compare three static homepage concepts for an education advising site |
+| [On-It](https://github.com/dayainow/On-It) · Fork | 고민을 정리하고 상담사를 찾는 플랫폼의 포크 | Fork of a platform for organizing concerns and finding a counselor |
+
+<a name="mobile-and-interactive-apps"></a>
+
+### 모바일·인터랙션 · Mobile & interactive apps
+
+| 저장소 · Repository | 한국어 | English |
+| --- | --- | --- |
+| [Today’s Library · 오늘의 도서관](https://github.com/dayainow/today-library) | 공공데이터에서 지금 문을 연 가까운 도서관을 찾는 Expo 앱 | Expo app for finding nearby open libraries using public data |
+| [Zero Won · 0원의품격](https://github.com/dayainow/zero-won-poomgyeok) | 무료 전시·공연·문화 행사를 찾는 Expo 앱 | Expo app for finding free exhibitions, performances and cultural events |
+| [Moamon · 모아몬](https://github.com/dayainow/lorehatch) | 집중하는 동안 도트 펫을 키우는 로컬 우선 브라우저 게임 | Local-first browser game where pixel pets grow during focus sessions |
+
+<a name="developer-tools"></a>
+
+### 개발 도구 · Developer tools
+
+#### 프론트엔드·디자인 · Frontend & design
+
+| 저장소 · Repository | 한국어 | English |
+| --- | --- | --- |
+| [Figma-to-Code Harness](https://github.com/dayainow/figma-to-code-harness) | Figma Auto Layout을 React·Tailwind 코드로 변환하고 결과를 비교 | Convert Figma Auto Layout to React and Tailwind and compare the output |
+| [Figma Publish Harness](https://github.com/dayainow/figma-publish) | Figma MCP로 디자인과 Next.js 코드 사이의 작업 절차를 정리 | Standardize the workflow between Figma and Next.js with Figma MCP |
+| [Component Harness](https://github.com/dayainow/component-harness) | 화면에 연결하기 전에 React 컴포넌트를 독립적으로 개발·검증 | Build and check React components in isolation before integration |
+| [Frontend Collab Kit](https://github.com/dayainow/frontend-collab-kit) | 프론트엔드 팀의 린트·포맷·컴포넌트 생성 규칙을 묶은 키트 | Bundle linting, formatting and component generation conventions |
+| [Form Validation Harness](https://github.com/dayainow/form-validation-harness) | 복잡한 폼에 입력 사례를 주입하고 검증 상태를 재생 | Inject form edge cases and replay validation state |
+| [Auth Permission Harness](https://github.com/dayainow/auth-permission-harness) | 사용자 역할과 소속을 바꿔 권한별 UI를 테스트 | Mock user roles and organizations to test permission-dependent UI |
+| [Audio Player Harness](https://github.com/dayainow/audio-player-harness) | React 오디오 플레이어에서 트랙·재생 상태·오류를 재현 | Reproduce tracks, playback state and errors in React audio players |
+
+#### 테스트·성능·배포 · Testing, performance & delivery
+
+| 저장소 · Repository | 한국어 | English |
+| --- | --- | --- |
+| [AI Test Guard](https://github.com/dayainow/ai-test-guard) | 단위·화면·브라우저 테스트를 한 프로젝트에서 구성 | Set up unit, visual and end-to-end tests together |
+| [3-Layer Harness](https://github.com/dayainow/3-layer-harness) | 훅, 공통 지침, 전문 에이전트를 묶은 작업 템플릿 | Agent workflow template with hooks, shared instructions and specialists |
+| [Frontend Agent Orchestrator Kit](https://github.com/dayainow/frontend-agent-orchestrator-kit) | 프론트엔드 구현·모킹·테스트·배포 검증을 역할별로 연결 | Coordinate frontend implementation, mocking, testing and release checks |
+| [CI/CD Harness](https://github.com/dayainow/ci-cd-harness) | 빌드·테스트·배포 명령의 결과를 GitHub Actions 보고서로 정리 | Wrap build, test and deploy commands and report results in GitHub Actions |
+| [Frontend Security Harness](https://github.com/dayainow/frontend-security-harness) | 배포 전에 프론트엔드 보안 정책 준수 여부를 점검 | Check frontend security policies before deployment |
+| [Web Vitals RUM Harness](https://github.com/dayainow/web-vitals-rum-harness) | 실제 브라우저의 Core Web Vitals를 수집해 페이지·기기별로 확인 | Collect real-user Core Web Vitals and review them by page and device |
+| [Web Performance Audit Skill](https://github.com/dayainow/web-performance-audit-skill) | Lighthouse 결과에서 병목 후보를 찾고 변경 뒤 다시 측정 | Use Lighthouse reports to diagnose bottlenecks and measure changes |
+| [GA Analytics Harness](https://github.com/dayainow/ga-analytics-harness) | GA4 이벤트 구현을 명세와 대조하고 CI에서 검증 | Check GA4 event implementations against their spec in CI |
+
+#### 모바일 연동·출시 · Mobile integration & release
+
+| 저장소 · Repository | 한국어 | English |
+| --- | --- | --- |
+| [WebView Bridge Harness](https://github.com/dayainow/webview-bridge-harness) | Flutter WebView 브리지를 브라우저에서 재현해 웹 화면을 검증 | Mock a Flutter WebView bridge to test web screens in a browser |
+| [Mobile Permission Harness](https://github.com/dayainow/mobile-permission-harness) | 모바일 권한의 허용·거부 상태에 따른 화면을 테스트 | Simulate mobile permission states and test the resulting UI |
+| [Deep Link Harness](https://github.com/dayainow/deep-link-harness) | 딥링크·Universal Link·App Link가 의도한 화면으로 연결되는지 확인 | Verify routing for deep links, Universal Links and App Links |
+| [Offline Sync Harness](https://github.com/dayainow/offline-sync-harness) | 오프라인 저장·재시도 대기열·네트워크 복구 후 동기화를 재현 | Simulate offline storage, retry queues and sync on reconnection |
+| [Expo Release Harness](https://github.com/dayainow/expo-release-harness) | Expo/EAS 빌드, OTA 업데이트, 스토어 제출 설정을 사전 점검 | Check Expo/EAS build, OTA update and store submission configuration |
+
+<a name="engineering-labs"></a>
+
+### 기술 실습 · Engineering labs
+
+| 저장소 · Repository | 한국어 | English |
+| --- | --- | --- |
+| [Frontend Performance Lab](https://github.com/dayainow/frontend-performance-lab) | 웹 번들·차트 렌더링 성능과 모바일 빌드 과정을 실습 | Explore web bundling, chart rendering performance and mobile builds |
+
+[Skill Step Labs 조직의 실습 저장소 · Labs in the Skill Step Labs organization](#skill-step-labs-organization)
+
+<a name="profile-and-notes"></a>
+
+### 프로필·기록 · Profile & notes
+
+| 저장소 · Repository | 한국어 | English |
+| --- | --- | --- |
+| [dayainow](https://github.com/dayainow/dayainow) | GitHub 프로필과 아래 소규모 프로젝트의 소스 | GitHub profile and source for the smaller projects listed below |
+| [Profile backup](https://github.com/dayainow/profile-repo-backup) | 이전 프로필 README 백업 | Backup of an earlier profile README |
+
+<a name="repository-timeline"></a>
 
 ## GitHub timeline · 2026
 
@@ -257,6 +357,8 @@ Dev / AI   Cursor, Claude, MCP, Figma MCP, Lighthouse, web-vitals
 
 ---
 
+
+<a name="skill-step-labs-organization"></a>
 
 ## 조직 랩 · Skill Step Labs
 
