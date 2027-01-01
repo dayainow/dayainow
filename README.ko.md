@@ -1,123 +1,127 @@
 ![작은 집을 등에 싣고 잔잔한 바다를 건너는 고래](./assets/pastelwhale-island.jpg)
 
-[English](./README.md) · [프로젝트 전체 보기](./PROJECTS.md)
+[English](./README.md) · [프로젝트 모아보기](./PROJECTS.md) · [경력](https://candid-blini-c6f102.netlify.app/#experience) · [연락처](https://candid-blini-c6f102.netlify.app/#contact)
 
-**안녕하세요, 홍대의입니다.** 요즘은 알에서 깨어난 친구들과 정원을 가꾸는 픽셀 게임 **[모아몬](https://github.com/dayainow/lorehatch/blob/main/README.ko.md)**을 만들고 있어요. 연속 출석을 챙길 필요 없이 생각날 때 들르면 돼요.
+**프론트엔드 개발자 홍대의입니다.** React와 TypeScript로 웹 서비스를, Flutter로 모바일 앱을 만듭니다.
 
-<sub>비공개 베타 · [정원 화면 보기](https://github.com/dayainow/lorehatch/blob/f901d6af8ad1678c7bece0caae3b978eeba2268f/docs/screenshots/launch-preview-2026-12/forest-ko.png)</sub>
+제 목표는 **AI의 답을 누구나 쉽게 검토하고 바로잡을 수 있게 하는 것**입니다. [CorpBrain](https://github.com/dayainow/corp-brain)에서는 답변의 출처를 누르면 근거가 된 문단을 원문에서 바로 볼 수 있도록 했습니다.
 
-### 바로 해보기
+### 대표 프로젝트
 
-**[캡슐체스](https://dayainow.github.io/dayainow/)**　5×5 체스판에서 가볍게 한 판 두세요. [코드](https://github.com/dayainow/dayainow/tree/main/capsule-chess)
+**[AI Got Kinder](https://github.com/dayainow/ai-got-kinder/blob/main/README.ko.md)** · [예문 비교하기](https://dayainow.github.io/ai-got-kinder/)<br>“다음 주는 아직 모르겠어”가 “다음 주엔 꼭 갈게”로 바뀌면 없던 약속이 생깁니다. 이런 변화를 놓치지 않도록 원문과 AI가 다듬은 문장을 나란히 보여 줍니다.
 
-**[AI Got Kinder](https://dayainow.github.io/ai-got-kinder/)**　AI가 ‘다음 주쯤’을 확답으로 바꾸진 않았을까요? [코드](https://github.com/dayainow/ai-got-kinder)
+**[청년정책 처방전](https://github.com/dayainow/youthrx-app#readme)** · 마포청년축제에서 약 80명 이용<br>QR 코드를 스캔하면 키오스크가 추천한 청년정책을 휴대폰에서 다시 볼 수 있습니다. 두 기기에서 같은 결과가 나오는지 [5,120가지 응답 조합으로 검증했습니다](https://github.com/dayainow/youthrx-app/blob/5db164798d81ecd5715642be50b6a90227ff1016/scripts/check-coverage.ts).
 
-### 현장에서 쓰인 프로젝트
+**[WebView Bridge Harness](https://github.com/dayainow/webview-bridge-harness)** · 개발 도구<br>결제 화면을 고칠 때마다 Flutter 앱을 실행할 필요가 없도록, 브라우저에서 결제 성공·취소·실패를 재현하는 도구를 만들었습니다.
 
-**[청년정책 처방전](https://github.com/dayainow/youthrx-app#readme)**　마포청년축제에서 약 80명이 키오스크로 자신에게 맞는 청년정책을 찾고 QR로 결과를 가져갔어요.
+### 틈틈이 만드는 게임
 
-### 관심 분야별로 둘러보기
+**[모아몬](https://github.com/dayainow/lorehatch/blob/main/README.ko.md)** · 작은 동물들을 돌보며 정원을 꾸미는 게임입니다. 며칠 쉬어도 불이익이 없습니다. [비공개 베타 화면 보기](https://github.com/dayainow/lorehatch/blob/f901d6af8ad1678c7bece0caae3b978eeba2268f/docs/screenshots/launch-preview-2026-12/forest-ko.png)
+
+**[캡슐체스](https://dayainow.github.io/dayainow/)** · 짧은 시간에도 한 판을 끝낼 수 있도록 체스판을 5×5로 줄였습니다. [소스 코드](https://github.com/dayainow/dayainow/tree/main/capsule-chess)
+
+### 분야별 프로젝트
 
 <details>
-<summary><strong>게임과 감정 일기</strong>　<sub>모아몬, 캡슐체스, 메모빌</sub></summary>
+<summary><strong>게임과 일기 앱</strong>　<sub>모아몬, 캡슐체스, 메모빌</sub></summary>
 
-| 프로젝트 | 한 줄 소개 |
+| 프로젝트 | 주요 기능 |
 | :-- | :-- |
-| [모아몬](https://github.com/dayainow/lorehatch) | 작은 친구를 부화시키고 돌보며 정원을 꾸며요. <sub>비공개 베타</sub> |
-| [캡슐체스](https://github.com/dayainow/dayainow/tree/main/capsule-chess) | 5×5 체스판에서 한 판 두거나 오늘의 퍼즐을 풀어 보세요. |
-| [메모빌](https://prototype-web-eosin.vercel.app/) <sub>코드 비공개</sub> | 일기에 적은 기분에 따라 3D 마을의 날씨가 달라져요. |
-| [미니 체스](https://github.com/dayainow/dayainow/tree/main/minichess-prototype) | 캡슐체스의 초기 웹 버전에서 작은 체스판과 기물 배치를 시험해요. |
+| [모아몬](https://github.com/dayainow/lorehatch) | 알에서 깨어난 동물들을 돌보며 나만의 정원을 꾸미는 게임입니다. <sub>비공개 베타</sub> |
+| [캡슐체스](https://github.com/dayainow/dayainow/tree/main/capsule-chess) | 5×5 체스판에서 대국을 즐기거나 매일 새로운 퍼즐을 풀 수 있습니다. |
+| [메모빌](https://prototype-web-eosin.vercel.app/) <sub>코드 비공개</sub> | 그날의 기분을 일기에 적으면 3D 마을의 날씨가 달라집니다. |
+| [미니 체스](https://github.com/dayainow/dayainow/tree/main/minichess-prototype) | 체스판 크기와 기물 배치를 시험해 본 캡슐체스의 초기 웹 버전입니다. |
 
 </details>
 
 <details>
 <summary><strong>생활 앱과 커뮤니티</strong>　<sub>도서관, 무료 전시, 청년정책</sub></summary>
 
-| 프로젝트 | 한 줄 소개 |
+| 프로젝트 | 주요 기능 |
 | :-- | :-- |
-| [오늘의 도서관](https://github.com/dayainow/today-library) | 지금 문을 연 가까운 도서관을 찾고 즐겨찾기에 담아요. |
-| [0원의품격](https://github.com/dayainow/zero-won-poomgyeok) | 무료 전시와 공연, 도서관 행사를 한곳에서 찾아요. |
-| [청년정책 처방전](https://github.com/dayainow/youthrx-app) | 키오스크에서 추천받은 청년정책을 QR로 휴대폰에 담아요. |
-| [자람이](https://github.com/dayainow/zarami) | 채용 공고에 자주 나오는 기술을 퀘스트로 만들고 학습 지도에서 진도를 봐요. |
-| [인류애협회](https://github.com/dayainow/humanity-association) | 일상에서 마주친 작은 친절을 익명으로 나눠요. |
-| [마음길잡이](https://github.com/dayainow/mind-guide-mcp) | 카카오 PlayMCP에서 가까운 상담기관과 복지제도를 찾아요. |
-| [On-It](https://github.com/dayainow/On-It) | 고민을 정리하고 상담사를 찾아보는 서비스의 포크예요. |
-| [클래스지누 시안](https://github.com/dayainow/classjinu-mockup) | 학점은행제 상담 사이트의 첫 화면 시안 세 가지를 비교해요. |
+| [오늘의 도서관](https://github.com/dayainow/today-library) | 지금 문을 연 도서관을 가까운 순서로 보여 줍니다. 자주 찾는 곳은 저장할 수 있습니다. |
+| [0원의품격](https://github.com/dayainow/zero-won-poomgyeok) | 무료로 즐길 수 있는 전시, 공연, 도서관 행사를 한곳에 모았습니다. |
+| [청년정책 처방전](https://github.com/dayainow/youthrx-app) | 키오스크에서 몇 가지 질문에 답하면 내게 맞는 청년정책을 추천합니다. |
+| [자람이](https://github.com/dayainow/zarami) | 채용 공고에 자주 등장하는 기술을 퀘스트로 구성해 학습 진도를 한눈에 보여 줍니다. |
+| [인류애협회](https://github.com/dayainow/humanity-association) | 일상에서 경험한 작은 친절을 익명으로 나누는 커뮤니티입니다. |
+| [마음길잡이](https://github.com/dayainow/mind-guide-mcp) | 카카오 PlayMCP에서 가까운 상담 기관과 이용 가능한 복지 제도를 안내합니다. |
+| [On-It](https://github.com/dayainow/On-It) | 고민을 정리하고 상담사를 찾을 수 있는 서비스입니다. 원본 저장소에서 포크했습니다. |
+| [클래스지누 시안](https://github.com/dayainow/classjinu-mockup) | 학점은행제 상담 사이트의 첫 화면을 세 가지로 디자인했습니다. |
 
 </details>
 
 <details>
-<summary><strong>AI 도구와 실험</strong>　<sub>문장 다듬기, 노트 검색, AI 판단</sub></summary>
+<summary><strong>AI 도구와 실험</strong>　<sub>글쓰기, 문서 검색, 답변 검증</sub></summary>
 
-| 프로젝트 | 한 줄 소개 |
+| 프로젝트 | 주요 기능 |
 | :-- | :-- |
-| [AI Got Kinder](https://github.com/dayainow/ai-got-kinder) | AI가 문장을 다듬으면서 원문에 없던 약속을 넣었는지 살펴봐요. |
-| [Obsidian Chat Bot](https://github.com/dayainow/obsidian_chat_bot) | 질문과 관련된 문단을 내 Obsidian 노트에서 찾아요. |
-| [OlaLab](https://www.olalab.kr/ko) <sub>코드 비공개</sub> | 하려는 일에 맞는 AI 도구를 고르고 예제를 따라 해요. |
-| [HarnessHub](https://github.com/dayainow/harness-hub) | AI 에이전트 도구별 지원 모델과 성능, 라이선스를 비교해요. |
-| Critter <sub>비공개</sub> | 가상 사용자가 가입 도중 막히는 지점을 찾는 UX 실험을 기획했어요. |
-| [CorpBrain](https://github.com/dayainow/corp-brain) | 읽기 권한이 있는 문서에서 답과 출처를 함께 찾아요. |
-| [Enterprise AI Sandbox](https://github.com/dayainow/enterprise-ai-sandbox) | 청구서와 입고 기록을 대조하고 조회가 중단되면 판정을 보류해요. |
-| [Agent Blackbox](https://github.com/dayainow/dayainow/tree/main/agent-blackbox) | 조회 실패를 재생하고 응답 하나가 AI 판단을 어떻게 바꾸는지 확인해요. |
-| [Evidence Triage Plugin](https://github.com/dayainow/samil-pwc-evidence-triage-plugin) | 승인 누락과 증빙 불일치를 찾는 해커톤 시제품이에요. |
+| [AI Got Kinder](https://github.com/dayainow/ai-got-kinder) | 원문과 AI가 다듬은 문장을 비교해 새로 생긴 약속이나 달라진 표현을 짚어 줍니다. |
+| [Obsidian Chat Bot](https://github.com/dayainow/obsidian_chat_bot) | 질문과 관련된 문단을 내 Obsidian 노트에서 찾아 답변에 활용합니다. |
+| [OlaLab](https://www.olalab.kr/ko) <sub>코드 비공개</sub> | 목적에 맞는 AI 도구를 찾고 예제를 따라 하며 사용법을 익힐 수 있습니다. |
+| [HarnessHub](https://github.com/dayainow/harness-hub) | AI 에이전트 개발 도구를 지원 모델, 성능 평가 결과, 라이선스별로 비교합니다. |
+| Critter <sub>비공개</sub> | 가상 사용자가 회원 가입을 시도하며 어느 단계에서 막히는지 살펴보는 실험을 기획했습니다. |
+| [CorpBrain](https://github.com/dayainow/corp-brain) | 열람할 수 있는 사내 문서에서 답을 찾고 근거가 된 문단을 표시합니다. |
+| [Enterprise AI Sandbox](https://github.com/dayainow/enterprise-ai-sandbox) | 청구 내역과 입고 기록을 대조합니다. 조회가 중간에 끊기면 수량 판정을 보류합니다. |
+| [Agent Blackbox](https://github.com/dayainow/dayainow/tree/main/agent-blackbox) | 실패한 도구 호출을 재현하고 응답 하나를 바꿔 AI의 판단이 달라지는지 확인합니다. |
+| [Evidence Triage Plugin](https://github.com/dayainow/samil-pwc-evidence-triage-plugin) | 승인이 누락됐거나 증빙 자료의 내용이 서로 다른 거래를 찾는 해커톤 출품작입니다. |
 
 </details>
 
 <details>
-<summary><strong>일정과 협업</strong>　<sub>Folio, Beacon, Goodz</sub></summary>
+<summary><strong>프로젝트 관리와 협업</strong>　<sub>Folio, Beacon, Goodz</sub></summary>
 
-| 프로젝트 | 한 줄 소개 |
+| 프로젝트 | 주요 기능 |
 | :-- | :-- |
-| [Folio](https://github.com/dayainow/folio) | 칸반에서 작업을 옮기고 후속 일정이 어떻게 달라지는지 간트 차트로 봐요. |
-| [Beacon](https://github.com/dayainow/beacon-project-os) | 폴더와 Git 이력에서 빠진 산출물을 찾고 작업 기록을 만들어요. |
-| [Goodz](https://github.com/dayainow/goodz) | 단계별로 일을 나누고 프로젝트를 진행하거나 멈춘 이유를 남겨요. |
-| [Inquiry Desk](https://github.com/dayainow/dayainow/tree/main/inquiry-desk) | 문의 원문과 요구사항, 다시 물어볼 내용을 구분해서 기록해요. |
-| [Aurora](https://github.com/dayainow/dayainow/tree/main/aurora-w05) | 주문을 받기 전에 설비 여력과 납기를 비교해요. |
-| [CARE ID](https://github.com/dayainow/care-id-dpp-platform) | 디지털 제품 여권으로 옷의 생산과 유통 이력을 따라가 봐요. |
+| [Folio](https://github.com/dayainow/folio) | 칸반 보드에서 작업을 옮기면 뒤따르는 일정이 어떻게 달라지는지 간트 차트로 보여 줍니다. |
+| [Beacon](https://github.com/dayainow/beacon-project-os) | 프로젝트 폴더와 Git 이력을 바탕으로 작업 내역을 정리하고 누락된 산출물을 찾습니다. |
+| [Goodz](https://github.com/dayainow/goodz) | 단계별로 업무를 배정하고 프로젝트를 계속하거나 보류한 이유를 기록합니다. |
+| [Inquiry Desk](https://github.com/dayainow/dayainow/tree/main/inquiry-desk) | 고객이 남긴 문의와 실제 요구사항, 추가로 확인할 내용을 구분해 관리합니다. |
+| [Aurora](https://github.com/dayainow/dayainow/tree/main/aurora-w05) | 새 주문을 받기 전에 생산 여력과 기존 납기를 함께 검토합니다. |
+| [CARE ID](https://github.com/dayainow/care-id-dpp-platform) | 디지털 제품 여권으로 옷 한 벌의 생산부터 유통까지 추적해 보는 시뮬레이션입니다. |
 
 </details>
 
 <details>
 <summary><strong>디자인과 개발 도구</strong>　<sub>Figma, React, 코드 생성</sub></summary>
 
-| 프로젝트 | 한 줄 소개 |
+| 프로젝트 | 주요 기능 |
 | :-- | :-- |
-| [Figma-to-Code Harness](https://github.com/dayainow/figma-to-code-harness) | Figma의 간격과 정렬 규칙을 React와 Tailwind 코드로 바꿔요. |
-| [Figma Publish Harness](https://github.com/dayainow/figma-publish) | 디자인을 Next.js로 구현하고 결과를 Figma에 다시 반영해요. |
-| [Component Harness](https://github.com/dayainow/component-harness) | 페이지에 넣기 전 컴포넌트 상태별 화면을 비교해요. |
-| [API Layer Codegen MCP](https://github.com/dayainow/dayainow/tree/main/api-layer-codegen-mcp) | API 명세로 타입과 Zod 스키마, 쿼리 훅을 만들어요. |
-| [Frontend Collab Kit](https://github.com/dayainow/frontend-collab-kit) | 공통 양식으로 컴포넌트를 만들고 커밋 전에 코드 형식을 검사해요. |
-| [3-Layer Harness](https://github.com/dayainow/3-layer-harness) | 공통 지침과 자동 검사, 에이전트 역할을 새 프로젝트에 적용해요. |
-| [Frontend Agent Orchestrator Kit](https://github.com/dayainow/frontend-agent-orchestrator-kit) | 화면 구현과 모의 데이터 준비, 테스트를 에이전트별로 나눠요. |
+| [Figma-to-Code Harness](https://github.com/dayainow/figma-to-code-harness) | Figma의 간격과 정렬 설정을 React 컴포넌트와 Tailwind 클래스로 변환합니다. |
+| [Figma Publish Harness](https://github.com/dayainow/figma-publish) | Figma 시안을 Next.js로 구현한 뒤 결과를 다시 Figma에 반영하는 과정을 정리했습니다. |
+| [Component Harness](https://github.com/dayainow/component-harness) | 페이지에 넣기 전에 컴포넌트를 따로 띄워 상태별로 어떻게 보이는지 비교합니다. |
+| [API Layer Codegen MCP](https://github.com/dayainow/dayainow/tree/main/api-layer-codegen-mcp) | API 명세에서 TypeScript 타입, Zod 스키마, TanStack Query 훅을 생성합니다. |
+| [Frontend Collab Kit](https://github.com/dayainow/frontend-collab-kit) | 팀 템플릿으로 컴포넌트를 만들고 커밋 전에 코드 스타일을 검사합니다. |
+| [3-Layer Harness](https://github.com/dayainow/3-layer-harness) | 새 프로젝트에 공통 개발 지침, 자동 검사 설정, 에이전트별 역할을 한 번에 적용합니다. |
+| [Frontend Agent Orchestrator Kit](https://github.com/dayainow/frontend-agent-orchestrator-kit) | 화면 구현, 테스트 데이터 준비, 검증을 각기 다른 AI 에이전트에 맡깁니다. |
 
 </details>
 
 <details>
-<summary><strong>웹과 앱 테스트</strong>　<sub>입력 폼, 결제, 오프라인 동기화</sub></summary>
+<summary><strong>웹·모바일 테스트</strong>　<sub>입력 폼, 결제, 오프라인 동기화</sub></summary>
 
-| 프로젝트 | 한 줄 소개 |
+| 프로젝트 | 주요 기능 |
 | :-- | :-- |
-| [WebView Bridge Harness](https://github.com/dayainow/webview-bridge-harness) | 브라우저에서 Flutter 앱의 결제 성공과 취소, 실패를 재현해요. |
-| [Mobile Permission Harness](https://github.com/dayainow/mobile-permission-harness) | 카메라나 위치 권한을 거절했을 때의 화면을 확인해요. |
-| [Deep Link Harness](https://github.com/dayainow/deep-link-harness) | 링크를 눌렀을 때 앱이 연 화면과 전달받은 값을 확인해요. |
-| [Offline Sync Harness](https://github.com/dayainow/offline-sync-harness) | 오프라인에서 쌓인 요청을 연결이 돌아오면 차례로 보내요. |
-| [Expo Release Harness](https://github.com/dayainow/expo-release-harness) | Expo 출시 전에 앱 ID와 빌드 설정이 맞는지 확인해요. |
-| [AI Test Guard](https://github.com/dayainow/ai-test-guard) | 단위 테스트와 Storybook, 브라우저에서 UI 변경을 검증해요. |
-| [Form Validation Harness](https://github.com/dayainow/form-validation-harness) | 입력을 재생하며 어느 순간부터 오류가 생기는지 찾아요. |
-| [Auth Permission Harness](https://github.com/dayainow/auth-permission-harness) | 사용자 역할과 소속에 따라 달라지는 메뉴와 페이지를 비교해요. |
-| [Audio Player Harness](https://github.com/dayainow/audio-player-harness) | 샘플 음원과 잘못된 주소로 재생과 오류 화면을 확인해요. |
-| [Frontend Security Harness](https://github.com/dayainow/frontend-security-harness) | 모의 브라우저에서 프론트엔드 보안 정책을 검사해요. |
+| [WebView Bridge Harness](https://github.com/dayainow/webview-bridge-harness) | Flutter 앱을 실행하지 않고도 브라우저에서 결제 성공·취소·실패를 재현합니다. |
+| [Mobile Permission Harness](https://github.com/dayainow/mobile-permission-harness) | 카메라와 위치 정보 접근을 허용하거나 거부했을 때의 화면을 비교합니다. |
+| [Deep Link Harness](https://github.com/dayainow/deep-link-harness) | 링크를 누르면 앱에서 원하는 화면이 열리고 필요한 값이 전달되는지 검사합니다. |
+| [Offline Sync Harness](https://github.com/dayainow/offline-sync-harness) | 네트워크가 복구되면 오프라인에서 쌓인 요청을 순서대로 전송합니다. |
+| [Expo Release Harness](https://github.com/dayainow/expo-release-harness) | Expo 앱을 배포하기 전에 앱 식별자와 빌드 설정이 일치하는지 확인합니다. |
+| [AI Test Guard](https://github.com/dayainow/ai-test-guard) | 단위 테스트, Storybook 화면 비교, 브라우저 테스트로 UI 변경의 영향을 확인합니다. |
+| [Form Validation Harness](https://github.com/dayainow/form-validation-harness) | 입력 과정을 재현해 어떤 조건에서 필수 항목이 바뀌거나 오류가 발생하는지 찾습니다. |
+| [Auth Permission Harness](https://github.com/dayainow/auth-permission-harness) | 사용자의 역할과 소속에 따라 접근할 수 있는 메뉴와 페이지를 비교합니다. |
+| [Audio Player Harness](https://github.com/dayainow/audio-player-harness) | 정상 음원과 잘못된 주소를 번갈아 넣어 재생 상태와 오류 처리를 확인합니다. |
+| [Frontend Security Harness](https://github.com/dayainow/frontend-security-harness) | 모의 브라우저 환경에서 프론트엔드 보안 정책이 제대로 적용되는지 검사합니다. |
 
 </details>
 
 <details>
-<summary><strong>성능과 배포</strong>　<sub>웹 속도, GA4, 배포 자동화</sub></summary>
+<summary><strong>성능과 배포</strong>　<sub>웹 성능 측정, GA4, 배포 자동화</sub></summary>
 
-| 프로젝트 | 한 줄 소개 |
+| 프로젝트 | 주요 기능 |
 | :-- | :-- |
-| [Web Vitals RUM Harness](https://github.com/dayainow/web-vitals-rum-harness) | 실제 방문자의 로딩 시간과 반응 속도, 화면 밀림을 측정해요. |
-| [Web Performance Audit Skill](https://github.com/dayainow/web-performance-audit-skill) | Lighthouse에서 병목을 찾고 수정 전후의 결과를 비교해요. |
-| [GA Analytics Harness](https://github.com/dayainow/ga-analytics-harness) | GA4 이벤트와 전송 값이 기획 명세와 일치하는지 검사해요. |
-| [CI/CD Harness](https://github.com/dayainow/ci-cd-harness) | 빌드와 테스트, 배포 결과를 보고서 하나로 모아요. |
+| [Web Vitals RUM Harness](https://github.com/dayainow/web-vitals-rum-harness) | 실제 방문자의 페이지 로딩 시간, 반응 속도, 화면 배치 변화를 측정합니다. |
+| [Web Performance Audit Skill](https://github.com/dayainow/web-performance-audit-skill) | Lighthouse 보고서에서 성능 저하 원인을 찾고 수정 전후의 측정값을 비교합니다. |
+| [GA Analytics Harness](https://github.com/dayainow/ga-analytics-harness) | GA4로 보내는 이벤트 이름과 매개변수가 기획 명세와 일치하는지 검사합니다. |
+| [CI/CD Harness](https://github.com/dayainow/ci-cd-harness) | 빌드, 테스트, 배포 결과를 보고서 하나에 모아 보여 줍니다. |
 
 </details>

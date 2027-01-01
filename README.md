@@ -1,20 +1,24 @@
 ![A blue whale carrying a cottage across a quiet sea](./assets/pastelwhale-island.jpg)
 
-[한국어](./README.ko.md) · [Project index](./PROJECTS.md)
+[한국어](./README.ko.md) · [Project index](./PROJECTS.md) · [Experience (KR)](https://candid-blini-c6f102.netlify.app/#experience) · [Contact](https://candid-blini-c6f102.netlify.app/#contact)
 
-**Hi, I’m Daeui.** I’m building **[Moamon](https://github.com/dayainow/lorehatch#readme)**, a pixel garden where you hatch tiny companions. There’s no streak to keep and no penalty for taking a break.
+**Hi, I’m Daeui Hong, a frontend engineer.** I build web apps with React and TypeScript and mobile apps with Flutter.
 
-<sub>Private beta · [See the garden](https://github.com/dayainow/lorehatch/blob/f901d6af8ad1678c7bece0caae3b978eeba2268f/docs/screenshots/launch-preview-2026-12/forest-en.png)</sub>
+My goal is to make **AI output easy to check and correct**. In [CorpBrain](https://github.com/dayainow/corp-brain), clicking a citation highlights the passage behind an answer in the original document.
 
-### Try in your browser
+### Selected projects
 
-**[Capsule Chess](https://dayainow.github.io/dayainow/)**　Play a quick match on a 5×5 board. [Code](https://github.com/dayainow/dayainow/tree/main/capsule-chess)
+**[AI Got Kinder](https://github.com/dayainow/ai-got-kinder)** · [Try three examples](https://dayainow.github.io/ai-got-kinder/)<br>An AI rewrite can turn “I’m not sure about next week” into “I’ll definitely be there.” I put the drafts side by side so you can catch a promise you never made.
 
-**[AI Got Kinder](https://dayainow.github.io/ai-got-kinder/)**　Did AI turn “maybe next week” into a promise? [Code](https://github.com/dayainow/ai-got-kinder)
+**[YouthRx](https://github.com/dayainow/youthrx-app#readme)** · Mapo Youth Festival<br>About 80 visitors used the kiosk to find youth programs. I built the QR handoff to their phones and [tested 5,120 answer combinations](https://github.com/dayainow/youthrx-app/blob/5db164798d81ecd5715642be50b6a90227ff1016/scripts/check-coverage.ts) to check that both screens showed the same results.
 
-### Out in the world
+**[WebView Bridge Harness](https://github.com/dayainow/webview-bridge-harness)** · Developer tool<br>I built a browser simulator for Flutter payment callbacks so I could test success, cancellation and failure without launching the app each time.
 
-**[YouthRx](https://github.com/dayainow/youthrx-app#readme)**　At the Mapo Youth Festival, about 80 visitors used this kiosk to find youth programs and save their matches by QR code.
+### Games on the side
+
+**[Moamon](https://github.com/dayainow/lorehatch#readme)** is a pixel garden where you raise tiny companions without worrying about a daily streak. [Private beta preview](https://github.com/dayainow/lorehatch/blob/f901d6af8ad1678c7bece0caae3b978eeba2268f/docs/screenshots/launch-preview-2026-12/forest-en.png)
+
+**[Capsule Chess](https://dayainow.github.io/dayainow/)** fits a quick match on a 5×5 board. [Source](https://github.com/dayainow/dayainow/tree/main/capsule-chess)
 
 ### Browse by interest
 
