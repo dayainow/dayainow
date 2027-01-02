@@ -72,7 +72,7 @@ Sorted by repository creation date in Korea, newest first. Includes one fork and
 
 **프로필 안의 프로젝트 · Projects in this repository**
 
-[Agent Blackbox](./agent-blackbox/) · [One Thin Slice](./one-thin-slice/) · [Aurora](./aurora-w05/) · [Inquiry Desk](./inquiry-desk/) · [API Layer Codegen MCP](./api-layer-codegen-mcp/) · [Capsule Chess](./capsule-chess/) · [Mini Chess](./minichess-prototype/)
+[Agent Blackbox](./agent-blackbox/) · [One Thin Slice](./one-thin-slice/) · [Aurora](./aurora-w05/) · [Inquiry Desk](./inquiry-desk/) · [API Layer Codegen MCP](./api-layer-codegen-mcp/) · [Capsule Chess](./capsule-chess/)
 
 ## 프로젝트
 
