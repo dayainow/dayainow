@@ -48,7 +48,6 @@
 | [모아몬](https://github.com/dayainow/lorehatch) | 알에서 깨어난 동물들을 돌보며 나만의 정원을 꾸미는 게임입니다. <sub>비공개 베타</sub> |
 | [캡슐체스](https://github.com/dayainow/dayainow/tree/main/capsule-chess) | 5×5 체스판에서 대국을 하거나 오늘의 퍼즐을 풀 수 있습니다. [게임 시작](https://dayainow.github.io/dayainow/) |
 | [메모빌](https://prototype-web-eosin.vercel.app/) <sub>코드 비공개</sub> | 그날의 기분을 일기에 적으면 3D 마을의 날씨가 달라집니다. |
-| [미니 체스](https://github.com/dayainow/dayainow/tree/main/minichess-prototype) | 체스판 크기와 기물 배치를 시험해 본 캡슐체스의 초기 웹 버전입니다. |
 
 </details>
 
