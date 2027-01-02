@@ -26,7 +26,6 @@
 | [모아몬](https://github.com/dayainow/lorehatch) | 작은 친구를 부화시키고 돌보며 정원을 꾸며요. <sub>비공개 베타</sub> |
 | [캡슐체스](https://github.com/dayainow/dayainow/tree/main/capsule-chess) | 5×5 체스판에서 한 판 두거나 오늘의 퍼즐을 풀어 보세요. |
 | [메모빌](https://prototype-web-eosin.vercel.app/) <sub>비공개</sub> | 일기에 적은 기분에 따라 3D 마을의 날씨가 달라져요. |
-| [미니 체스](https://github.com/dayainow/dayainow/tree/main/minichess-prototype) | 캡슐체스의 초기 웹 버전에서 작은 체스판과 기물 배치를 시험해요. |
 | 게임 시제품 <sub>비공개</sub> | Godot으로 만든 게임 초기 버전이에요. |
 | 핼러윈 퀴즈 <sub>비공개</sub> | 팝업 행사에서 즐기는 핼러윈 퀴즈예요. |
 

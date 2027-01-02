@@ -26,7 +26,6 @@ A cozy browser pet game where you hatch tiny companions, care for them and make 
 | [Moamon](https://github.com/dayainow/lorehatch) | Hatch, care for and collect tiny companions in a cozy garden. <sub>Private beta</sub> |
 | [Capsule Chess](https://github.com/dayainow/dayainow/tree/main/capsule-chess) | Play a 5×5 chess match or solve today’s puzzle. |
 | [Memoville](https://prototype-web-eosin.vercel.app/) <sub>private</sub> | A mood diary that changes the weather in a 3D village. |
-| [Mini Chess](https://github.com/dayainow/dayainow/tree/main/minichess-prototype) | Try the board layouts that led to Capsule Chess. |
 | Game prototype <sub>private</sub> | Explore a game prototype built in Godot. |
 | Halloween quiz <sub>private</sub> | A Halloween quiz for a pop-up event. |
 

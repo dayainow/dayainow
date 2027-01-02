@@ -19,7 +19,6 @@
 | [Moamon](https://github.com/dayainow/lorehatch)<br>모아몬<br><sub>JavaScript · PWA · Private beta</sub> | Hatch and care for tiny companions in a cozy garden.<br>작은 친구를 부화시키고 돌보며 정원을 꾸며요. |
 | [Capsule Chess](https://github.com/dayainow/dayainow/tree/main/capsule-chess)<br>캡슐체스<br><sub>Expo · folder</sub> | Play a 5×5 chess match or solve today’s puzzle.<br>5×5 체스판에서 한 판 두거나 오늘의 퍼즐을 풀어 보세요. |
 | [Memoville](https://prototype-web-eosin.vercel.app/) <sub>private</sub><br>메모빌 | A mood diary that changes the weather in a 3D village.<br>일기에 적은 기분에 따라 3D 마을의 날씨가 달라져요. |
-| [Mini Chess](https://github.com/dayainow/dayainow/tree/main/minichess-prototype)<br>미니 체스<br><sub>Web · folder</sub> | Try the board layouts that led to Capsule Chess.<br>캡슐체스의 초기 웹 버전에서 작은 체스판과 기물 배치를 시험해요. |
 | Game prototype <sub>private</sub><br>게임 시제품 | Explore a game prototype built in Godot.<br>Godot으로 만든 게임 초기 버전이에요. |
 | Halloween quiz <sub>private</sub><br>핼러윈 퀴즈 | A Halloween quiz for a pop-up event.<br>팝업 행사에서 즐기는 핼러윈 퀴즈예요. |
 
