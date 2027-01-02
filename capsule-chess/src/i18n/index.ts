@@ -32,3 +32,9 @@ export const isLanguagePreference = (value: unknown): value is LanguagePreferenc
 
 export const resolveLanguage = (preference: LanguagePreference, deviceLanguage?: string | null): Language =>
   preference === 'system' ? (isLanguage(deviceLanguage) ? deviceLanguage : 'en') : preference;
+
+// A shared game link can select a language for this visit without changing saved settings.
+export function languageForVisit(saved: LanguagePreference, search: string): LanguagePreference {
+  const requested = new URLSearchParams(search).get('lang');
+  return isLanguage(requested) ? requested : saved;
+}

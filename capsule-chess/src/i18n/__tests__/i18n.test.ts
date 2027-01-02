@@ -2,10 +2,20 @@ import { de } from '../de';
 import { en } from '../en';
 import { es } from '../es';
 import { fr } from '../fr';
-import { dictionaries, isLanguagePreference, LANGUAGE_NAMES, resolveLanguage } from '../index';
+import { dictionaries, languageForVisit, isLanguagePreference, LANGUAGE_NAMES, resolveLanguage } from '../index';
 import { ja } from '../ja';
 import { ko } from '../ko';
 import { pt } from '../pt';
+
+describe('shared game links', () => {
+  it.each(Object.keys(dictionaries))('opens the requested %s translation', code => {
+    expect(languageForVisit('system', `?firstBattle=1&lang=${code}`)).toBe(code);
+  });
+  it.each(['', '?lang=', '?lang=unknown', '?lang=toString', '?lang=system'])('keeps the saved preference for %s', search => {
+    expect(languageForVisit('ko', search)).toBe('ko');
+    expect(languageForVisit('system', search)).toBe('system');
+  });
+});
 
 // 모든 문구가 빈 문자열이 아닌지 (번역 누락 방지)
 const collectStrings = (value: unknown): string[] =>

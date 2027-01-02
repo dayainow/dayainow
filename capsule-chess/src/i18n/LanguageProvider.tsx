@@ -1,9 +1,10 @@
 import { useLocales } from 'expo-localization';
 import React, { createContext, useContext, useEffect, useState } from 'react';
+import { Platform } from 'react-native';
 import { refreshDailyReminder } from '../notifications';
 import { getCachedSettings, loadSettings, updateSettings } from '../storage/settings';
 import { loadLanguageFonts } from '../ui/languageFonts';
-import { dictionaries, type Language, type LanguagePreference, resolveLanguage } from './index';
+import { dictionaries, languageForVisit, type Language, type LanguagePreference, resolveLanguage } from './index';
 
 type LanguageContextValue = {
   language: Language;
@@ -20,7 +21,9 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     let active = true;
     loadSettings().then(settings => {
-      if (active) setPreference(settings.language);
+      if (!active) return;
+      const web = Platform.OS === 'web' && typeof window !== 'undefined';
+      setPreference(web ? languageForVisit(settings.language, window.location.search) : settings.language);
     });
     return () => { active = false; };
   }, []);
@@ -29,6 +32,7 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
   const loaded = preference !== null;
 
   useEffect(() => {
+    if (loaded && Platform.OS === 'web') document.documentElement.lang = language;
     if (loaded && getCachedSettings().reminderEnabled) void refreshDailyReminder(dictionaries[language].notification);
   }, [language, loaded]);
 

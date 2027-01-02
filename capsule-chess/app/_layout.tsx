@@ -1,11 +1,12 @@
 import { Fredoka_600SemiBold, Fredoka_700Bold } from '@expo-google-fonts/fredoka';
 import { Jua_400Regular } from '@expo-google-fonts/jua';
 import { useFonts } from 'expo-font';
-import { Stack } from 'expo-router';
+import { router, Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect, useState } from 'react';
-import { Platform } from 'react-native';
+import { Platform, Pressable } from 'react-native';
+import { Text } from '../src/ui/Text';
 import { track } from '../src/analytics';
 import type { PieceSkin } from '../src/campaign/skins';
 import { SkinContext } from '../src/ui/PieceImage';
@@ -75,7 +76,7 @@ function GameStack() {
     <RulesProvider>
       <StatusBar style="dark" />
       <Stack
-        screenOptions={{
+        screenOptions={({ navigation }) => ({
           headerStyle: { backgroundColor: palette.bg },
           headerTintColor: palette.ink,
           headerTitleStyle: { fontFamily: bodyFont(language), fontSize: 20 },
@@ -83,7 +84,20 @@ function GameStack() {
           contentStyle: { backgroundColor: palette.bg },
           // 어느 화면에서든 규칙을 바로 볼 수 있게
           headerRight: () => <RulesButton source="header" />,
-        }}
+          // A direct web link has no parent screen in the stack.
+          headerLeft: Platform.OS === 'web' && !navigation.canGoBack() ? () => (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={strings.daily.home}
+              onPress={() => router.replace('/')}
+              hitSlop={5}
+              style={{ marginLeft: 12, marginRight: 8, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 16,
+                backgroundColor: palette.mintLight, borderWidth: 2, borderColor: palette.ink }}
+            >
+              <Text style={{ fontSize: 14, color: palette.ink }}>{strings.daily.home}</Text>
+            </Pressable>
+          ) : undefined,
+        })}
       >
         <Stack.Screen name="index" options={{ headerShown: false }} />
         <Stack.Screen name="learn/index" options={{ title: strings.screens.learn }} />

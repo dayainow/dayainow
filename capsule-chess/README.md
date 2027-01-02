@@ -1,317 +1,62 @@
-# 캡슐체스 (Capsule Chess)
+<div align="center">
 
-5×5 작은 판에서 짧게 즐기는 미니 체스를, 귀여운 **몬스터 배틀 RPG** 감성으로 만든 Expo(React Native) 앱. 7개 언어(한국어·영어·일본어·스페인어·포르투갈어·독일어·프랑스어)를 지원하며, Google Play 우선 출시를 준비하고 있습니다. Apple 출시는 개발자 등록 후 진행합니다.
+<img width="84" alt="" src="assets/brand/mascot-happy.svg">
 
-[웹에서 플레이](https://dayainow.github.io/dayainow/) · [지원 및 개인정보처리방침](https://dayainow.github.io/dayainow/site/)
+# Capsule Chess
 
-<p>
-  <img src="assets/store/listing/ko/01.png" width="180" alt="5×5 미니 체스 배틀" />
-  <img src="assets/store/listing/ko/02.png" width="180" alt="첫 캡슐 열기" />
-  <img src="assets/store/listing/ko/03.png" width="180" alt="라이벌 20명과 배틀" />
-  <img src="assets/store/listing/ko/04.png" width="180" alt="폰이 퀸으로 진화" />
+**Five ranks. Five files. Can you checkmate the Red king in seven moves?**
+
+[**Play your first match →**](https://dayainow.github.io/dayainow/campaign/1?firstBattle=1&lang=en)　·　[Mate in one](https://dayainow.github.io/dayainow/practice/1?lang=en)　·　[Learn the moves](https://dayainow.github.io/dayainow/learn/king?lang=en)　·　[한국어](README.ko.md)
+
+</div>
+
+<p align="center">
+  <a href="https://dayainow.github.io/dayainow/?lang=en"><img width="29%" src="assets/store/screenshots/en/07-opening.png" alt="Meet the Blue team"></a>
+  <a href="https://dayainow.github.io/dayainow/campaign/1?firstBattle=1&amp;lang=en"><img width="29%" src="assets/store/screenshots/en/02-battle.png" alt="A five-by-five battle"></a>
+  <a href="https://dayainow.github.io/dayainow/daily?lang=en"><img width="29%" src="assets/store/screenshots/en/04-daily.png" alt="The daily puzzle"></a>
 </p>
 
-- 출시 계획과 진행 체크리스트: [docs/ROADMAP.md](docs/ROADMAP.md)
-- UX·디자인 기획과 변경 기록: [docs/ux/UX_PLAN.md](docs/ux/UX_PLAN.md) · 디자인 시안: [docs/design/](docs/design/)
+## Win your first three stars
 
-## 게임 구성
+[Start on the board](https://dayainow.github.io/dayainow/campaign/1?firstBattle=1&lang=en) as Blue against Sleepy Red. No account or install needed.
 
-| 모드 | 내용 |
-|---|---|
-| **캡슐 리그** | 캡슐 4개 × 5단계, 상대 20명(캡슐마다 마스터전). 단계 시작 VS 화면, 별 3개 목표(힌트·무르기 없이), 캡슐을 다 깨면 배지 |
-| **오늘의 퍼즐** | 매일 하나, 전 세계 같은 문제(2·3수 메이트). 연속 기록 🔥, 결과 공유 카드, 아침 9시 알림 |
-| **퍼즐 도장** | 오늘의 퍼즐과 겹치지 않는 연습 퍼즐 120개 (1수 → 2수 → 3수, 순서대로 열림) |
-| **체스 배우기** | 기물별 레슨 8개 (★ 모으기, 체크 벗어나기, 체크메이트) |
-| **캡슐 랭크** | 캡슐 1을 깨면 열리는 랭크전. AI 상대로 점수(Elo)를 올려 브론즈 → 마스터, 매달 새 시즌. 로비와 결과 창에서 다음 상대와 승리 시 점수·승급 여부를 확인하고, 복기 후에도 같은 상대와 시작합니다. 골드부터는 매판 시작 배치가 섞이는 **캡슐 셔플** |
-| **자유 대전** | AI(쉬움·보통·어려움) 또는 친구와 한 기기로 2인 대전. 🔀로 시작 배치 섞기 |
-| **복기** | AI와 둔 판이 끝나면 승부처(가장 아쉬운 수)와 더 좋은 수를 판 위에 표시, 한 수씩 다시 보기 |
+1. Tap the **glowing blue pawn** in the middle file. Tap the dot one square ahead to move it.
+2. After Red replies, look for a way to bring your queen or bishop into play. Get a pawn to the far edge and it evolves into a queen.
+3. Trap the Red king in check. Win the first stage in **seven moves or fewer** without hints or undo to earn all three stars.
 
-공통 요소: 첫 실행 **"첫 캡슐 열기"**(한 번 탭 → 블루 팀 등장 → 첫 배틀 조작 안내), 기물 몬스터 12종, 배틀 손맛(잡기 반짝이·전력 -N·체크/체크메이트 도장), 실황 대사 상자, 전력 게이지, 폰 → 퀸 **진화 연출**, 업적 18종, 첫 배틀 손가락 가이드, 어디서나 여는 규칙 안내(? 버튼), 판 꾸미기(기본 1종과 업적 보상 7종), **7개 언어**(한국어·영어·일본어·스페인어·포르투갈어·독일어·프랑스어, 설정에서 변경).
+Have a minute? [Solve today’s puzzle](https://dayainow.github.io/dayainow/daily?lang=en). New to chess? [Move the king](https://dayainow.github.io/dayainow/learn/king?lang=en) one square at a time to collect three stars.
 
-**규칙(일반 체스와 다른 점)**: 5×5 판 · 폰은 처음에도 한 칸 · 캐슬링·앙파상 없음 · 끝 줄에 닿은 폰은 자동으로 퀸 · 체크 상태에서 둘 곳이 없으면 체크메이트, 체크가 아닌데 둘 곳이 없거나 킹만 남으면 무승부.
+## Same board, three opponents
 
-앱은 한 번 사면 전부 들어 있는 유료 앱이고, 앱 내 구매와 광고는 없다. 웹은 첫 캡슐 5단계와 도장 첫 10문제까지 여는 체험판이다. [가격과 판매 방식](docs/store/monetization.md)
+In your first match, tap **Attack** beside Sleepy Red, then **Trap → After**. One opponent checks your king with a rook. Another forks your rook and bishop with a knight. Explore the sample position without changing your match.
 
-## 상대의 수를 읽는 법
+The [rules engine](src/engine/chessEngine.ts) generates legal moves. The [AI](src/engine/chessAI.ts) scores them. In league play, [rival styles](src/engine/rivalStyle.ts) break ties between top moves. See the [4,000 simulated games](DEVELOPMENT.ko.md#상대의-수를-읽는-법) behind the balance check.
 
-리그에서 내 차례에 상대 이름 옆의 성향을 누르면 **같은 판, 다른 한 수**가 열립니다. 성향을 바꾸고 **두기 전**과 **두기 후**를 번갈아 보세요. 별도 예시 판이라 진행 중인 대국과 별 점수에 영향을 주지 않습니다. 셔플 리매치에서도 상대의 성향은 같습니다.
+## What you can play
 
-| 성향 | 상대가 선호하는 수 | 대응 방법 |
-|---|---|---|
-| 공격형 | 체크를 걸거나 내 킹의 탈출구를 줄입니다. | 킹이 피할 칸을 미리 남겨 둡니다. |
-| 함정형 | 두 기물을 동시에 노리거나 비싼 기물을 유인해 되잡습니다. | 잡기 전에 상대가 되잡을 수 있는지 확인합니다. |
-| 방어형 | 무방비로 잡히는 기물을 줄이고 킹이 피할 칸을 늘립니다. | 서로 지키는 기물을 떼어 놓습니다. |
+[Open your first capsule](https://dayainow.github.io/dayainow/?lang=en) to explore **5 league stages**, **10 Dojo puzzles** and a daily challenge. Progress stays in this browser. Language links apply to this visit and leave saved preferences intact.
 
-리그의 20명 모두 기존 탐색 깊이와 실수 확률을 사용합니다. AI가 수를 읽을 때는 같은 최고 점수를 받은 후보끼리만 성향을 비교합니다. 랭크전·자유 대전·힌트·복기는 이 성향을 사용하지 않습니다.
+The full game has 20 stages and 120 Dojo puzzles. Mobile store release is pending. [Support and privacy](https://dayainow.github.io/dayainow/site/)
 
-난이도 비교는 아래 두 명령으로 재현할 수 있습니다. 첫 번째는 기존 수 선택 방식, 두 번째는 성향을 적용한 방식입니다. 두 실행 모두 실제 대국과 같은 무승부 규칙을 쓰며, 같은 단계·판·차례에는 같은 난수로 실수 여부를 결정합니다.
+## Run locally
 
-```bash
-node --import ./scripts/register-ts.mjs scripts/campaign-balance.ts 50 --baseline
-node --import ./scripts/register-ts.mjs scripts/campaign-balance.ts 50
-```
+Use Git, Node.js 22.22+ and npm. This sparse checkout fetches the game from a repository with several projects.
 
-각 방식으로 초보·중수 모델이 20단계를 각 50판씩 두었습니다. 총 4,000판에서 초보 모델 승률은 23.3%에서 23.7%로, 중수 모델은 61.5%에서 62.2%로 바뀌었습니다. 단계별 차이는 더 컸습니다. 예를 들어 중수 모델의 14단계 승률은 42%에서 28%로, 17단계는 32%에서 50%로 바뀌었습니다. 단계별 표본이 작고 실제 사용자 기록과 다르므로 두 단계는 플레이 테스트에서 다시 확인합니다.
-
-## 한 판 더 즐기기
-
-리그에서 이긴 상대는 **라이벌 스티커**로 앨범에 남습니다. 예전에 깬 단계도 포함해 앱에서 20장, 웹 체험판에서 5장을 모을 수 있습니다.
-
-- **바로 대결**을 누르면 다음 상대의 소개를 건너뛰고 첫 수를 둡니다. 결과 창에서 상대의 얼굴과 한마디를 미리 볼 수 있습니다.
-- 라이벌 20명은 첫 만남과 지난 판의 승패에 따라 각자 다른 인사를 건넵니다. 꾸벅이 레드에게 이기고 다시 만나면 “이번엔 두 눈 다 뜰게…”라고 해요. 무승부, 왕관 도전, 연승 중에는 해당 기록을 먼저 알려 줍니다.
-- 일반 리그에서 별 셋으로 설욕해 같은 라이벌과 승수가 같아지면 **1 : 1 · 한 판 더**처럼 동점과 함께 라이벌의 초대가 뜹니다. 공격형·방어형·함정형마다 대사가 달라요. 무승부는 양쪽 승수에서 뺍니다. 누르면 같은 상대와 첫 수부터 다시 두며, 이기면 2연승입니다. 다음 상대나 셔플도 고를 수 있습니다. 금배지 획득, 퍼즐 재대결, 다음 기록 도전 등 별도 목표가 있는 결과창은 기존 선택지를 유지합니다.
-- **셔플 리매치**에서는 같은 상대와 뒷줄의 기물 순서를 섞어 대결합니다. 양 팀의 배치 순서는 같고 상대의 빠진 기물과 AI 난이도도 유지됩니다. 이기면 그 스티커가 반짝 스티커로 바뀝니다. 힌트와 무르기를 써도 되고, 별과 다음 단계는 일반 리그에서만 얻습니다.
-- 셔플에서 지거나 비기면 **같은 배치로 다시** 버튼에 내 기물 다섯 개가 시작 순서대로 보입니다. 이 버튼이나 대국 중 **처음부터**를 누르면 방금 그 배치로 첫 수부터 둡니다. 상대의 응수는 달라질 수 있습니다. **다시 섞기**를 누르면 직전과 다른 배치가 나옵니다.
-- 셔플 설욕전이나 승부 가리기에서 같은 배치로 이겼다면 승리 화면의 왕관 옆 **같은 배치로 대결**을 눌러 보세요. 첫 승 뒤에는 두 번, 2연승 뒤에는 한 번 더 이기면 왕관을 받습니다. 연승을 이어 가는 동안 시작 배치는 그대로입니다. **다시 섞기**를 누르면 배치만 바뀌고 연승은 유지됩니다. 왕관을 이미 받은 상대에게는 이 버튼이 뜨지 않습니다. 기념사진·메달·퍼즐에서 시작한 도전은 기존 목표를 따릅니다.
-- 홈의 배지 케이스에서 **스티커 앨범**으로 들어갑니다. 리그 탭에서 별에 다시 도전하거나 셔플 리매치 탭에서 이미 이긴 상대를 고를 수 있습니다.
-- **리그** 탭 맨 위에는 내 최단 기록에서 다음 별까지 가장 적게 줄이면 되는 상대가 나옵니다. 차이가 같으면 별 3개에 도전할 수 있는 상대가 먼저입니다. 최단 기록이 없거나 이미 별 3개인 단계는 추천에서 제외됩니다.
-- **기록 도전**에서 최단 기록을 줄이고 별을 더 따면 승리 화면에서 다른 상대에게 바로 도전할 수 있습니다. 이미 별 3개를 딴 판은 기록만 줄이면 됩니다. 추천과 리그의 다음 상대가 다르면 둘 중 고를 수 있습니다. 한 수 차이로 놓친 별을 연습할 수 있는 판은 그 연습이 먼저 나옵니다.
-- **금배지**는 한 캡슐의 다섯 상대에게 별 3개씩을 따면 받습니다. 별이 14개면 앨범 리그 탭의 금색 버튼으로 마지막 한 판에 바로 도전하세요. 예전 기록도 인정합니다. 별 15개를 모으면 홈과 앨범의 배지가 금색으로 바뀌고 결과 화면에서 배지를 공유할 수 있습니다. 다른 별 추천이 없으면 남은 왕관이나 반짝 스티커에 도전할 수 있습니다. 배지 개수와 대국 규칙은 그대로입니다.
-- **앨범에서 금배지를 누르면** 지금 입힌 스킨과 다섯 상대의 스티커, 왕관을 기념 카드 한 장에 담아 볼 수 있습니다. 공유 버튼을 눌러야 공유가 시작됩니다. 민트색 버튼을 누르면 그 캡슐에서 아직 보상이 남은 상대와 바로 셔플 리매치를 합니다. 한 판으로 왕관과 반짝 스티커를 함께 얻을 수 있는 상대가 먼저 나옵니다. 둘 다 다섯 개씩 모으면 대결 추천은 사라지고 카드는 그대로 남습니다.
-- **금배지를 딴 캡슐에서 셔플로 이기면** 결과 창에 반짝 스티커와 왕관을 모은 개수가 표시됩니다. 민트색 버튼을 누르면 다음 보상에 도전합니다. 방금 이긴 상대가 추천되면 그 자리에서 다시 섞어 연승을 이어 갑니다. 두 종류를 다섯 개씩 모으면 금색 칸에 체크가 뜨고 수집 추천이 사라집니다. 복기와 첫 승 메달 재현에는 추천이 나오지 않습니다.
-- **기념 카드 보기**는 별 15개, 반짝 스티커 5장, 왕관 5개를 모두 채운 판의 승리 화면에 뜹니다. 카드에는 그 판에 사용한 스킨이 담깁니다. 공유 버튼을 눌러야 공유가 시작되고, 닫으면 같은 승리 화면으로 돌아갑니다. 나중에는 앨범에서 금배지를 눌러 현재 착용한 스킨으로 다시 볼 수 있습니다.
-- 다른 상대와 기록에 도전하려면 목록에서 초록색 최단 기록 옆에 화살표가 있는 줄을 누르세요. 노란 줄은 기존 설욕전과 왕관 도전으로 이어집니다. 상대 소개를 다시 보려면 위쪽 스티커를 누르세요.
-- 앨범에서 라이벌별 승·무·패와 연승을 봅니다. 직전 셔플에서 비기면 **승부 가리기**, 지면 **설욕전**이 표시됩니다. 노란 줄에 기물 다섯 개가 보이면 앱을 다시 열어도 그 배치로 시작합니다. 새로 섞고 싶으면 **셔플 리매치** 탭에서 상대 스티커를 누르세요. 배치가 남아 있지 않은 예전 셔플 패배는 새로 섞습니다. 일반전 설욕전은 기본 배치로 시작합니다.
-- **셔플 리매치** 탭 맨 위에는 왕관까지 가장 가까운 라이벌 한 명이 나옵니다. 왕관 옆 숫자는 그 상대에게 연달아 이긴 횟수입니다. 2/3이면 한 번 더 이겨 보세요. 연승이 같으면 반짝 스티커도 얻을 수 있는 상대를 먼저 추천합니다. 이미 왕관을 받았거나 연승이 끊긴 상대는 추천에서 빠집니다.
-- 설욕전이나 승부 가리기에서 이긴 뒤 앱을 닫아도 **셔플 리매치** 탭에서 왕관 도전을 이어 갈 수 있습니다. 기물 다섯 개가 보이는 노란 **왕관 도전** 줄을 누르면 그 배치로 시작합니다. 맨 위에 같은 상대가 추천되면 그 버튼으로도 이어 갈 수 있습니다. 새로 섞으려면 상대 스티커를 누르세요. 왕관을 받거나 같은 상대와 다른 배치로 한 판을 마치면 이전 배치는 사라집니다.
-- **셔플 추천으로 시작해 2연승하면** 승리 화면의 민트색 버튼으로 바로 3연승에 도전할 수 있습니다. 왕관을 따면 다른 상대와 이어 가던 연승 중 왕관에 가장 가까운 판을 추천합니다. 같은 상대가 두 번 보여도 민트색은 셔플, 흰색은 일반 리그입니다.
-- 별 셋을 이미 모은 상대에게 일반전에서 2연승을 달성하면 **같은 배치로 대결**을 눌러 왕관에 도전할 수 있습니다. 별 연습이나 다음 기록 도전이 있으면 그 목표가 먼저 나옵니다. **셔플 리매치**로 이겨도 왕관을 받고, 아직 반짝 스티커가 없다면 함께 받습니다. 3연승하면 그 상대의 스티커에 왕관이 달립니다. 이후 연승이 끊겨도 왕관은 남습니다. 업데이트 전부터 이어진 3연승 이상도 인정합니다.
-- 일반전에서 왕관을 처음 딴 상대의 스티커가 아직 반짝이지 않으면 **셔플 리매치** 버튼에 반짝이는 모습을 미리 보여 줍니다. 누르면 같은 상대와 새 배치로 시작해요. 이기면 왕관은 그대로 남고 스티커가 반짝입니다. 위쪽 숫자는 이번 캡슐에서 실제로 얻은 반짝 스티커와 왕관의 개수입니다. 퍼즐과 별 도전은 기존 목표를 우선합니다.
-- 대국 중 내 전력 게이지 옆의 왕관은 그 상대에게 이어 가는 연승을 보여 줍니다. **2/3**이면 이번 판을 이겨 왕관을 받을 수 있습니다. 최단 기록을 놓치거나 힌트·무르기를 써도 괜찮습니다. 무승부나 패배로 연승이 끊기면 표시가 사라집니다. 이미 왕관을 받은 상대나 복기 연습에는 표시하지 않습니다.
-- 일반전과 셔플은 같은 상대의 전적으로 합칩니다. 패배하거나 비기면 연승이 끝납니다. 복기에서 이어 두면 전적은 원래 결과를 유지하고 일반전에서만 별을 갱신할 수 있습니다. 예전 기록의 별로 과거 승패를 추정하지 않습니다.
-
-## 기물 스킨
-
-홈의 배지 케이스 또는 설정에서 **기물 스킨**을 엽니다. 킹부터 폰까지 하나씩 골라 양 팀의 모습을 비교하거나 **판에서 보기**로 지금 쓰는 판에 올려 봅니다. **이 스킨 쓰기**를 누르면 선택이 기기에 저장됩니다. 규칙과 AI는 그대로입니다.
-
-착용한 뒤 **이 스킨으로 한 판 ▶**을 누르면 화면에 보이는 다음 상대와 바로 대국합니다. 웹 체험판 5단계 또는 전체판 20단계를 모두 이기면 아래 버튼은 메달의 첫 승 상대를 제외하고 반짝 스티커를 아직 얻지 못한 상대를 먼저 추천합니다. 나머지 상대의 스티커를 모두 모았다면 그중 가장 높은 단계와 다시 둡니다. 직접 상대를 고르려면 **앨범**을 누르세요.
-
-**리그 첫 승 메달**은 스킨마다 한 개씩, 총 여섯 개입니다. 일반 리그나 셔플 리매치에서 이기면 메달이 달리고, 해당 스킨을 선택하면 처음 이긴 상대가 보입니다. 일반 리그에서 메달을 따면 승리 화면에서 다음 스킨을 미리 볼 수 있습니다. 착용은 직접 선택합니다. 복기에서 이어 둔 연습판은 제외됩니다. 이전 기록에는 착용했던 스킨 정보가 없어 업데이트 후 첫 승부터 집계합니다.
-
-일반 셔플 리매치에서 첫 반짝 스티커를 받으면 **새싹 수호대**가 열립니다. 승리 화면에서 새싹 수호대를 누르면 옷장을 열고, **이 스킨으로 한 판 ▶**을 누르면 새싹 수호대로 첫 승 메달에 도전합니다. 기존 스킨을 계속 쓰려면 이긴 뒤 **바로 대결**을 누르세요. 메달 하나만 남았다면 기념사진 도전이 먼저 나옵니다.
-
-**첫 승 도전**에서 메달을 따면 승리 화면의 민트색 메달 버튼으로 다음 스킨에 바로 도전할 수 있습니다. 이번 판에 새싹 수호대가 열렸다면 먼저 써 보세요. 그다음부터는 아직 메달이 없는 스킨을 추천합니다. 평소에 쓰는 스킨은 **이 스킨 쓰기**를 눌러야 바뀝니다.
-
-첫 승 도전에서 지거나 비겼다면 나중에 **기물 스킨**을 열고 노란색 **같은 배치로 다시**를 누르세요. 추천 상대가 바뀌어도 그때의 스킨과 시작 배치로 같은 상대에게 도전합니다. 민트색 버튼으로는 새로 섞어 둘 수 있습니다. 재도전은 최근 한 판만 남고, 그 스킨으로 첫 승을 거두거나 같은 상대와 다른 대국을 마치면 사라집니다.
-
-다섯 번째 메달을 땄다면 승리 화면에서 **한 번 더 이기면 기념사진!**을 눌러 보세요. 남은 스킨으로 바로 셔플 리매치가 시작됩니다. 나중에 기물 스킨을 열어도 그 스킨이 먼저 보입니다. 새싹 수호대가 아직 잠겨 있다면 먼저 다른 스킨으로 셔플 리매치에서 한 번 이겨 주세요. 새싹 수호대가 열리는 순간 마지막 메달에 도전할 수 있습니다.
-
-메달을 여섯 개 모으면 승리 화면의 **모두 모았어요!** 또는 기물 스킨의 **기념사진**을 눌러 보세요. 앞줄 친구를 누르면 가운데 킹과 첫 승 상대가 바뀝니다. 그 스킨으로 첫 승 상대와 셔플 리매치를 하거나 기념사진을 다시 볼 수 있습니다. 평소 착용한 스킨은 그대로입니다. 공유는 직접 버튼을 눌렀을 때만 시작하며 웹에서는 텍스트로 공유합니다. 체험판 범위 밖의 첫 승도 사진에 남고 재대결은 전체판에서 열립니다.
-
-**기념사진 금별**은 메달을 여섯 개 모은 뒤부터 받을 수 있습니다. 기념사진이나 스킨 화면에서 그 스킨의 첫 승 상대를 골라 셔플 리매치에서 이겨 보세요. 승리 화면에서 기념사진을 누르면 방금 쓴 스킨에 금별이 붙어 있습니다. 승리 화면의 **다음 금별**을 누르면 별이 없는 스킨으로 그 스킨의 첫 승 상대와 바로 둡니다. 왕관이나 반짝 스티커도 얻을 수 있는 상대를 먼저 추천하며, 평소 쓰는 스킨은 바뀌지 않습니다. 스킨마다 하나씩 여섯 개를 모으면 사진에 금테가 생깁니다. 일반 대국과 복기 연습은 제외되며, 리그 별과 첫 승 기록은 그대로입니다.
-
-홈에서도 **다음 금별**을 누르면 바로 도전할 수 있습니다. 금별을 노리다 지거나 비겼다면 게임을 다시 열고 홈에서 **같은 배치로 다시**를 누르세요. 마지막 금별 도전의 스킨과 시작 배치로 첫 수부터 다시 둡니다. 같은 상대와 다른 대국을 끝내면 이전 배치는 사라집니다. 새로 섞고 싶다면 기념사진에서 상대를 고르세요. 금별 여섯 개를 모으면 홈의 도전 버튼이 **★ 6/6 기념사진**으로 바뀝니다.
-
-홈에서 기념사진을 열면 평소 쓰는 스킨이 가운데에 섭니다. 앞줄의 친구를 눌러 주인공을 바꾸고, 그 스킨으로 처음 이긴 상대와 다시 두거나 사진을 공유해 보세요. 주인공을 바꿔도 착용 스킨은 그대로입니다. 사진을 닫으면 홈으로 돌아갑니다. 체험판 범위 밖의 상대는 사진에만 표시됩니다.
-
-**금별 완성 후 최단 기록**도 남겨 보세요. 금별 여섯 개를 모은 뒤 각 스킨의 첫 승 상대와 리매치에서 힌트와 무르기 없이 처음 이기면 그때의 시작 배치와 수를 저장합니다. 승리 화면이나 기념사진의 **같은 배치로 다시**에서 한 수 더 빨리 이겨 보세요. 최단 기록이 4수 이하면 같은 기록에 도전합니다. 새로 섞어 다른 배치에서 이기거나 복기로 연습해도 이 기록은 바뀌지 않습니다. 스킨마다 한 판의 배치만 보관하며 리그 일반전 기록과 별개입니다.
-
-첫 기록을 세우거나 기록을 경신한 판에서도 한 수 일찍 체크메이트할 수 있었다면 **한 수 줄여 보기**로 그 장면을 연습할 수 있습니다. 목표보다 두 수 이상 늦게 이겨도 목표 차례에 체크메이트가 가능했다면 다시 풀 수 있습니다. 예를 들어 5수 목표에 7수로 이겼다면 **5번째 수 다시 두기**를 눌러 보세요. 연습에서 두 수를 줄여도 최단 기록은 실전에서만 바뀝니다.
-
-정답을 찾고 바로 같은 배치로 재도전하면 같은 차례에 같은 장면이 돌아왔을 때 **연습했던 장면이에요!**가 뜹니다. 힌트나 무르기를 쓴 판에는 연습 버튼과 알림이 나오지 않습니다.
-
-리그에서 한 번 이겼다면 아직 메달이 없는 스킨을 골라 민트색 **첫 승 도전**을 눌러 보세요. 따로 착용하지 않아도 선택한 스킨으로 이미 이긴 상대와 셔플 리매치를 합니다. 3연승 왕관까지 한 판 남은 상대를 먼저 추천하고, 그중 반짝 스티커도 얻을 수 있는 상대를 우선합니다. 이기면 해당 스킨에 첫 승 메달이 달립니다.
-
-메달이 있는 스킨은 금색 **첫 승 상대**를 누르면 그때의 스킨으로 셔플 리매치를 시작합니다. 두 방식 모두 이기면 반짝 스티커를 얻고, 기존 별과 첫 승 기록은 그대로입니다.
-
-메달 대국에서 써 본 스킨이 마음에 들면 승리 화면에서 **이 스킨 쓰기**를 누르세요. **사용 중** 표시가 뜨고 다음 상대의 모습도 그 스킨으로 바뀝니다. 착용을 건너뛰고 **바로 대결**을 누르면 원래 쓰던 스킨으로 다음 판을 시작합니다.
-
-**아기 용**, **달빛 여우**, **꼬마 로봇**에는 각각 기물 12종과 전용 잡기 효과, 진화 배경이 들어 있습니다. **진화 체험**에서 폰으로 룩을 잡으면 퀸으로 진화합니다. 체험은 전적이나 착용 상태를 바꾸지 않습니다.
-
-새 세트 3종과 **캡슐 친구들**, **별빛 기사단**은 바로 사용할 수 있습니다. **새싹 수호대**는 셔플 리매치에서 처음 이기면 열립니다. 이미 반짝 스티커가 있다면 바로 쓸 수 있습니다. 진행 기록을 초기화하면 전적, 스티커와 선택한 스킨도 초기화됩니다. 여섯 세트 모두 추가 결제가 없습니다. [다른 게임의 판매 사례와 가격 검증 계획](docs/ux/SKIN_COLLECTION.md)
-
-## 막히지 않고 끝까지 플레이하기
-
-- 오늘의 퍼즐과 퍼즐 도장에서 아깝게 메이트를 놓쳤다면 **빨간 화살표**를 보세요. 킹이 피할 곳이나 레드가 막을 수 있는 수를 하나 보여 줍니다. 마지막 수에 체크가 빠졌거나 무승부가 되면 그 이유가 나옵니다. 잠시 후 처음부터 다시 풀 수 있고, 힌트 횟수는 늘지 않습니다.
-- **퍼즐 도장**에서 힌트 없이 한 번에 풀면 문제마다 별을 하나씩 받습니다. 틀리거나 힌트를 썼다면 정답 화면의 **★ 힌트 없이 한 번에 도전**을 눌러 같은 문제에 다시 도전하세요. 나중에 목록에서 ✓를 눌러도 됩니다. 예전에 한 번에 푼 기록도 인정하고, 다시 풀어도 처음 푼 기록과 이미 딴 별은 남습니다. 도장의 별은 리그 별과 따로 셉니다.
-- 도장 목록의 **★ 놓친 별 모으기**를 누르면 이미 푼 문제 중 별이 없는 첫 문제로 이동합니다. 별을 따고 **★ 다음 별**을 누르면 별이 있는 문제를 건너뜁니다. 남은 도전이 없으면 목록으로 돌아가 새 문제를 이어서 풀 수 있습니다. 웹에서는 체험판 10문제 안에서만 별을 모읍니다.
-- **퍼즐 도장 기념 배지**는 웹 체험판에서 별 10개, 전체판에서 별 120개를 모두 모으면 받습니다. 마지막 별을 딴 순간에 배지가 나타나고, 그 뒤에는 도장 목록 맨 위에서 볼 수 있습니다. 예전 기록도 인정하며 옷장에서 스킨을 바꾸면 배지 속 나이트도 바뀝니다.
-- 배지를 받은 뒤 도장 목록에서 **세 문제 도전**을 누르세요. 전체판은 1수·2수·3수 문제를 하나씩, 웹 체험판은 서로 다른 1수 문제 세 개를 뽑습니다. 힌트 없이 한 번에 푼 문제마다 별을 하나씩 받습니다. 한 문제에서 틀려도 다음 문제의 별은 딸 수 있습니다. **같은 세 문제 다시**로 순서까지 그대로 도전하거나 **새 문제 뽑기**로 직전 세 문제를 제외하고 다시 시작하세요. 화면을 나가면 이번 도전 점수만 사라지고 도장 기록과 배지는 유지됩니다.
-- 별을 한두 개 땄다면 **놓친 2문제 다시** 또는 **놓친 1문제 다시**로 남은 별만 채울 수 있습니다. 이미 딴 별은 그대로 두고 놓친 문제를 원래 순서로 다시 풉니다. 재도전으로 모두 채우면 **별을 다 모았어요!**가 뜹니다. **세 문제 모두 한 번에!**에 도전하려면 **같은 세 문제 다시**로 별 0개부터 시작하세요.
-- 랭크전에서 체크메이트로 패하면 다음 상대는 직전 상대보다 강해지지 않습니다. 같은 상대를 다시 만나면 **설욕전**이 열립니다. 또 지면 내 점수 근처에서 가장 쉬운 상대를 고릅니다. 같은 시즌이면 앱을 다시 열어도 상대가 유지되고, 승리·무승부·기권 후에는 일반 매칭으로 돌아갑니다. 점수 계산과 AI 실력은 그대로입니다.
-- 랭크전에서 체크메이트로 진 판에 뚜렷한 승부처가 있으면 **한 수 연습**을 눌러 보세요. 해답을 먼저 보지 않고 그 장면에서 한 수를 둡니다. 힌트를 켜면 손가락이 움직일 기물과 도착 칸을 차례로 가리킵니다. 복기와 같은 3수 분석에서 공동 1위인 수는 모두 정답입니다. 연습은 점수·전적·다음 상대를 바꾸지 않습니다. 언제든 원래 대국을 복기할 수 있고, 정답을 찾으면 바로 다음 판을 시작할 수 있습니다.
-- 리그 일반전이나 셔플에서 체크메이트로 지면 승부처가 있었던 수를 알려 줍니다. **한 수 연습**을 누르면 방금 그 장면에서 답을 직접 찾아볼 수 있습니다. 틀리면 다시 두거나 힌트를 보고, 맞히면 **설욕전**으로 같은 상대에게 도전하세요. 셔플에서도 연습한 판의 시작 배치로 돌아갑니다. 연습 중에는 전적, 별, 왕관과 스킨 기록이 그대로 유지됩니다. 뚜렷한 승부처가 없으면 한 수 연습은 생략합니다.
-- 패배 직후 **설욕전**이나 **같은 배치로 다시**를 누르면, 같은 차례에 기물 배치까지 같을 때 **지난 판의 승부처예요!**라고 알려 줍니다. 직접 둘 수를 찾아보세요. 이 대사는 힌트로 세지 않습니다. 새로 섞거나, 힌트나 무르기를 쓰거나, 도중에 처음부터 다시 시작하면 사라집니다. 체크와 무승부 경고가 우선입니다.
-- 폰의 진화를 막거나 기물을 잡는 수도 연습한 뒤 바로 설욕해 보세요. 같은 차례에 같은 배치가 돌아오면 **연습했던 장면이에요!**가 뜹니다. 직접 찾은 정답을 그대로 두면 내 전력 옆에 그 기물과 **✓ 연습대로!**가 다음 수를 둘 때까지 보입니다. **정답으로 이어 두기**를 거쳐도 그 수가 남아 있으면 적용됩니다. 실전에서 힌트나 무르기를 쓰면 표시되지 않습니다. 전적과 별은 그대로 대국 결과에 따라 정해집니다.
-- **✓ 연습대로!**가 뜬 뒤 힌트나 무르기 없이 설욕에 성공하면 **▶ 연습한 수로 설욕!**을 눌러 보세요. **연습한 4번째 수**처럼 실제로 그 수를 둔 차례가 먼저 열립니다. 위쪽에서 **승부를 끝낸 한 수**로 바꿔 볼 수 있고, 각 장면은 **두기 전**과 **두기 후**로 비교할 수 있습니다. 두 장면은 이번 결과창에서만 함께 볼 수 있습니다. **한 수 퍼즐**에는 마지막 체크메이트가 남습니다.
-- 승부처에서 바로 체크메이트할 수 있었다면 **4수째에 이길 수 있었어요!**처럼 기회를 놓친 차례가 나옵니다. **한 수 연습**에서 정답을 찾고 **설욕전**을 누르세요. 일반전의 **정답으로 끝내기**나 셔플의 **정답으로 연습 마치기**를 거쳐 설욕전을 시작해도 됩니다. 같은 차례에 같은 배치가 돌아오면 **연습했던 장면이에요!**가 뜹니다. 직접 찾은 수로 이기면 **연습한 수로 설욕!**에서 마지막 장면을 보고 **내 한 수 퍼즐**에서도 다시 풀 수 있습니다. 신호와 연습 성공 표시는 바로 이어서 둔 실전 한 판에만 적용되며, 그 판에서 힌트나 무르기를 쓰면 사라집니다.
-- 한 수 연습을 풀고 나면 **둔 수**와 **더 좋은 수**를 번갈아 눌러 보세요. 같은 판에서 두 수를 각각 둔 직후를 비교할 수 있습니다. 원래 수에 이어 레드가 체크메이트하거나 기물을 잡을 수 있는 경우 빨간 화살표로 그 공격을 보여 줍니다. 정답이 여럿이면 직접 찾은 수를 보여 줍니다.
-- 리그 일반전에서 **정답으로 이어 두기**를 누르면 방금 찾은 수에 상대가 응수합니다. 그 수로 체크메이트가 되면 **정답으로 끝내기**를 눌러 바로 승리할 수 있습니다. 복기와 같이 별은 최대 2개까지 받고, 이전보다 별이 많을 때만 최고 기록이 바뀝니다. 원래 대국의 전적·연승·스킨 기록은 그대로입니다.
-- 셔플에서 졌다면 **한 수 연습**을 풀고 **정답으로 이어 두기**를 눌러 상대의 응수부터 연습해 보세요. 다른 수를 두고 싶다면 **복기**에서 **여기서 연습하기**를 누르세요. 셔플 연습 중에는 전적, 스티커, 메달, 진화 업적이 그대로입니다. 연습 도중 **실전 도전**이나 연습이 끝난 뒤 **설욕전**을 누르면 같은 배치로 첫 수부터 실전을 시작합니다.
-- 셔플 연습에서 지거나 비기면 민트색 **4번째 수 다시 두기**처럼 연습을 시작한 수가 표시됩니다. 누르면 무르기로 앞선 수를 바꿨더라도 원래 그 수를 두기 직전으로 돌아갑니다. 먼저 직접 두고 싶을 때는 기물을 고르고, 도움이 필요할 때는 **힌트**를 누르세요.
-- 리그 일반전이나 셔플에서 설욕했다면 결과창의 **▶ 설욕 성공!**을 눌러 보세요. 승부를 끝낸 한 수가 한 번 재생됩니다. **두기 전**과 **두기 후**로 두 장면을 오갈 수 있습니다. 동작 줄이기를 켜면 마지막 장면부터 보여 줍니다. 다시 봐도 전적과 보상은 그대로입니다.
-- 같은 결과창의 **한 수 퍼즐**을 누르면 마지막 수를 두기 직전으로 돌아갑니다. 한 수로 이기는 방법이 여럿이면 **다른 수 찾기**로 나머지도 찾아보세요. **힌트**는 아직 찾지 못한 수의 기물을 알려 주고, **실전 보기**는 내가 대국에서 둔 수를 보여 줍니다. 퍼즐은 전적과 보상에 영향을 주지 않습니다.
-- 설욕전에서 이기거나 **한 수 줄여 보기**에서 찾은 수로 다음 실전을 이기면 **캡슐 리그**와 **퍼즐 도장**의 **내 한 수 퍼즐**에 마지막 장면이 남습니다. 이 기기에 최대 12개를 저장합니다. 같은 장면에서 다시 이기면 마지막 수가 바뀌어도 고정 표시와 이미 찾은 정답은 유지됩니다. 저장 기능을 추가하기 전에 끝난 대국은 복원할 수 없습니다.
-- **♡**를 누르면 좋아하는 퍼즐을 3개까지 맨 위에 고정할 수 있습니다. 12개가 차면 고정하지 않은 가장 오래된 퍼즐부터 새 퍼즐로 바뀝니다. **♥**를 다시 누르면 고정이 풀리고 원래의 승리 순서로 돌아갑니다.
-- 고정한 퍼즐에서 정답을 하나라도 찾았다면 민트색 버튼으로 그 상대와 바로 대결하세요. 작은 판을 누르면 남은 정답을 이어서 찾을 수 있습니다. 대결 버튼에는 다음 목표가 표시됩니다. 시작 배치가 없는 예전 셔플은 목표 없이 새 배치로 시작합니다.
-- 고정한 퍼즐에서 라이벌과의 연승과 설욕 기회를 확인할 수 있습니다. 퍼즐 재대결에서 2연승하면 결과창의 왕관 버튼으로 같은 배치에서 한 판 더 둘 수 있습니다. 기록을 한 수 차이로 놓쳤다면 재도전 버튼에 왕관이 표시됩니다. **왕관은 최단 기록을 깨지 않아도 3연승하면 받습니다.** 이미 얻은 왕관은 연승이 끊겨도 남습니다.
-- 결과창이나 **내 한 수 퍼즐**에서 찾은 정답은 장면마다 저장됩니다. **이어 풀기 · 1/2**를 누르면 남은 한 수만 찾으면 됩니다. **다음 퍼즐**은 완료한 장면을 건너뜁니다. **✓ 다시 풀기**로 처음부터 연습해도 완료 표시는 남습니다. 예전 기록에 정답이 없으면 처음부터 시작합니다.
-- 정답을 하나 찾으면 라이벌 얼굴이 있는 버튼으로 그 상대와 첫 수부터 다시 둘 수 있습니다. 셔플은 **같은 배치로 대결**을 누르면 당시의 시작 배치를 불러옵니다. 시작 배치가 없는 예전 퍼즐에는 **새 셔플로 대결**이 표시됩니다. 퍼즐 풀이는 전적에 영향을 주지 않고, 재대결은 끝나면 전적에 반영됩니다.
-- 퍼즐에서 재대결하면 **내 최단 6수 → 5수 안에 승리!**처럼 목표가 나옵니다. 4수 이하라면 같은 기록에 도전합니다. 목표를 넘겨도 계속 둘 수 있습니다. 힌트·무르기·복기 없이 이긴 판만 기록합니다. 일반전은 단계별 최단 기록을 쓰고, 셔플은 같은 단계와 시작 배치의 퍼즐이 보관함에 남아 있는 동안 따로 기록합니다. 기록이 없으면 첫 승리부터 잽니다.
-- 금별 기념사진이나 내 한 수 퍼즐에서 최단 기록에 도전하면 내 차례에 남은 기회가 표시됩니다. 최단 6수라면 **신기록 도전 4 / 5** 다음에 **동률 도전 5 / 6**이 뜹니다. 4수 이하의 기록은 동률만 안내합니다. 이 표시는 둔 수만 세며 체크메이트가 가능한지는 알려 주지 않습니다. 동률 기회가 지나거나 힌트·무르기를 쓰면 다시 둔 수만 보입니다.
-- 목표보다 딱 한 수 더 써서 이겼다면 결과창에서 **4수에 재도전**처럼 목표가 적힌 버튼을 누르세요. 같은 상대, 같은 배치로 첫 수부터 다시 둡니다. 별을 한 수 차이로 놓쳐서 연습할 수 있는 판은 한 수 연습이 먼저 나옵니다.
-- 기록 도전에서 목표 차례에 바로 이길 수 있었다면 **한 수 줄여 보기**도 열립니다. 예를 들어 6수로 이긴 판을 5수째로 되돌려 체크메이트를 찾아보세요. 내가 둔 수와 직접 찾은 수를 번갈아 비교할 수 있습니다. 연습 중에는 기록이 그대로이고, 재도전에서 실제로 더 빨리 이기면 갱신됩니다.
-- 별 3개나 최단 기록에 도전하다 **한 수 줄여 보기**를 풀었다면 바로 재도전해 보세요. 같은 차례에 같은 배치에서 연습한 수로 이기면 결과창과 **내 한 수 퍼즐**에 **연습한 수로 승리!** 버튼이 생깁니다. 파란 버튼은 실전 장면만 재생하고, 작은 판을 누르면 직접 풀 수 있습니다. 연습 직후 한 판만 비교하며 실전에서 힌트나 무르기를 쓰면 표시하지 않습니다.
-- 패배한 일반전을 복기로 뒤집었다면 **설욕전**으로 같은 상대와 첫 수부터 다시 겨뤄 보세요. 새 판은 전적에 반영되며, 힌트와 무르기 없이 목표 수 안에 이기면 별 3개를 받습니다. 설욕에 성공해 최고 기록을 경신하면 이전 별과 새 별을 함께 보여 줍니다. 다음 상대에게 가거나 셔플 리매치를 고를 수도 있습니다.
-- 리그 일반전에서 지거나 비겼을 때 **복기**가 승부처를 찾으면 그 장면부터 다시 둘 수 있습니다. 손가락이 추천 수를 가리키며 다른 수를 둬도 됩니다. 앞서 둔 수와 무승부 조건은 그 시점으로 돌아가고, 이번 판은 힌트 규칙에 따라 최대 별 2개를 받습니다. 처음부터 다시 도전하면 별 3개를 노릴 수 있습니다. 끝난 대국을 되돌려 이어 두는 기능은 리그에서만 제공합니다.
-- 오늘의 퍼즐을 3일 연속 풀면 사탕 판, 7일 연속 풀면 오로라 판을 얻습니다. 홈에서 다음 보상을 확인하고 성공 화면에서 바로 적용하거나 설정의 판 꾸미기에서 고를 수 있습니다. 연속 기록이 끊겨도 얻은 판은 남습니다.
-- 오늘의 퍼즐은 같은 기기에서 그날 안에 **이어 풀기**가 가능합니다. 홈으로 나가거나 앱을 다시 열어도 상대가 둔 수, 남은 수, 시도 횟수와 힌트가 유지됩니다. 기기 현지 시각으로 자정이 되면 새 문제가 열립니다. 전날 풀다 만 문제는 이어지지 않으며, 완료한 기록은 그대로 남습니다.
-- 오늘의 퍼즐을 풀면 **한 문제 더**에 다음 도장 문제의 실제 배치와 메이트 목표가 보입니다. 누르면 아직 풀지 않은 첫 문제로 바로 들어갑니다. 도장을 계속 풀어도 데일리 연속 기록은 그대로입니다. 웹 체험판은 10문제, 앱은 120문제를 다 풀면 이 버튼이 사라집니다.
-- 리그 일반전에서 내 전력 막대 위에 별 목표까지 남은 수가 표시됩니다. **★★★ 1수 남음**이면 이번 수로 이겨야 별 3개를 받습니다. 대국이 계속되면 별 2개에 도전할 6수가 더 생깁니다. 그 뒤에는 **이기면 ★**로 표시됩니다. 셔플 리매치에서는 별 목표가 없습니다.
-- 리그 일반전에서 힌트·무르기 없이 별 3개를 딱 한 수 차이로 놓쳤다면 **한 수 줄여 보기**로 방금 판을 다시 풀어 보세요. 목표 수에 실제로 체크메이트가 가능했고 아직 그 단계에서 별 3개를 얻지 못한 경우에만 열립니다. 바로 끝내는 수는 모두 정답이고, 연습 중에는 별과 전적이 그대로입니다. 정답을 찾으면 **별 3개에 도전**으로 같은 상대와 처음부터 다시 둡니다.
-- **내 최단 기록**은 단계별로 내가 가장 적은 수로 이긴 기록입니다. 힌트·무르기를 쓰지 않고 처음부터 둔 리그 일반전만 셉니다. 복기와 셔플은 제외합니다. 별 3개를 딴 뒤에도 같은 상대에게 도전해 보세요. 7수에서 5수로 줄이면 **2수 단축!**이 뜨고, 다음에 그 단계에 들어가면 대결 화면에 최단 5수가 표시됩니다. 이전 버전의 별과 전적은 유지하고 최단 기록은 업데이트 후 첫 승리부터 잽니다.
-- 리그에서 힌트를 누르면 움직일 기물과 도착 칸을 손가락으로 안내합니다. 힌트·무르기를 쓰거나 복기에서 이어 둔 판은 최대 별 2개까지 받을 수 있습니다. 처음부터 다시 두면 별 3개에 도전할 수 있습니다.
-- 오늘의 퍼즐 도중이나 리그 패배 후 **1수 퍼즐**로 연습할 수 있습니다. 아직 풀지 않은 1수 문제부터 열고, 다 풀면 날짜나 대결 횟수에 따라 복습할 문제를 바꿉니다. 연습 후에는 풀던 데일리를 이어서 풀거나 같은 상대에게 다시 도전할 수 있습니다.
-- 리그·자유 대전은 같은 배치와 차례가 3번 반복되거나, 잡기·폰 이동 없이 양쪽 합계 40수를 두면 무승부입니다. 한 판의 최대 길이는 양쪽 합계 80수이며 마지막 수의 체크메이트는 승리로 인정합니다.
-- 종료까지 8수 이하로 남으면 조건과 남은 수를 안내합니다. 결과 화면에는 무승부 이유가 표시됩니다. 이 제한은 캡슐체스 전용 대전 규칙이며 퍼즐·레슨에는 적용하지 않습니다.
-
-## 출시 준비 상태
-
-**2027-01-01 · 1.0.0 웹 체험판**은 리그 5단계와 퍼즐 도장 10문제를 제공합니다. 스킨 첫 승에 실패해도 같은 배치로 다시 둘 수 있고, 기념사진 금별과 왕관을 모으거나 도장 배지를 딴 뒤 세 문제에 도전할 수 있습니다. 전체판에는 리그 20단계와 도장 120문제가 있습니다.
-
-자동 테스트 446개와 타입 검사, 웹·Android·iOS 번들 생성을 마쳤습니다. 실제 이용자의 재대전율은 측정하지 않았습니다.
-
-2026-12-27에 앱 내 구매를 없애고 유료 앱으로 바꿨습니다. 진행 기록은 기기에 저장되며, 플랫폼 간 진행 동기화는 제공하지 않습니다.
-
-**스토어 출시는 아직 완료되지 않았습니다.** 공개 지원 이메일 확정, 유료 앱 계약과 가격 설정, 최신 소스로 Android·iOS 서명 빌드와 실기기 검증이 필요합니다. 기존 Android 버전 코드 6에는 최종 변경이 빠져 있습니다. [출시 체크리스트](docs/store/release-checklist.md)
-
-저장소 푸시와 공개 웹 배포는 별개입니다. GitHub Pages는 `Publish Capsule Chess web` 워크플로를 수동 실행해야 갱신됩니다.
-
-## 실행
-
-```bash
+```sh
+git clone --depth 1 --filter=blob:none --sparse https://github.com/dayainow/dayainow.git
+cd dayainow
+git sparse-checkout set capsule-chess
+cd capsule-chess
 npm ci
-npx expo start        # Expo Go로 게임 흐름 확인 (네이티브 기능 검증은 별도)
-npm run web           # 브라우저에서 실행 (체험판. 전체 게임은 EXPO_PUBLIC_FULL_GAME=1)
-node --import ./scripts/register-ts.mjs scripts/smoke-rival-lines.mjs http://localhost:8081 --demo  # 재대결 인사와 저장 기록 확인
-node --import ./scripts/register-ts.mjs scripts/smoke-rival-lines.mjs http://localhost:8081 --demo --level  # 동점 설욕 → 한 판 더 → 3연승 왕관 → 셔플로 반짝 스티커 획득. 전체판에서는 --demo 제외
-npm test              # 자동 테스트 (Jest)
-node scripts/smoke-daily.mjs http://localhost:8081  # 웹 서버 실행 후 이어 풀기·자정·시즌 전환 확인
-node --import ./scripts/register-ts.mjs scripts/smoke-puzzle-defense.mjs http://localhost:8081  # 퍼즐 오답 화살표·재시도·힌트 기록 확인
-node --import ./scripts/register-ts.mjs scripts/smoke-practice-stars.mjs http://localhost:8081  # 웹 체험판 7개 언어에서 도장 별 재도전·목록·기록 유지 확인
-node --import ./scripts/register-ts.mjs scripts/smoke-star-run.mjs http://localhost:8081  # 놓친 별 모으기 → 다음 별 → 새 문제 복귀 (전체판은 --full 추가)
-node --import ./scripts/register-ts.mjs scripts/smoke-star-badge.mjs http://localhost:8081  # 마지막 별 획득 → 도장 기념 배지 → 새로고침·다시 풀기 (전체판은 --full 추가)
-node --import ./scripts/register-ts.mjs scripts/smoke-trio.mjs http://localhost:8081  # 세 문제 도전 잠금·점수·재도전·새 문제 뽑기 (전체판은 --full 추가)
-node --import ./scripts/register-ts.mjs scripts/smoke-ranked-next.mjs http://localhost:8081  # 7개 언어의 기권·체크메이트 후 매칭과 한 수 연습 → 설욕전, 골드 승급 → 복기 → 다음 판
-node --import ./scripts/register-ts.mjs scripts/smoke-league-drill.mjs http://localhost:8081  # 일반전·셔플 패배 → 한 수 연습 → 설욕전 또는 일반전 이어 두기
-node --import ./scripts/register-ts.mjs scripts/smoke-league-drill.mjs http://localhost:8081 --reminder  # 일반전·금별 셔플 패배 → 같은 판의 승부처 알림 → 직접 설욕, 다른 수·무르기 시 알림 제외
-node --import ./scripts/register-ts.mjs scripts/smoke-league-drill.mjs http://localhost:8081 --mate-revenge  # 7개 언어 일반전과 한국어 셔플에서 놓친 메이트 연습 → 같은 장면 → 설욕 → 실전 보기와 퍼즐 확인
-node --import ./scripts/register-ts.mjs scripts/smoke-league-drill.mjs http://localhost:8081 --finish-revenge  # 7개 언어 일반전·셔플에서 정답으로 연습 마치기 → 설욕전 → 연습한 수로 승리와 퍼즐 저장 확인
-node --import ./scripts/register-ts.mjs scripts/smoke-league-drill.mjs http://localhost:8081 --repeat-move  # 7개 언어 일반전·셔플에서 폰 진화 방어와 잡기 연습 → 설욕전에서 같은 수 표시 → 연습한 수와 마지막 수 전환, 퍼즐과 무르기 확인
-node --import ./scripts/register-ts.mjs scripts/smoke-league-drill.mjs http://localhost:8081 --continue-only ko  # 이어 두기 → 복기 승리 → 설욕전·다음 상대·셔플과 기록 확인
-node --import ./scripts/register-ts.mjs scripts/smoke-league-drill.mjs http://localhost:8081 --shuffle-practice  # 7개 언어에서 셔플 연습 승리 → 같은 배치로 실전 설욕, 한국어로 직접 다시 두기·패배·무승부 확인
-node --import ./scripts/register-ts.mjs scripts/smoke-league-drill.mjs http://localhost:8081 --retry-point  # 7개 언어에서 셔플 연습 패배 → 같은 수 재도전 → 실전 설욕, 한국어로 다른 수순과 연속 무승부 후 복원 확인
-node --import ./scripts/register-ts.mjs scripts/smoke-star-goal.mjs http://localhost:8081  # 7개 언어에서 남은 수, 힌트·무르기·재시작, 7·13·14수 승리 시 별 확인
-node --import ./scripts/register-ts.mjs scripts/smoke-star-drill.mjs http://localhost:8081  # 7개 언어에서 8수 승리 → 한 수 줄여 보기 → 7수·5수 승리 → 왕관 획득과 최단 기록 유지 확인
-node --import ./scripts/register-ts.mjs scripts/smoke-album-best.mjs http://localhost:8081  # 7개 언어에서 앨범 → 기록 도전 2연승 → 왕관과 다음 별 추천, 일반 대결, 앨범 복귀 확인
-node --import ./scripts/register-ts.mjs scripts/smoke-gold-badge.mjs http://localhost:8081  # 7개 언어에서 예전 기록 14/15 → 금배지·왕관·메달 → 공유 미리보기 → 앨범 복귀 확인
-node --import ./scripts/register-ts.mjs scripts/smoke-badge-album.mjs http://localhost:8081  # 금배지 다시 보기 → 공유·복사 모의 검사 → 셔플 2종 보상 → 카드 갱신과 수집 완료 확인
-node --import ./scripts/register-ts.mjs scripts/smoke-shuffle-goal.mjs http://localhost:8081  # 금배지 → 셔플로 상대 변경 → 3연승 → 수집 완료 → 기념 카드와 모의 공유 → 승리 화면 복귀 → 앨범
-node --import ./scripts/register-ts.mjs scripts/smoke-shuffle-retry.mjs http://localhost:8081  # 7개 언어 셔플 패배 → 결과 창과 앨범에서 설욕, 무승부, 다시 섞기와 처음부터 확인
-node --import ./scripts/register-ts.mjs scripts/smoke-shuffle-retry.mjs http://localhost:8081 --puzzle  # 7개 언어 설욕전 한 수 퍼즐 → 두 정답·중복·힌트 → 실전 보기와 기록 확인
-node --import ./scripts/register-ts.mjs scripts/smoke-shuffle-retry.mjs http://localhost:8081 --album ko  # 앨범 다시 열기 → 스티커로 새 판 → 설욕전 배치 복원 → 승리 후 이전 주소 확인
-node --import ./scripts/register-ts.mjs scripts/smoke-shuffle-retry.mjs http://localhost:8081 --crown  # 2연승 뒤 패배·무승부 → 같은 배치에서 다시 3연승 → 왕관 획득
-node --import ./scripts/register-ts.mjs scripts/smoke-shuffle-retry.mjs http://localhost:8081 --resume  # 첫 승과 2연승 뒤 앨범을 다시 열어 추천과 상대별 왕관 도전으로 같은 배치 복원
-node --import ./scripts/register-ts.mjs scripts/smoke-highlights.mjs http://localhost:8081  # 7개 언어 개인 퍼즐과 재대결 목표. 전체판에서는 셔플 기록 단축과 재시작까지 확인
-node --import ./scripts/register-ts.mjs scripts/smoke-close-rematch.mjs http://localhost:8081  # 4수 목표 → 5수 동률 → 같은 배치로 재도전과 첫 수 확인
-node --import ./scripts/register-ts.mjs scripts/smoke-close-rematch.mjs http://localhost:8081 --drill  # 6수 동률 → 5수째 메이트 연습 → 같은 판에서 실제 기록 단축
-node --import ./scripts/register-ts.mjs scripts/smoke-one-more.mjs http://localhost:8081  # 7개 언어의 데일리 성공 → 도장 → 복귀, 웹 10문제 한도
-node --import ./scripts/register-ts.mjs scripts/smoke-warmup.mjs http://localhost:8081  # 1수 연습 후 풀던 데일리와 같은 라이벌로 복귀
-node --import ./scripts/register-ts.mjs scripts/smoke-tactics.mjs http://localhost:8081  # 7개 언어 성향 비교와 대국 복귀
+npm run web
 ```
 
-## 첫 플레이 관찰
+Open the web URL printed by Expo if the browser doesn't open automatically. Tap the capsule and choose **Start first battle**. Stop with `Ctrl+C`. Next time, run `npm run web` from the game folder.
 
-평소에는 측정을 끕니다. [관찰 절차와 지표 정의](docs/ux/UX_PLAN.md#첫-플레이-관찰)를 참고하세요. 아래 두 명령은 각각 별도 터미널에서 실행합니다.
+**Checks** · Run `npm test -- --runInBand` and `npx tsc --noEmit` from the same folder.
 
-```bash
-EXPO_PUBLIC_PLAYTEST=1 npm run web -- --localhost --port 8082
-node --import ./scripts/register-ts.mjs scripts/smoke-return.mjs http://localhost:8082
-node --import ./scripts/register-ts.mjs scripts/smoke-rivals.mjs http://localhost:8082
-node --import ./scripts/register-ts.mjs scripts/smoke-crowns.mjs http://localhost:8081  # 셔플 추천 → 2연승 → 왕관 획득 → 다른 라이벌 연승 이어 가기와 앨범 복귀 (전체판은 --full)
-node --import ./scripts/register-ts.mjs scripts/smoke-skins.mjs http://localhost:8081
-node --import ./scripts/register-ts.mjs scripts/smoke-medals.mjs http://localhost:8081  # 스킨 첫 승 → 다음 스킨으로 대국, 동시 해금, 메달 6개 완성
-node --import ./scripts/register-ts.mjs scripts/smoke-last-medal.mjs http://localhost:8081 --debut  # 첫 반짝 스티커 → 새싹 수호대 첫 승 → 착용 선택과 다음 판 확인
-node --import ./scripts/register-ts.mjs scripts/smoke-medal-retry.mjs http://localhost:8081  # 첫 승 도전 패배 → 옷장 재진입 → 같은 배치로 설욕 → 메달 획득 (--draw는 무승부 후 마지막 메달)
-node --import ./scripts/register-ts.mjs scripts/smoke-last-medal.mjs http://localhost:8081 --chain  # 메달 2개에서 스킨 네 종류로 연속 도전 → 6개 기념사진과 착용 유지 확인
-node --import ./scripts/register-ts.mjs scripts/smoke-last-medal.mjs http://localhost:8081  # 5번째 메달과 새싹 수호대 해금 → 한 번 눌러 마지막 도전 → 기념사진, 옷장 재진입 확인
-node --import ./scripts/register-ts.mjs scripts/smoke-medal-photo.mjs http://localhost:8081  # 첫 승 상대와 재대결 → 사진 금별과 저장 확인 → 모의 공유 (--next는 다음 상대, --chain은 같은 상대에게 두 스킨으로 연속 승리, --final은 마지막 금별 확인)
-node --import ./scripts/register-ts.mjs scripts/smoke-photo-home.mjs http://localhost:8081  # 홈 → 금별 도전 패배 → 같은 배치로 설욕 → 홈 기념사진 → 모의 공유와 재대결 (--draw는 무승부, --demo-limit은 체험판의 6단계 메달 확인)
-node --import ./scripts/register-ts.mjs scripts/smoke-photo-record.mjs http://localhost:8081  # 금별 완성 후 6수 승리 → 같은 배치 재도전 → 재접속 → 5수로 단축 → 4수 목표
-node --import ./scripts/register-ts.mjs scripts/smoke-photo-record.mjs http://localhost:8081 --drill  # 첫 기록 → 놓친 메이트 연습 → 실전 5수 승리 (--improve는 7수 → 6수 경신부터)
-node --import ./scripts/register-ts.mjs scripts/smoke-photo-record.mjs http://localhost:8081 --late  # 최단 6수에서 7수 승리 → 5수째 연습·비교 → 실전 5수로 경신
-node --import ./scripts/register-ts.mjs scripts/smoke-photo-record.mjs http://localhost:8081 --crown  # 2연승에서 동률 기회가 지나도 왕관 획득 → 최단 기록은 별도로 경신
-node --import ./scripts/register-ts.mjs scripts/smoke-medal-rematch.mjs http://localhost:8081  # 메달 재대결 → 반짝 스티커 → 기존 스킨과 리그 진도로 복귀
-node --import ./scripts/register-ts.mjs scripts/smoke-medal-rematch.mjs http://localhost:8081 --challenge --equip  # 착용 저장 실패와 재시도, 다음 대국과 새로고침 후 스킨·메달 유지 확인
-node --import ./scripts/register-ts.mjs scripts/smoke-medal-rematch.mjs http://localhost:8081 --challenge  # 다른 스킨으로 첫 승 메달과 왕관 획득, 다음 단계에서 기존 스킨 복원
-node --import ./scripts/register-ts.mjs scripts/smoke-collection.mjs http://localhost:8082
-```
+[Puzzle solver](src/engine/mateSolver.ts) · [First-move guide](src/game/guide.ts) · [Web deployment](../.github/workflows/capsule-chess-pages.yml) · [Development notes (KR)](DEVELOPMENT.ko.md)
 
-## 구조
+---
 
-| 경로 | 내용 |
-|---|---|
-| `app/` | 화면 (expo-router): 홈, 캡슐 리그 지도·배틀, 오늘의 퍼즐, 퍼즐 도장, 배우기, 자유 대전, 업적, 설정 |
-| `src/engine/` | 규칙 엔진, AI(미니맥스 + 실수 확률), N수 메이트 풀이기 |
-| `src/demo/` | 웹 체험판 범위와 앱 안내 화면 (앱은 항상 전체 게임) |
-| `src/campaign/` | 20단계 난이도 표(`stages.ts`), 캡슐·상대·배지(`league.ts`) |
-| `src/game/` | 한 판 상태(`useChessGame`), 퍼즐 풀이(`usePuzzle`), 실황 대사, 전력 계산, 첫 배틀·요청형 힌트, 종료 판정(`endings.ts`) |
-| `src/puzzles/` | 데일리 퍼즐 550개(`bank.json`), 퍼즐 도장 120개(`practice.json`) |
-| `src/achievements/` | 업적 18종 판정과 달성 알림 이벤트 |
-| `src/ui/boardThemes.ts` | 판 테마 8종 (기본 1종과 업적 보상 7종) |
-| `src/components/` | 보드(이동·손가락 가이드), VS 화면, 진화 연출, 결과·공유 카드, 규칙 안내, 업적 알림 |
-| `src/ui/` | 디자인 시스템 부품: 패널, 장난감 버튼, 대사 상자, 전력 게이지, 기물 이미지, 배지, 글꼴 |
-| `src/feedback/` | 효과음 + 진동 |
-| `src/storage/` | 설정·진행 기록 저장 (AsyncStorage, 저장은 한 줄로 차례 처리) |
-| `src/i18n/` | 7개 언어 문구 (설정에서 변경, 기본값은 기기 언어, 없는 언어는 영어). 스페인어·포르투갈어·독일어·프랑스어는 기물 성(性)에 맞춰 관사·색을 바꿈 |
-| `design/` | 기물 몬스터 원본(SVG 코드), 디자인 시안, 스토어 대표 이미지 |
-
-## 디자인
-
-"캡슐 리그": 굵은 잉크 외곽선 + 쨍한 블루·레드 팀 색 + 아래 그림자로 장난감·스티커 같은 손맛. 기물은 체스 실루엣을 그대로 살린 몬스터(얼굴·발·팀 색)라서 처음 보는 사람도 어떤 기물인지 바로 알아봄. 글꼴은 주아(한국어)·모치이 팝 원(일본어)·Fredoka(그 밖의 언어), 모두 OFL.
-
-포켓몬 같은 몬스터 배틀 **감성**만 가져오고, 다른 작품의 이름·캐릭터·공 모양·로고 글꼴·유명 대사는 쓰지 않음.
-
-## 생성 스크립트
-
-에셋과 데이터는 스크립트로 만들어져 있어서, 숫자만 바꾸고 다시 실행하면 됨. 브라우저가 필요한 스크립트는 로컬 Edge/Chrome을 씀(`BROWSER_PATH`로 지정 가능).
-
-```bash
-node scripts/build-pieces.mjs       # 기물 몬스터 12종 PNG (design/creatures.mjs → assets/pieces/)
-node scripts/build-pieces.mjs --skins # 기본 세트를 제외한 스킨과 연출 전체
-node scripts/build-pieces.mjs --collection # 용·여우·로봇 36종과 무대, 잡기 효과
-node scripts/build-icons.mjs        # 앱 아이콘·스플래시·마스코트 표정
-node scripts/build-sounds.mjs       # 효과음 합성
-node design/concept.mjs             # 디자인 시안 이미지
-node design/feature.mjs             # 스토어 대표 이미지 (1024×500, 7개 언어)
-node --no-warnings --import ./scripts/register-ts.mjs scripts/generate-puzzles.ts 400 150                       # 데일리 퍼즐
-node --no-warnings --import ./scripts/register-ts.mjs scripts/generate-puzzles.ts 60 30 20261011 30 practice.json # 퍼즐 도장
-node --no-warnings --import ./scripts/register-ts.mjs scripts/campaign-balance.ts 40                              # 단계 난이도 시뮬레이션
-node scripts/store-screenshots.mjs  # 스토어 원본 화면 7개 언어 (개발 서버를 켠 상태에서)
-node design/store-listing.mjs       # 제목·휴대폰 틀을 입힌 스토어 스크린샷 (assets/store/listing/)
-node scripts/store-video.mjs <주소> <언어>  # 스토어 미리보기 영상 1080×1920 MP4 (ffmpeg 없이 Chrome으로 인코딩)
-node scripts/check-listings.mjs     # 스토어 문구 글자 수 확인 (docs/store/listings.md)
-node scripts/smoke-web.mjs          # 웹에서 모든 화면을 7개 언어로 열어 오류 점검 (개발 서버를 켠 상태에서)
-node scripts/smoke-hints.mjs http://localhost:8081/dayainow    # 한·영 힌트와 작은 화면
-node scripts/smoke-endings.mjs http://localhost:8081/dayainow  # 한·영 반복 무승부와 새 판
-npm run release:check               # 테스트·타입·3개 플랫폼 JS 번들, release/candidate/에 결과 저장
-```
-
-스토어 등록 절차와 입력할 내용: [Google Play](docs/store/google-play.md) · [App Store](docs/store/app-store.md) · 7개 언어 스토어 문구: [docs/store/listings.md](docs/store/listings.md)
-
-출시 후보 확인: [완료 항목과 출시 조건](docs/store/release-checklist.md). `npm run release:check`로 테스트·타입 검사·3개 플랫폼 JS 번들을 검증하고 `release/candidate/`에 결과를 저장한다.
-
-웹 체험판과 로컬 전체판을 바꿀 때는 Metro 캐시를 비운다. `npm run release:check`는 웹을 체험판으로 빌드한다. 로컬 전체판은 `EXPO_PUBLIC_FULL_GAME=1 npx expo export --clear --platform web --output-dir release/CapsuleChess-1.0.0-local/web`으로 별도 생성한다. 공개 웹에 올리지 않는다.
-
-## 빌드 (EAS)
-
-Expo 프로젝트 `@dayainow/capsule-chess`에 연결되어 있음. 서명 자격 증명은 각 스토어 계정과 EAS에서 확인한다.
-
-```bash
-npx eas-cli build -p android --profile preview      # 내 휴대폰에 바로 설치할 APK
-npx eas-cli build -p android --profile production   # Google Play용 AAB
-npx eas-cli build -p ios --profile ios-simulator    # 서명 없는 iOS 시뮬레이터 빌드
-npx eas-cli build -p ios --profile production       # TestFlight / App Store용 서명 빌드
-```
-
-EAS 클라우드 빌드는 사용량이 차감될 수 있으며, 빌드 생성만으로 스토어에 제출되지는 않습니다.
+[English](https://dayainow.github.io/dayainow/?lang=en) · [한국어](https://dayainow.github.io/dayainow/?lang=ko) · [日本語](https://dayainow.github.io/dayainow/?lang=ja) · [Español](https://dayainow.github.io/dayainow/?lang=es) · [Português](https://dayainow.github.io/dayainow/?lang=pt) · [Deutsch](https://dayainow.github.io/dayainow/?lang=de) · [Français](https://dayainow.github.io/dayainow/?lang=fr)
