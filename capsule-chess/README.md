@@ -13,7 +13,6 @@
 
 - 출시 계획과 진행 체크리스트: [docs/ROADMAP.md](docs/ROADMAP.md)
 - UX·디자인 기획과 변경 기록: [docs/ux/UX_PLAN.md](docs/ux/UX_PLAN.md) · 디자인 시안: [docs/design/](docs/design/)
-- 처음 만든 웹 프로토타입: [dayainow/dayainow](https://github.com/dayainow/dayainow)의 `minichess-prototype`
 
 ## 게임 구성
 
