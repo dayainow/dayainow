@@ -20,7 +20,7 @@
 
 **[모아몬](https://github.com/dayainow/lorehatch/blob/main/README.ko.md)** · [비공개 베타 화면](https://github.com/dayainow/lorehatch/blob/f901d6af8ad1678c7bece0caae3b978eeba2268f/docs/screenshots/launch-preview-2026-12/forest-ko.png)<br>작은 동물을 돌보며 정원을 꾸미는 게임입니다. 매일 접속해야 한다는 부담 없이 생각날 때마다 돌아올 수 있습니다.
 
-**[AI Got Kinder](https://github.com/dayainow/ai-got-kinder/blob/main/README.ko.md)** · 글쓰기 도구<br>“다음 주는 아직 모르겠어”가 “다음 주엔 꼭 갈게”로 바뀌면 없던 약속이 생깁니다. 원문과 AI가 다듬은 문장을 나란히 놓고 이런 변화를 짚어 줍니다.
+**[AI Got Kinder](https://github.com/dayainow/ai-got-kinder/blob/main/README.ko.md)** · 글쓰기 도구 · [갓카인더 소개](https://github.com/got-kinder/.github/blob/main/profile/README.ko.md)<br>“다음 주는 아직 모르겠어”가 “다음 주엔 꼭 갈게”로 바뀌면 없던 약속이 생깁니다. 원문과 AI가 다듬은 문장을 나란히 놓고 이런 변화를 짚어 줍니다.
 
 ### 분야별 프로젝트
 
