@@ -20,7 +20,7 @@ Releasing both apps meant checking app IDs and build settings by hand. I built [
 
 **[Moamon](https://github.com/dayainow/lorehatch#readme)** · [Private beta preview](https://github.com/dayainow/lorehatch/blob/f901d6af8ad1678c7bece0caae3b978eeba2268f/docs/screenshots/launch-preview-2026-12/forest-en.png)<br>Raise tiny companions in a pixel garden. I left out daily streaks and hunger penalties so you can come back whenever you feel like it.
 
-**[AI Got Kinder](https://github.com/dayainow/ai-got-kinder)** · Writing tool<br>An AI rewrite can turn “I’m not sure about next week” into “I’ll definitely be there.” A side-by-side comparison helps you catch a promise you never made.
+**[AI Got Kinder](https://github.com/dayainow/ai-got-kinder)** · Writing tool · [Project home](https://github.com/got-kinder)<br>An AI rewrite can turn “I’m not sure about next week” into “I’ll definitely be there.” A side-by-side comparison helps you catch a promise you never made.
 
 ### Browse by interest
 
