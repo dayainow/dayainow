@@ -2,23 +2,25 @@
 
 [English](./README.md) · [프로젝트 모아보기](./PROJECTS.md) · [경력](https://candid-blini-c6f102.netlify.app/#experience) · [연락처](https://candid-blini-c6f102.netlify.app/#contact)
 
-**프론트엔드 개발자 홍대의입니다.** 웹 서비스와 모바일 앱을 직접 기획하고 출시합니다. 일상에서 불편을 느끼거나 ‘이런 게 있으면 재밌겠다’는 생각이 들면, 먼저 작게 만들어 써 봅니다.
+**프론트엔드 개발자 홍대의입니다.** 웹 서비스와 모바일 앱을 직접 기획하고 출시합니다. 일상의 작은 불편이나 ‘이런 게 있으면 재밌겠다’는 생각이 프로젝트의 출발점입니다.
 
-**사람들이 다시 찾는 제품**을 만들고 싶습니다. 개발하면서 같은 문제를 여러 번 겪으면, 해결 방법을 **다른 개발자도 쓸 수 있는 도구**로 남깁니다.
+**사람들이 다시 찾는 제품**을 만들고 싶습니다. 개발 과정에서 반복되는 일은 자동화하고, **다른 개발자도 쓸 수 있는 도구**로 공개합니다.
 
-### 두 개의 앱과 하나의 개발 도구
+**바로 해보기**　[캡슐체스 한 판](https://dayainow.github.io/dayainow/) · [무료 문화행사 찾기](https://zero-won-poomgyeok.vercel.app/) · [AI가 다듬은 문장 비교하기](https://dayainow.github.io/ai-got-kinder/)
 
-지금 문을 연 도서관을 찾으려고 홈페이지를 하나씩 확인하는 게 번거로워 [오늘의 도서관](https://github.com/dayainow/today-library)을 만들었습니다. 무료 전시와 공연을 한곳에 모은 [0원의품격](https://github.com/dayainow/zero-won-poomgyeok)도 비슷한 고민에서 출발했습니다.
+### 두 앱을 출시하며 만든 도구
 
-두 앱을 배포할 때마다 앱 ID와 빌드 설정을 일일이 확인했습니다. 이 과정을 자동화한 [Expo Release Harness](https://github.com/dayainow/expo-release-harness)를 공개해 다른 개발자도 명령어 한 줄로 같은 검사를 할 수 있게 했습니다.
+도서관마다 운영 시간을 따로 찾아보는 게 번거로워 [오늘의 도서관](https://github.com/dayainow/today-library)을 만들었습니다. [0원의품격](https://github.com/dayainow/zero-won-poomgyeok)에는 여기저기 흩어진 무료 전시와 공연 정보를 모았습니다.
+
+두 앱을 배포할 때마다 앱 ID와 빌드 설정을 일일이 대조했습니다. 그래서 명령어 한 줄로 설정 오류를 찾아내는 [Expo Release Harness](https://github.com/dayainow/expo-release-harness)를 만들어 공개했습니다.
 
 ### 대표 프로젝트
 
-**[청년정책 처방전](https://github.com/dayainow/youthrx-app#readme)** · 마포청년축제에서 약 80명 이용<br>키오스크가 추천한 정책을 휴대폰에서 다시 볼 수 있도록 QR 코드를 만들었습니다. 두 기기에서 결과가 같은지 [5,120가지 응답 조합으로 검증했습니다](https://github.com/dayainow/youthrx-app/blob/5db164798d81ecd5715642be50b6a90227ff1016/scripts/check-coverage.ts).
+**[청년정책 처방전](https://github.com/dayainow/youthrx-app#readme)** · [축제 현장](https://github.com/dayainow/youthrx-app/blob/5db164798d81ecd5715642be50b6a90227ff1016/images/booth_v3.jpg)<br>마포청년축제에서 약 80명이 이용한 정책 추천 키오스크입니다. QR 코드를 스캔하면 휴대폰에 같은 결과가 뜨는지 [5,120가지 응답 조합으로 검증했습니다](https://github.com/dayainow/youthrx-app/blob/5db164798d81ecd5715642be50b6a90227ff1016/scripts/check-coverage.ts#L18-L38).
 
-**[모아몬](https://github.com/dayainow/lorehatch/blob/main/README.ko.md)** · [비공개 베타 화면 보기](https://github.com/dayainow/lorehatch/blob/f901d6af8ad1678c7bece0caae3b978eeba2268f/docs/screenshots/launch-preview-2026-12/forest-ko.png)<br>작은 동물을 돌보며 정원을 꾸미는 게임입니다. 매일 접속해야 한다는 부담 없이, 생각날 때마다 돌아올 수 있도록 만들었습니다.
+**[모아몬](https://github.com/dayainow/lorehatch/blob/main/README.ko.md)** · [비공개 베타 화면](https://github.com/dayainow/lorehatch/blob/f901d6af8ad1678c7bece0caae3b978eeba2268f/docs/screenshots/launch-preview-2026-12/forest-ko.png)<br>작은 동물을 돌보며 정원을 꾸미는 게임입니다. 매일 접속해야 한다는 부담 없이 생각날 때마다 돌아올 수 있습니다.
 
-**[AI Got Kinder](https://github.com/dayainow/ai-got-kinder/blob/main/README.ko.md)** · [예문 비교하기](https://dayainow.github.io/ai-got-kinder/)<br>“다음 주는 아직 모르겠어”가 “다음 주엔 꼭 갈게”로 바뀌면 없던 약속이 생깁니다. 이런 변화를 놓치지 않도록 원문과 AI가 다듬은 문장을 나란히 보여 줍니다.
+**[AI Got Kinder](https://github.com/dayainow/ai-got-kinder/blob/main/README.ko.md)** · 글쓰기 도구<br>“다음 주는 아직 모르겠어”가 “다음 주엔 꼭 갈게”로 바뀌면 없던 약속이 생깁니다. 원문과 AI가 다듬은 문장을 나란히 놓고 이런 변화를 짚어 줍니다.
 
 ### 분야별 프로젝트
 
@@ -27,9 +29,9 @@
 
 | 프로젝트 | 주요 기능 |
 | :-- | :-- |
-| [오늘의 도서관](https://github.com/dayainow/today-library) | 지금 문을 연 도서관을 가까운 순서로 보여 줍니다. 자주 찾는 곳은 저장할 수 있습니다. |
-| [0원의품격](https://github.com/dayainow/zero-won-poomgyeok) | 무료로 즐길 수 있는 전시, 공연, 도서관 행사를 한곳에 모았습니다. |
-| [청년정책 처방전](https://github.com/dayainow/youthrx-app) | 키오스크에서 몇 가지 질문에 답하면 내게 맞는 청년정책을 추천합니다. |
+| [오늘의 도서관](https://github.com/dayainow/today-library) | 지금 문을 연 도서관을 가까운 순서로 보여 줍니다. 자주 찾는 곳은 저장할 수 있습니다. [앱 화면](https://github.com/dayainow/today-library/blob/ffaa127d2c640d7552908026f1814b0661062612/assets/screenshots/01-home.png) |
+| [0원의품격](https://github.com/dayainow/zero-won-poomgyeok) | 무료로 즐길 수 있는 전시, 공연, 도서관 행사를 한곳에 모았습니다. [앱 열기](https://zero-won-poomgyeok.vercel.app/) |
+| [청년정책 처방전](https://github.com/dayainow/youthrx-app) | 키오스크에서 몇 가지 질문에 답하면 내게 맞는 청년정책을 추천합니다. [축제 현장](https://github.com/dayainow/youthrx-app/blob/5db164798d81ecd5715642be50b6a90227ff1016/images/booth_v3.jpg) |
 | [자람이](https://github.com/dayainow/zarami) | 채용 공고에 자주 등장하는 기술을 퀘스트로 구성해 학습 진도를 한눈에 보여 줍니다. |
 | [인류애협회](https://github.com/dayainow/humanity-association) | 일상에서 경험한 작은 친절을 익명으로 나누는 커뮤니티입니다. |
 | [마음길잡이](https://github.com/dayainow/mind-guide-mcp) | 카카오 PlayMCP에서 가까운 상담 기관과 이용 가능한 복지 제도를 안내합니다. |
@@ -44,7 +46,7 @@
 | 프로젝트 | 주요 기능 |
 | :-- | :-- |
 | [모아몬](https://github.com/dayainow/lorehatch) | 알에서 깨어난 동물들을 돌보며 나만의 정원을 꾸미는 게임입니다. <sub>비공개 베타</sub> |
-| [캡슐체스](https://github.com/dayainow/dayainow/tree/main/capsule-chess) | [5×5 체스판에서 한 판 두거나](https://dayainow.github.io/dayainow/) 매일 새로운 퍼즐을 풀 수 있습니다. |
+| [캡슐체스](https://github.com/dayainow/dayainow/tree/main/capsule-chess) | 5×5 체스판에서 대국을 하거나 오늘의 퍼즐을 풀 수 있습니다. [게임 시작](https://dayainow.github.io/dayainow/) |
 | [메모빌](https://prototype-web-eosin.vercel.app/) <sub>코드 비공개</sub> | 그날의 기분을 일기에 적으면 3D 마을의 날씨가 달라집니다. |
 | [미니 체스](https://github.com/dayainow/dayainow/tree/main/minichess-prototype) | 체스판 크기와 기물 배치를 시험해 본 캡슐체스의 초기 웹 버전입니다. |
 
@@ -55,7 +57,7 @@
 
 | 프로젝트 | 주요 기능 |
 | :-- | :-- |
-| [AI Got Kinder](https://github.com/dayainow/ai-got-kinder) | 원문과 AI가 다듬은 문장을 비교해 새로 생긴 약속이나 달라진 표현을 짚어 줍니다. |
+| [AI Got Kinder](https://github.com/dayainow/ai-got-kinder) | 원문과 AI가 다듬은 문장을 비교해 새로 생긴 약속이나 달라진 표현을 짚어 줍니다. [예문 비교](https://dayainow.github.io/ai-got-kinder/) |
 | [Obsidian Chat Bot](https://github.com/dayainow/obsidian_chat_bot) | 질문과 관련된 문단을 내 Obsidian 노트에서 찾아 답변에 활용합니다. |
 | [OlaLab](https://www.olalab.kr/ko) <sub>코드 비공개</sub> | 목적에 맞는 AI 도구를 찾고 예제를 따라 하며 사용법을 익힐 수 있습니다. |
 | [HarnessHub](https://github.com/dayainow/harness-hub) | AI 에이전트 개발 도구를 지원 모델, 성능 평가 결과, 라이선스별로 비교합니다. |
@@ -105,7 +107,6 @@
 | [Mobile Permission Harness](https://github.com/dayainow/mobile-permission-harness) | 카메라와 위치 정보 접근을 허용하거나 거부했을 때의 화면을 비교합니다. |
 | [Deep Link Harness](https://github.com/dayainow/deep-link-harness) | 링크를 누르면 앱에서 원하는 화면이 열리고 필요한 값이 전달되는지 검사합니다. |
 | [Offline Sync Harness](https://github.com/dayainow/offline-sync-harness) | 네트워크가 복구되면 오프라인에서 쌓인 요청을 순서대로 전송합니다. |
-| [Expo Release Harness](https://github.com/dayainow/expo-release-harness) | Expo 앱을 배포하기 전에 앱 식별자와 빌드 설정이 일치하는지 확인합니다. |
 | [AI Test Guard](https://github.com/dayainow/ai-test-guard) | 단위 테스트, Storybook 화면 비교, 브라우저 테스트로 UI 변경의 영향을 확인합니다. |
 | [Form Validation Harness](https://github.com/dayainow/form-validation-harness) | 입력 과정을 재현해 어떤 조건에서 필수 항목이 바뀌거나 오류가 발생하는지 찾습니다. |
 | [Auth Permission Harness](https://github.com/dayainow/auth-permission-harness) | 사용자의 역할과 소속에 따라 접근할 수 있는 메뉴와 페이지를 비교합니다. |
@@ -115,13 +116,14 @@
 </details>
 
 <details>
-<summary><strong>성능과 배포</strong>　<sub>웹 성능 측정, GA4, 배포 자동화</sub></summary>
+<summary><strong>성능과 배포</strong>　<sub>웹 성능, GA4, Expo 배포</sub></summary>
 
 | 프로젝트 | 주요 기능 |
 | :-- | :-- |
 | [Web Vitals RUM Harness](https://github.com/dayainow/web-vitals-rum-harness) | 실제 방문자의 페이지 로딩 시간, 반응 속도, 화면 배치 변화를 측정합니다. |
 | [Web Performance Audit Skill](https://github.com/dayainow/web-performance-audit-skill) | Lighthouse 보고서에서 성능 저하 원인을 찾고 수정 전후의 측정값을 비교합니다. |
 | [GA Analytics Harness](https://github.com/dayainow/ga-analytics-harness) | GA4로 보내는 이벤트 이름과 매개변수가 기획 명세와 일치하는지 검사합니다. |
+| [Expo Release Harness](https://github.com/dayainow/expo-release-harness) | Expo 앱의 식별자와 빌드 설정, 업데이트 설정을 배포 전에 검사합니다. |
 | [CI/CD Harness](https://github.com/dayainow/ci-cd-harness) | 빌드, 테스트, 배포 결과를 보고서 하나에 모아 보여 줍니다. |
 
 </details>
